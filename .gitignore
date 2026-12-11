@@ -1,0 +1,27 @@
+# Секрети та локальне середовище (ТЗ §9.4, §10.3)
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Playwright і тестові артефакти
+test-results/
+playwright-report/
+
+# Локальні звірки spec-пакета (tools/verify_live.py) не комітятся
+_archive/
+*.log
+
+# Редактори та ОС
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -47,8 +47,9 @@ REPORT = "RUN_REPORT_v1.schema.json"
 print("1) склад пакета")
 ALLOWED_ROOT = {
     TZ, DESIGN, CHANGELOG, README, DAILY, META, STATE, REPORT,
+    ".gitignore", ".gitattributes",
 }
-ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive"}
+ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git"}
 for entry in sorted(os.listdir(".")):
     if os.path.isdir(entry):
         if entry not in ALLOWED_DIRS:

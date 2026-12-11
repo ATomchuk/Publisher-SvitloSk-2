@@ -1,0 +1,15 @@
+# Текстові файли: UTF-8 без BOM, переводи рядків LF (дизайн-пакет §2.2)
+* text=auto eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.svg text eol=lf
+*.sh text eol=lf
+
+# Бінарні файли не перекодовувати й не конвертувати
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.ttf binary
+*.pdf binary
