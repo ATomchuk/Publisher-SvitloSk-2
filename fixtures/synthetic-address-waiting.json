@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "dataset": "planned",
+  "slice": "today",
+  "date": "2026-12-11",
+  "generated_at": "2026-12-11T11:20:47+02:00",
+  "source_url": "https://hoe.com.ua/shutdown/all",
+  "status": "waiting",
+  "events": [],
+  "summary": {
+    "total_events": 0,
+    "active_or_upcoming": 0,
+    "affected_settlements": 0
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "design_version_at_render": "1.0",
+  "gpv-today.png": {
+    "input": "fixtures/gpv-today.json",
+    "created_at_local": "04.12.2026, 07:00",
+    "expected_sha256": "3b69467ecaef7d135abf594c8c65bb5e7ab1a9da15103a3f5c0306610988a7c8"
+  },
+  "cover-today.png": {
+    "date": "2026-12-06",
+    "variant": "today",
+    "expected_sha256": "6b153bd8d948785d021f9188020e8d99b6bafdc6812c7ea1e9c2f04fd1da3614"
+  },
+  "cover-tomorrow.png": {
+    "date": "2026-12-07",
+    "variant": "tomorrow",
+    "expected_sha256": "0e9913948bc92a56bc64ab6482d288e9ea2ead82670c0655288f0a709b30e0c2"
+  }
+}

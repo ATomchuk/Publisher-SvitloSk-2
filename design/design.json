@@ -1,0 +1,325 @@
+{
+  "design_version": "1.1",
+  "document": "DESIGN_PACKAGE_SvitloSk_v1.md",
+  "coordinate_convention": {
+    "rect": ["x", "y", "width", "height"],
+    "point": ["x", "y"],
+    "note": "Усі координати — у пікселях від верхнього лівого кута полотна; об'єкти мають іменовані поля, масиви координат не використовуються."
+  },
+  "canvases": {
+    "gpv_graphic": {
+      "width": 1280,
+      "height": 2464,
+      "margin_x": 40,
+      "margin_top": 32,
+      "margin_bottom": 40,
+      "color_mode": "RGB",
+      "alpha": false
+    },
+    "journal_cover": {
+      "width": 1280,
+      "height": 560,
+      "margin": 28,
+      "color_mode": "RGB",
+      "alpha": false
+    }
+  },
+  "render": {
+    "engine": "playwright-chromium",
+    "browser_version_pinned": true,
+    "device_scale_factor": 1,
+    "network_during_render": false,
+    "fonts": "embedded_only",
+    "color_space": "sRGB",
+    "output_format": "PNG",
+    "keep_intermediate": ["svg", "html"]
+  },
+  "manifest": {
+    "file": "MANIFEST.sha256",
+    "encoding": "UTF-8",
+    "bom": false,
+    "line_endings": "LF",
+    "format": "<sha256>  <path> (два пробіли між полями)",
+    "paths_relative_to": "design/",
+    "hash_algorithm": "SHA-256 над байтами файлу",
+    "covered": [
+      "design.json",
+      "assets/*",
+      "fonts/*.ttf",
+      "fonts/licenses/*.txt"
+    ],
+    "excluded": [
+      "MANIFEST.sha256",
+      "fonts/README.md",
+      "golden/* (тестові фікстури, не впливають на рендер production-зображень)"
+    ]
+  },
+  "palette": {
+    "canvas": "#F6F2EA",
+    "card": "#FFFFFF",
+    "card_border": "#E6DFD3",
+    "divider": "#EFE9DD",
+    "state_on": "#EE7221",
+    "state_off": "#1E293B",
+    "secondary": "#64748B",
+    "body_text": "#475569",
+    "chip_bg": "#F6F2EA",
+    "chip_border": "#E2D9C9",
+    "warm_bg": "#FFF4EB",
+    "warm_border": "#F6C8A4",
+    "warm_text": "#D95D10",
+    "chip_none_bg": "#FFF3EB",
+    "chip_none_border": "#F6B88D",
+    "warm_inset": "#FFFBF7",
+    "dial_track": "#F4EFE6",
+    "cover_tomorrow_gradient": ["#EFF3F8", "#E3E9F2"],
+    "cover_today_gradient": null
+  },
+  "fonts": {
+    "required": [
+      { "family": "Roboto", "weights": [500, 700, 900], "license": "OFL-1.1" },
+      { "family": "Open Sans", "weights": [400, 600, 700, 800], "license": "OFL-1.1" }
+    ],
+    "directory": "design/fonts/",
+    "files": [
+      { "family": "Roboto", "weight": 500, "file": "Roboto-Medium.ttf" },
+      { "family": "Roboto", "weight": 700, "file": "Roboto-Bold.ttf" },
+      { "family": "Roboto", "weight": 900, "file": "Roboto-Black.ttf" },
+      { "family": "Open Sans", "weight": 400, "file": "OpenSans-Regular.ttf" },
+      { "family": "Open Sans", "weight": 600, "file": "OpenSans-SemiBold.ttf" },
+      { "family": "Open Sans", "weight": 700, "file": "OpenSans-Bold.ttf" },
+      { "family": "Open Sans", "weight": 800, "file": "OpenSans-ExtraBold.ttf" }
+    ],
+    "licenses_directory": "design/fonts/licenses/",
+    "variable_fonts_used": false,
+    "system_fonts_allowed": false,
+    "fallback_fonts_allowed": false,
+    "ukrainian_glyph_coverage_verified": true
+  },
+  "assets": {
+    "directory": "design/assets/",
+    "files": [
+      "icon-dark.png",
+      "icon-cutout-orange.png",
+      "icon-cutout-white.png",
+      "icon-cutout-graphite.png",
+      "etalon-bulb-path.svg"
+    ]
+  },
+  "gpv": {
+    "sections": [
+      { "id": "top_panel", "y": 32, "height": 64 },
+      { "id": "hero", "y": 116, "height": 172 },
+      { "id": "grid", "y": 306, "height": 1784 },
+      { "id": "legend", "y": 2108, "height": 56 },
+      { "id": "footer", "y": 2184, "height": 240 }
+    ],
+    "logo_lockup": {
+      "icon_size": 68,
+      "visible_size": 61.36,
+      "font_size": 66.64,
+      "weight": 900,
+      "letter_spacing": -1.6,
+      "cap_height": 47.4,
+      "gap_ratio": 0.19
+    },
+    "date_badge": {
+      "x": 816, "y": 38, "width": 424, "height": 58, "rx": 16,
+      "date_font": 27.5, "weekday_font": 21.5, "weekday_tracking": 1.8,
+      "accent_bar": { "width": 7, "height": 36 },
+      "background": "#FFFFFF",
+      "border": "#E2D9C9",
+      "date_color": "#1E293B",
+      "weekday_color": "#EE7221",
+      "divider_color": "#E2D9C9"
+    },
+    "hero": {
+      "card": { "x": 40, "y": 116, "width": 1200, "height": 172 },
+      "rx": 24,
+      "accent_bar": { "width": 10, "height": 124 },
+      "accent_color": "#EE7221",
+      "title_font": 47,
+      "title_color": "#1E293B",
+      "community_plaque": { "x": 76, "y": 210, "width": 1132, "height": 56 },
+      "community_rx": 14,
+      "community_font": 27.5,
+      "community_bg": "#FFF4EB",
+      "community_border": "#F6C8A4"
+    },
+    "grid": {
+      "rows": 6,
+      "columns": 2,
+      "row_height": 284,
+      "row_gap": 16,
+      "card_width": 1200,
+      "card_rx": 22,
+      "card_fill": "#FFFFFF",
+      "card_border": "#E6DFD3",
+      "divider_x": 640,
+      "cell_width": 600,
+      "order": [["1.1", "1.2"], ["2.1", "2.2"], ["3.1", "3.2"], ["4.1", "4.2"], ["5.1", "5.2"], ["6.1", "6.2"]],
+      "forbid_3x4": true
+    },
+    "dial": {
+      "cx_offset": 152,
+      "cy_offset": 142,
+      "capsules": 48,
+      "radius_mid": 82,
+      "capsule_length": 29,
+      "capsule_thickness": 5.5,
+      "capsule_rx": 2.75,
+      "angle_start": 90,
+      "angle_step": 7.5,
+      "orientation": { "12:00": "top", "18:00": "right", "00:00": "bottom", "06:00": "left" },
+      "scale_ticks_radius": { "inner": 100, "outer": 106 },
+      "scale_label_radius": 119.5,
+      "scale_hours": [0, 3, 6, 9, 12, 15, 18, 21],
+      "scale_major_font": 17.5,
+      "scale_minor_font": 15.5,
+      "number_font": 42,
+      "duration_font": 16,
+      "duration_format": "−{hours} год",
+      "duration_fraction": { "decimal_separator": ",", "max_fraction_digits": 1, "strip_trailing_zero": true },
+      "track_color": "#F4EFE6"
+    },
+    "interval_stack": {
+      "x_offset": 314,
+      "width": 252,
+      "microheader_text": "ВІДКЛЮЧЕННЯ",
+      "microheader_font": 13.5,
+      "microheader_tracking": 1.1,
+      "plate_rx": 13,
+      "plate_bg": "#F6F2EA",
+      "plate_border": "#E2D9C9",
+      "dot_radius": 5,
+      "dot_color": "#1E293B",
+      "available_height": 232,
+      "base": [
+        { "periods": 1, "height": 54, "gap": 0, "font": 23 },
+        { "periods": 2, "height": 50, "gap": 12, "font": 22 },
+        { "periods": 3, "height": 46, "gap": 10, "font": 21 },
+        { "periods": 4, "height": 42, "gap": 8, "font": 19.5 },
+        { "periods": 5, "height": 38, "gap": 7, "font": 18 },
+        { "periods": 6, "height": 33, "gap": 5, "font": 16.5 }
+      ],
+      "max_periods": 6,
+      "min_font": 16.5,
+      "overflow_action": "refuse_generation_and_alert",
+      "no_outage_marker": "Без відключень",
+      "no_outage_box": {
+        "inset": 8,
+        "rx": 17,
+        "bg": "#FFFBF7",
+        "border": "#F6C8A4",
+        "chip_bg": "#FFF3EB",
+        "chip_border": "#F6B88D",
+        "chip_font": 20.5,
+        "chip_height": 54
+      }
+    },
+    "legend": {
+      "strip": { "y": 2108, "height": 56, "width": 1200 },
+      "rx": 16,
+      "fill": "#FFFFFF",
+      "left": ["Світло є", "Світло відсутнє"],
+      "right": "24-годинне коло. 1 капсула = 30 хв.",
+      "right_font": 18.5,
+      "right_color": "#64748B"
+    },
+    "footer": {
+      "card": { "y": 2184, "height": 240, "width": 1200 },
+      "rx": 24,
+      "fill": "#FFFFFF",
+      "border": "#E6DFD3",
+      "accent_bar": { "width": 10, "height": 188 },
+      "heading": "Актуальні оновлення у вебзастосунку SvitloSk",
+      "heading_font": 31,
+      "description": [
+        "SvitloSk показує поточний стан енергопостачання для вашої підчерги,",
+        "таймер до найближчого перемикання та графік на завтра."
+      ],
+      "description_font": 20.5,
+      "description_color": "#475569",
+      "system_id_template": "SvitloSk · ДД.ММ.РРРР, ГГ:ХХ",
+      "system_id_font": 16
+    }
+  },
+  "qr": {
+    "url": "https://realtomchuk-source.github.io/SvitloSk/",
+    "error_correction": "H",
+    "frame": { "width": 200, "height": 200 },
+    "frame_rx": 18,
+    "frame_border": "#E6DFD3",
+    "code_size": 156,
+    "quiet_zone": 22,
+    "module_rounding": 0.34,
+    "module_gap": 0.07,
+    "center_icon": "icon-cutout-orange.png",
+    "center_icon_max_ratio": 0.25,
+    "verify_decodable": true,
+    "forbidden_on_covers": true
+  },
+  "covers": {
+    "card": { "x": 28, "y": 28, "width": 1224, "height": 504 },
+    "card_rx": 26,
+    "shadow": { "dy": 5, "std_deviation": 9, "opacity": 0.06 },
+    "logo_icon_size": 66,
+    "logo_font_size": 64.68,
+    "text_column": { "x1": 72, "x2": 896 },
+    "today": {
+      "left_bar": { "x": 28, "y": 64, "width": 11, "height": 432 },
+      "logo": { "x": 72, "y": 62 },
+      "date_badge": { "y": 66, "height": 58, "rx": 16, "right_edge": 896, "date_font": 25.5, "weekday_font": 21 },
+      "accent_rule": { "rect": { "x": 72, "y": 178, "width": 64, "height": 5 }, "line": { "x1": 150, "x2": 896, "y": 180.5 } },
+      "title": { "x": 72, "baseline": 296, "font": 63, "tracking": -0.9 },
+      "community_plaque": { "rect": { "x": 72, "y": 398, "width": 824, "height": 68 }, "rx": 16, "pin": { "x": 106, "y": 432, "scale": 1.24 }, "text": { "x": 132, "y": 441.5 }, "font": 25.5 },
+      "card_gradient": null
+    },
+    "tomorrow": {
+      "left_bar_top": { "x": 28, "y": 64, "width": 11, "height": 92 },
+      "left_bar_bottom": { "x": 28, "y": 168, "width": 11, "height": 328 },
+      "logo": { "x": 72, "y": 56 },
+      "date_badge": { "y": 60, "height": 58, "rx": 16, "right_edge": 896, "date_font": 25, "weekday_font": 20 },
+      "status_badge": { "rect": { "x": 72, "y": 146, "width": 326, "height": 48 }, "rx": 14, "clock": { "x": 98, "y": 170, "r": 14.5 }, "text": { "x": 122, "y": 177 }, "font": 18.5, "tracking": 1.6, "line": { "x1": 414, "x2": 896, "y": 170 }, "text_value": "ПРОГНОЗ НА ЗАВТРА" },
+      "title": { "x": 72, "baseline": 270, "font": 59, "tracking": -0.85 },
+      "warning_plaque": { "rect": { "x": 72, "y": 312, "width": 482, "height": 56 }, "rx": 15, "icon": { "x": 102, "y": 340, "r": 15.5 }, "text": { "x": 128, "y": 348 }, "font": 22, "text_value": "Попередні дані · Можливі зміни" },
+      "community_plaque": { "rect": { "x": 72, "y": 394, "width": 824, "height": 64 }, "rx": 15, "pin": { "x": 104, "y": 426, "scale": 1.22 }, "text": { "x": 130, "y": 435 }, "font": 25 },
+      "card_gradient": ["#EFF3F8", "#E3E9F2"]
+    },
+    "background_3d": {
+      "bulb_path": "design/assets/etalon-bulb-path.svg",
+      "bulb_center": { "x": 1178, "y": 298 },
+      "bulb_scale": 0.58,
+      "arc_center": { "x": 1178, "y": 245.22 },
+      "capsules": 19,
+      "sector_deg": { "from": 128, "to": 304 },
+      "step_deg": 9.78,
+      "inner_radius": 166,
+      "patterns": {
+        "today": "OOSSOOOSSOOOOSSOOOS",
+        "tomorrow": "WSWMWSMSWSWMWSMSWSW"
+      }
+    }
+  },
+  "texts": {
+    "gpv_title": "Графік погодинних відключень",
+    "community": "Старокостянтинівська міська територіальна громада",
+    "cover_title": "Журнал знеструмлень",
+    "months_genitive": ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"],
+    "weekdays_upper": ["ПОНЕДІЛОК", "ВІВТОРОК", "СЕРЕДА", "ЧЕТВЕР", "П’ЯТНИЦЯ", "СУБОТА", "НЕДІЛЯ"],
+    "legend_left": ["Світло є", "Світло відсутнє"],
+    "legend_right": "24-годинне коло. 1 капсула = 30 хв.",
+    "no_outage_marker": "Без відключень",
+    "typography": {
+      "apostrophe": "’",
+      "en_dash": "–",
+      "minus": "−",
+      "middle_dot": "·"
+    }
+  },
+  "tolerance": {
+    "pixel_mean_abs_diff_percent": 0.5,
+    "max_text_shift_px": 1,
+    "byte_identical_on_rerender": true
+  }
+}

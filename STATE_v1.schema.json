@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:svitlosk:publisher:state:v1",
+  "title": "SvitloSk publisher state",
+  "description": "Постійний стан паблішера. Зберігається поза ефемерним runner-ом. Пошкоджений або частково записаний стан не використовується для рішень. Секрети й персональні дані не зберігаються.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "cover_published_date", "last_successful_runs", "last_rotation_date", "materials"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "cover_published_date": {
+      "type": ["string", "null"],
+      "format": "date",
+      "description": "Локальна дата Europe/Kyiv, для якої обкладинку доби вже успішно опубліковано. null — ще не публікувалася."
+    },
+    "last_rotation_date": {
+      "type": ["string", "null"],
+      "format": "date",
+      "description": "Дата останнього виконаного переносу tomorrow → today. Забезпечує ідемпотентність ротації."
+    },
+    "last_successful_runs": {
+      "type": "object",
+      "description": "Час останнього успіху окремо за виходом і набором. Ключ — '<вихід>:<набір>' або '<вихід>'.",
+      "additionalProperties": { "type": "string", "format": "date-time" }
+    },
+    "journal_retention_days": {
+      "const": 14,
+      "description": "Строк зберігання операційних журналів (добових агрегатів запусків)."
+    },
+    "materials": {
+      "type": "array",
+      "description": "Записи матеріалів. Зберігаються, поки матеріал актуальний; записи минулих діб видаляються ротацією.",
+      "items": { "$ref": "#/$defs/material" }
+    }
+  },
+  "$defs": {
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["material_key", "channel", "target_date", "role", "content_hash", "op_state"],
+      "properties": {
+        "material_key": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Стабільний ключ: канал, цільова дата, тип, область, категорія, індекс частини. Не залежить від часу запуску."
+        },
+        "channel": { "enum": ["telegram", "facebook", "feed"] },
+        "target_date": {
+          "type": ["string", "null"],
+          "format": "date",
+          "description": "Цільова дата матеріалу; null для постійних службових матеріалів (статус-пост, файли каналу даних)."
+        },
+        "role": {
+          "enum": ["cover", "summary", "city", "okrug", "gpv", "monitor_status", "digest", "daily_contract"]
+        },
+        "part": { "type": ["integer", "null"], "minimum": 1, "description": "Номер частини для розбитого тексту." },
+        "channel_id": { "type": ["string", "null"], "description": "ID каналу/сторінки. Секретом не є, але до публічних файлів не потрапляє." },
+        "remote_id": {
+          "type": ["string", "null"],
+          "description": "Telegram message_id або Facebook post_id (саме post_id, не id об'єкта фото)."
+        },
+        "successor_id": { "type": ["string", "null"], "description": "ID поста-продовжувача, якщо створений після помилки редагування." },
+        "previous_ids": { "type": "array", "items": { "type": "string" }, "description": "Історичні ID, потрібні для повторної спроби видалення й аудиту." },
+        "content_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "caption_hash": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }] },
+        "source_datasets": { "type": "array", "items": { "type": "string" } },
+        "event_uids": { "type": "array", "items": { "type": "string" } },
+        "first_published_at": { "type": ["string", "null"], "format": "date-time" },
+        "last_edited_at": { "type": ["string", "null"], "format": "date-time" },
+        "design_version": { "type": ["string", "null"] },
+        "render_created_at": {
+          "type": ["string", "null"],
+          "description": "Фіксований час версії зображення (формат 'ДД.ММ.РРРР, ГГ:ХХ'). Входить у системний ID."
+        },
+        "op_state": {
+          "enum": ["active", "pending_replace", "cleanup_pending", "unknown_outcome", "frozen", "abandoned"],
+          "description": "active — опубліковано й чинне; pending_replace — нове медіа надіслано, чекає видалення старого; cleanup_pending — не вдалося видалити; unknown_outcome — результат створення невідомий, сліпий повтор заборонений; frozen — залежність у freeze; abandoned — повторів більше не буде (після 72 год)."
+        },
+        "op_reason": { "type": ["string", "null"] },
+        "cleanup_attempts": { "type": "integer", "minimum": 0 },
+        "last_error": { "type": ["string", "null"], "description": "Текст помилки без токенів і URL із секретами." }
+      }
+    }
+  }
+}
