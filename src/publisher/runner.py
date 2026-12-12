@@ -22,10 +22,16 @@ from publisher.model import (
     parse_gpv_slice,
     parse_profile,
 )
+from publisher.photo_materials import build_photo_desireds
 from publisher.report import build_report, empty_counters
 from publisher.source import USED_KEYS, SourceClient, SourceSnapshot
 from publisher.state import StateData, StateStore, empty_state, touch_successful_runs
-from publisher.telegram_apply import ApplyOutcome, apply_telegram_texts, close_yesterday
+from publisher.telegram_apply import (
+    ApplyOutcome,
+    apply_telegram_photos,
+    apply_telegram_texts,
+    close_yesterday,
+)
 from publisher.telegram_client import TelegramTextClient
 from publisher.telegram_materials import (
     MONTHS_GENITIVE_FALLBACK,
@@ -160,18 +166,66 @@ def run_core(
         state_data = empty_state()
 
     telegram_outcome: ApplyOutcome | None = None
+    graphics_frozen: list[str] = []
     if state_data is not None and mode in TEXT_MODES:
         dry = mode == "dry-run" or telegram_client is None
         if mode == "dry-run" or telegram_client is not None:
+
+            def merge(outcome: ApplyOutcome) -> None:
+                nonlocal telegram_outcome
+                if telegram_outcome is None:
+                    telegram_outcome = outcome
+                    return
+                telegram_outcome.created += outcome.created
+                telegram_outcome.edited += outcome.edited
+                telegram_outcome.deleted += outcome.deleted
+                telegram_outcome.skipped += outcome.skipped
+                telegram_outcome.frozen.extend(outcome.frozen)
+                telegram_outcome.unknown.extend(outcome.unknown)
+                telegram_outcome.created_keys.extend(outcome.created_keys)
+                telegram_outcome.warnings.extend(outcome.warnings)
+
             # Day rollover first: restore yesterday's full journal texts and
             # freeze them as history before creating today's materials.
             if state_data.get("last_rotation_date") != ctx.today.isoformat():
                 closing = close_yesterday(
                     state=state_data, client=telegram_client, ctx=ctx, dry_run=dry
                 )
-                telegram_outcome = closing
+                merge(closing)
                 if not dry and not closing.frozen and not closing.unknown:
                     state_data["last_rotation_date"] = ctx.today.isoformat()
+
+            existing_records = {
+                str(m.get("material_key")): m
+                for m in state_data.get("materials", [])
+                if isinstance(m, dict)
+            }
+            photos_all, graphics_frozen = build_photo_desireds(
+                snapshot=snapshot,
+                gpv_slices=gpv_slices,
+                ctx=ctx,
+                existing_records=existing_records,
+            )
+            cover_today_key = f"telegram:cover:{ctx.today.isoformat()}"
+            cover_today = [p for p in photos_all if p.material_key == cover_today_key]
+            rest_photos = [
+                p
+                for p in photos_all
+                if p.material_key != cover_today_key and p.role != "monitor_status"
+            ]
+            status_photos = [p for p in photos_all if p.role == "monitor_status"]
+
+            # Channel order: cover first, then texts, then GPV/forecast
+            # photos, status photo last (recreated after forecasts appear).
+            merge(
+                apply_telegram_photos(
+                    desired=cover_today,
+                    state=state_data,
+                    client=telegram_client,
+                    ctx=ctx,
+                    dry_run=dry,
+                )
+            )
             resolved_months = months or load_months_genitive(REPO_ROOT / "design" / "design.json")
             drafts = build_telegram_drafts(
                 snapshot=snapshot,
@@ -181,24 +235,40 @@ def run_core(
                 months=resolved_months or MONTHS_GENITIVE_FALLBACK,
             )
             desired = render_drafts(drafts)
-            applied = apply_telegram_texts(
-                desired=desired,
-                state=state_data,
-                client=telegram_client,
-                ctx=ctx,
-                profile=profile,
-                dry_run=dry,
+            merge(
+                apply_telegram_texts(
+                    desired=desired,
+                    state=state_data,
+                    client=telegram_client,
+                    ctx=ctx,
+                    profile=profile,
+                    dry_run=dry,
+                )
             )
-            if telegram_outcome is None:
-                telegram_outcome = applied
-            else:
-                telegram_outcome.created += applied.created
-                telegram_outcome.edited += applied.edited
-                telegram_outcome.deleted += applied.deleted
-                telegram_outcome.skipped += applied.skipped
-                telegram_outcome.frozen.extend(applied.frozen)
-                telegram_outcome.unknown.extend(applied.unknown)
-            if telegram_outcome.unknown and result == "ok":
+            merge(
+                apply_telegram_photos(
+                    desired=rest_photos,
+                    state=state_data,
+                    client=telegram_client,
+                    ctx=ctx,
+                    dry_run=dry,
+                )
+            )
+            forecast_created = any(
+                ctx.tomorrow.isoformat() in key
+                for key in (telegram_outcome.created_keys if telegram_outcome else [])
+            )
+            merge(
+                apply_telegram_photos(
+                    desired=status_photos,
+                    state=state_data,
+                    client=telegram_client,
+                    ctx=ctx,
+                    dry_run=dry,
+                    move_status_to_end=forecast_created,
+                )
+            )
+            if telegram_outcome is not None and telegram_outcome.unknown and result == "ok":
                 result = "partial"
 
     if write_state and state_store is not None and state_data is not None and fatal_error is None:
@@ -225,7 +295,13 @@ def run_core(
         profile_error=profile_error,
         config=run_config,
         outputs=outputs,
-        frozen_materials=list(telegram_outcome.frozen) if telegram_outcome else [],
+        frozen_materials=list(
+            dict.fromkeys(
+                graphics_frozen
+                + (list(telegram_outcome.frozen) if telegram_outcome else [])
+                + (list(telegram_outcome.warnings) if telegram_outcome else [])
+            )
+        ),
         unknown_outcomes=list(telegram_outcome.unknown) if telegram_outcome else [],
         data_quality=_data_quality(address_slices, profile),
     )

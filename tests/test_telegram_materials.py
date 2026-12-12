@@ -60,9 +60,8 @@ def test_build_fixture_drafts() -> None:
     assert any(k.startswith("telegram:summary:2026-12-11") for k in keys)
     assert any(k.startswith("telegram:city:2026-12-11:planned:") for k in keys)
     assert not any(k.startswith("telegram:city:2026-12-11:emergency:") for k in keys)
-    assert keys[-1] == "telegram:monitor_status"
-    status = drafts[-1]
-    assert any("Стан моніторингу:</b> активний" in line for line in status.header_lines)
+    # Status post is a photo material since step 3, not a text draft.
+    assert not any(k.startswith("telegram:monitor_status") for k in keys)
     forecast = [d for d in drafts if d.target_date == "2026-12-12"]
     assert forecast
     for draft in forecast:

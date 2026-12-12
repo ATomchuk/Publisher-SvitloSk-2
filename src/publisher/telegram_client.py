@@ -36,7 +36,7 @@ class TelegramUnknownOutcome(PublisherError):
 
 
 class TelegramTextClient(Protocol):
-    """Minimal text-post surface used by the planner."""
+    """Minimal post surface used by the planner (texts and photos)."""
 
     def send_message(self, text: str) -> str:
         """Publish a new text post; return its message id as string."""
@@ -46,8 +46,20 @@ class TelegramTextClient(Protocol):
         """Edit an existing text post."""
         ...
 
+    def send_photo(self, photo_bytes: bytes, caption: str) -> str:
+        """Publish a new photo post; return its message id as string."""
+        ...
+
+    def edit_caption(self, remote_id: str, caption: str) -> None:
+        """Edit the caption of an existing photo post."""
+        ...
+
+    def pin_message(self, remote_id: str) -> None:
+        """Pin a post at the top of the channel."""
+        ...
+
     def delete_message(self, remote_id: str) -> None:
-        """Delete a text post (idempotent helper for rollovers)."""
+        """Delete a post (idempotent helper for rollovers)."""
         ...
 
 
@@ -79,21 +91,7 @@ class RealTelegramClient:
                 self._sleep(wait)
         self._last_call_at = self._clock()
 
-    def _call_once(self, method: str, payload: dict[str, Any], *, creation: bool) -> Any:
-        self._pace()
-        try:
-            response = self._session.post(
-                self._base + method,
-                json=payload,
-                timeout=30,
-                headers={"User-Agent": "publisher-svitlosk2"},
-            )
-        except requests.RequestException as exc:
-            if creation:
-                raise TelegramUnknownOutcome(
-                    f"send outcome unknown: {exc.__class__.__name__}"
-                ) from exc
-            raise
+    def _parse_result(self, response: Any, *, creation: bool) -> Any:
         try:
             body = response.json()
         except ValueError as exc:
@@ -111,6 +109,23 @@ class RealTelegramClient:
             str(description)[:200],
             retry_after if isinstance(retry_after, int) else None,
         )
+
+    def _call_once(self, method: str, payload: dict[str, Any], *, creation: bool) -> Any:
+        self._pace()
+        try:
+            response = self._session.post(
+                self._base + method,
+                json=payload,
+                timeout=30,
+                headers={"User-Agent": "publisher-svitlosk2"},
+            )
+        except requests.RequestException as exc:
+            if creation:
+                raise TelegramUnknownOutcome(
+                    f"send outcome unknown: {exc.__class__.__name__}"
+                ) from exc
+            raise
+        return self._parse_result(response, creation=creation)
 
     def _call_idempotent(self, method: str, payload: dict[str, Any]) -> Any:
         delays = (1.0, 2.0, 4.0)
@@ -166,4 +181,40 @@ class RealTelegramClient:
         self._call_idempotent(
             "deleteMessage",
             {"chat_id": self._chat_id, "message_id": int(remote_id)},
+        )
+
+    def send_photo(self, photo_bytes: bytes, caption: str) -> str:
+        self._pace()
+        try:
+            response = self._session.post(
+                self._base + "sendPhoto",
+                data={"chat_id": self._chat_id, "caption": caption, "parse_mode": "HTML"},
+                files={"photo": ("image.png", photo_bytes, "image/png")},
+                timeout=30,
+                headers={"User-Agent": "publisher-svitlosk2"},
+            )
+        except requests.RequestException as exc:
+            raise TelegramUnknownOutcome(
+                f"send photo outcome unknown: {exc.__class__.__name__}"
+            ) from exc
+        result = self._parse_result(response, creation=True)
+        if not isinstance(result, dict) or "message_id" not in result:
+            raise TelegramUnknownOutcome("send photo outcome unknown: no message_id in response")
+        return str(result["message_id"])
+
+    def edit_caption(self, remote_id: str, caption: str) -> None:
+        self._call_idempotent(
+            "editMessageCaption",
+            {
+                "chat_id": self._chat_id,
+                "message_id": int(remote_id),
+                "caption": caption,
+                "parse_mode": "HTML",
+            },
+        )
+
+    def pin_message(self, remote_id: str) -> None:
+        self._call_idempotent(
+            "pinChatMessage",
+            {"chat_id": self._chat_id, "message_id": int(remote_id), "disable_notification": True},
         )

@@ -7,10 +7,15 @@ from typing import Any
 import pytest
 import requests
 
+from publisher.photo_materials import DesiredPhoto
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, SourceClient
 from publisher.state import FileStateStore, empty_state
-from publisher.telegram_apply import apply_telegram_texts, close_yesterday
+from publisher.telegram_apply import (
+    apply_telegram_photos,
+    apply_telegram_texts,
+    close_yesterday,
+)
 from publisher.telegram_client import (
     RealTelegramClient,
     TelegramApiError,
@@ -32,6 +37,7 @@ class FakeClient:
         self.next_id = 100
         self.fail_edit = False
         self.unknown_send_marker: str | None = None
+        self.unknown_photo = False
 
     def send_message(self, text: str) -> str:
         self.calls.append(("send", "", text))
@@ -44,6 +50,19 @@ class FakeClient:
         self.calls.append(("edit", remote_id, text))
         if self.fail_edit:
             raise TelegramApiError(400, "message can't be edited")
+
+    def send_photo(self, photo_bytes: bytes, caption: str) -> str:
+        self.calls.append(("send_photo", "", caption))
+        if self.unknown_photo:
+            raise TelegramUnknownOutcome("timeout on sendPhoto")
+        self.next_id += 1
+        return str(self.next_id)
+
+    def edit_caption(self, remote_id: str, caption: str) -> None:
+        self.calls.append(("edit_caption", remote_id, caption))
+
+    def pin_message(self, remote_id: str) -> None:
+        self.calls.append(("pin", remote_id, ""))
 
     def delete_message(self, remote_id: str) -> None:
         self.calls.append(("delete", remote_id, ""))
@@ -246,7 +265,12 @@ def test_runner_full_publishes_texts_once(tmp_path: Path) -> None:
         telegram_client=client,
     )
     assert run.result == "ok"
-    assert client.calls and all(call[0] == "send" for call in client.calls)
+    ops = [call[0] for call in client.calls]
+    assert ops[0] == "send_photo"  # cover is the first post of the day
+    assert "send" in ops and "send_photo" in ops  # texts and photos published
+    assert ("pin", client.calls[-1][1], "") in client.calls or any(
+        c[0] == "pin" for c in client.calls
+    )
     assert store.path.exists()
 
     repeat_client = FakeClient()
@@ -319,3 +343,81 @@ def test_real_client_send_timeout_is_unknown_outcome() -> None:
     with pytest.raises(TelegramUnknownOutcome):
         client.send_message("text")
     assert len(session.posts) == 1
+
+
+def _photo(key: str, data: bytes, caption: str, role: str = "gpv") -> DesiredPhoto:
+    import hashlib
+
+    return DesiredPhoto(
+        material_key=key,
+        role=role,
+        target_date="2026-12-11",
+        image_bytes=data,
+        sha256=hashlib.sha256(data).hexdigest(),
+        caption=caption,
+        caption_sha256=hashlib.sha256(caption.encode()).hexdigest(),
+        render_created_at=CTX.now,
+        design_version="1.3",
+    )
+
+
+def test_photo_caption_edit_then_image_replace() -> None:
+    state = empty_state()
+    client = FakeClient()
+    gpv_key = "telegram:gpv:2026-12-11"
+    first = _photo(gpv_key, b"img-v1", "caption v1")
+    apply_telegram_photos(desired=[first], state=state, client=client, ctx=CTX)
+    assert [c[0] for c in client.calls] == ["send_photo"]
+    record = state["materials"][0]
+    assert record["design_version"] == "1.3" and record["caption_hash"]
+
+    client.calls.clear()
+    caption_only = _photo(gpv_key, b"img-v1", "caption v2")
+    outcome = apply_telegram_photos(desired=[caption_only], state=state, client=client, ctx=CTX)
+    assert outcome.edited == 1 and [c[0] for c in client.calls] == ["edit_caption"]
+
+    client.calls.clear()
+    replaced = _photo(gpv_key, b"img-v2", "caption v2")
+    outcome = apply_telegram_photos(desired=[replaced], state=state, client=client, ctx=CTX)
+    assert outcome.created == 1 and outcome.deleted == 1
+    assert [c[0] for c in client.calls] == ["send_photo", "delete"]
+
+
+def test_photo_unknown_outcome_not_retried() -> None:
+    state = empty_state()
+    client = FakeClient()
+    client.unknown_photo = True
+    item = _photo("telegram:cover:2026-12-11", b"img", "cap", role="cover")
+    first = apply_telegram_photos(desired=[item], state=state, client=client, ctx=CTX)
+    assert first.unknown == [item.material_key]
+    assert state["materials"][0]["op_state"] == "unknown_outcome"
+    calls_after = len(client.calls)
+    second = apply_telegram_photos(desired=[item], state=state, client=client, ctx=CTX)
+    assert second.unknown == [item.material_key]
+    assert len(client.calls) == calls_after
+
+
+def test_status_recreated_to_end_and_deleted_at_rollover() -> None:
+    state = empty_state()
+    client = FakeClient()
+    status = _photo(
+        "telegram:monitor_status:2026-12-11", b"status-img", "cap", role="monitor_status"
+    )
+    apply_telegram_photos(desired=[status], state=state, client=client, ctx=CTX)
+    record = state["materials"][0]
+    assert record["op_reason"] == "pinned"
+    old_remote = record["remote_id"]
+
+    client.calls.clear()
+    moved = apply_telegram_photos(
+        desired=[status], state=state, client=client, ctx=CTX, move_status_to_end=True
+    )
+    assert moved.created == 1 and moved.deleted == 1
+    assert [c[0] for c in client.calls] == ["send_photo", "delete", "pin"]
+    assert record["remote_id"] != old_remote
+
+    client.calls.clear()
+    closing = close_yesterday(state=state, client=client, ctx=CTX2)
+    assert closing.deleted == 1
+    assert [c[0] for c in client.calls] == ["delete"]
+    assert all(m.get("material_key") != status.material_key for m in state["materials"])

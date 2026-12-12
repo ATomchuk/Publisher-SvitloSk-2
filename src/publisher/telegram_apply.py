@@ -15,6 +15,7 @@ from typing import Any
 
 from publisher.errors import PublisherError
 from publisher.model import Profile
+from publisher.photo_materials import DesiredPhoto
 from publisher.state import StateData
 from publisher.telegram_client import (
     TelegramApiError,
@@ -37,6 +38,8 @@ class ApplyOutcome:
     skipped: int = 0
     frozen: list[str] = field(default_factory=list)
     unknown: list[str] = field(default_factory=list)
+    created_keys: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
     def telegram_counters(self) -> dict[str, int]:
         return {
@@ -156,6 +159,7 @@ def apply_telegram_texts(
         if dry_run:
             if needs_create:
                 outcome.created += 1
+                outcome.created_keys.append(item.material_key)
             else:
                 outcome.edited += 1
             continue
@@ -202,6 +206,7 @@ def _create(
         new_record["previous_ids"] = previous if isinstance(previous, list) else []
     _upsert(state, new_record)
     outcome.created += 1
+    outcome.created_keys.append(item.material_key)
 
 
 def _edit(
@@ -281,6 +286,7 @@ def _successor(
         }
     )
     outcome.edited += 1
+    outcome.created_keys.append(item.material_key)
 
 
 def _handle_orphans(
@@ -389,6 +395,50 @@ def close_yesterday(
         ]
         records = _materials(state)
 
+    # Yesterday's daily status photo is temporary: delete it (not history).
+    for record in list(records):
+        if record.get("role") != "monitor_status" or record.get("target_date") != yesterday_iso:
+            continue
+        key = str(record.get("material_key", ""))
+        if record.get("op_state") == "unknown_outcome":
+            outcome.unknown.append(key)
+            outcome.skipped += 1
+            continue
+        if dry_run:
+            if isinstance(record.get("remote_id"), str):
+                outcome.deleted += 1
+            continue
+        assert client is not None
+        remote_id = record.get("remote_id")
+        if not isinstance(remote_id, str):
+            materials_list = state.get("materials")
+            if isinstance(materials_list, list) and record in materials_list:
+                materials_list.remove(record)
+            continue
+        try:
+            client.delete_message(remote_id)
+        except TelegramUnknownOutcome as exc:
+            record.update({"op_state": "unknown_outcome", "last_error": str(exc)[:300]})
+            outcome.unknown.append(key)
+            outcome.skipped += 1
+            continue
+        except PublisherError as exc:
+            record.update(
+                {
+                    "op_state": "cleanup_pending",
+                    "remote_id": None,
+                    "previous_ids": [remote_id],
+                    "last_error": str(exc)[:300],
+                }
+            )
+            outcome.frozen.append(key)
+            outcome.skipped += 1
+            continue
+        materials_list = state.get("materials")
+        if isinstance(materials_list, list) and record in materials_list:
+            materials_list.remove(record)
+        outcome.deleted += 1
+
     for record in records:
         if record.get("channel") != "telegram" or record.get("role") not in TEXT_ROLES:
             continue
@@ -440,4 +490,244 @@ def close_yesterday(
             }
         )
         outcome.edited += 1
+    return outcome
+
+
+def _photo_record(item: DesiredPhoto, remote_id: str | None, ctx: RunContext) -> dict[str, Any]:
+    return {
+        "material_key": item.material_key,
+        "channel": "telegram",
+        "target_date": item.target_date,
+        "role": item.role,
+        "part": None,
+        "remote_id": remote_id,
+        "content_hash": item.sha256,
+        "caption_hash": item.caption_sha256,
+        "source_datasets": list(item.source_datasets),
+        "event_uids": [],
+        "design_version": item.design_version,
+        "render_created_at": item.render_created_at.strftime("%d.%m.%Y, %H:%M"),
+        "op_state": "active",
+        "first_published_at": ctx.now.isoformat() if remote_id else None,
+        "last_edited_at": ctx.now.isoformat() if remote_id else None,
+        "last_error": None,
+        "cleanup_attempts": 0,
+    }
+
+
+def _maybe_pin(
+    record: dict[str, Any], client: TelegramTextClient, outcome: ApplyOutcome, key: str
+) -> None:
+    if record.get("op_reason") == "pinned":
+        return
+    remote_id = record.get("remote_id")
+    if not isinstance(remote_id, str):
+        return
+    try:
+        client.pin_message(remote_id)
+    except (TelegramApiError, PublisherError) as exc:
+        record["op_reason"] = f"pin_failed: {exc}"[:300]
+        outcome.warnings.append(f"{key} pin failed: {exc}")
+        return
+    record["op_reason"] = "pinned"
+
+
+def _send_photo(
+    item: DesiredPhoto,
+    state: StateData,
+    client: TelegramTextClient,
+    ctx: RunContext,
+    outcome: ApplyOutcome,
+    *,
+    record: dict[str, Any] | None,
+    replace_old_remote: str | None,
+) -> bool:
+    """Send a photo (create or transactional replace); True on success."""
+    try:
+        new_remote = client.send_photo(item.image_bytes, item.caption)
+    except TelegramUnknownOutcome as exc:
+        new_record = _photo_record(item, replace_old_remote, ctx)
+        if record is not None and replace_old_remote:
+            new_record["content_hash"] = record.get("content_hash")
+            new_record["caption_hash"] = record.get("caption_hash")
+            new_record["render_created_at"] = record.get("render_created_at")
+            new_record["first_published_at"] = record.get("first_published_at")
+        new_record.update({"op_state": "unknown_outcome", "last_error": str(exc)[:300]})
+        _upsert(state, new_record)
+        outcome.unknown.append(item.material_key)
+        outcome.skipped += 1
+        return False
+    except TelegramApiError as exc:
+        new_record = _photo_record(item, replace_old_remote, ctx)
+        if record is not None and replace_old_remote:
+            new_record["content_hash"] = record.get("content_hash")
+            new_record["caption_hash"] = record.get("caption_hash")
+            new_record["render_created_at"] = record.get("render_created_at")
+            new_record["first_published_at"] = record.get("first_published_at")
+        new_record.update({"op_state": "frozen", "last_error": str(exc)[:300]})
+        _upsert(state, new_record)
+        outcome.frozen.append(item.material_key)
+        outcome.skipped += 1
+        return False
+
+    new_record = _photo_record(item, new_remote, ctx)
+    previous: list[Any] = []
+    if record is not None:
+        new_record["first_published_at"] = record.get("first_published_at")
+        existing_previous = record.get("previous_ids")
+        previous = list(existing_previous) if isinstance(existing_previous, list) else []
+    if replace_old_remote:
+        assert client is not None
+        try:
+            client.delete_message(replace_old_remote)
+            outcome.deleted += 1
+        except PublisherError:
+            previous.append(replace_old_remote)
+            new_record["op_state"] = "cleanup_pending"
+    if previous:
+        new_record["previous_ids"] = previous
+    saved = _upsert(state, new_record)
+    outcome.created += 1
+    outcome.created_keys.append(item.material_key)
+    if item.role == "monitor_status":
+        if replace_old_remote:
+            saved["op_reason"] = None  # new post must be pinned anew
+        _maybe_pin(saved, client, outcome, item.material_key)
+    return True
+
+
+def apply_telegram_photos(
+    *,
+    desired: list[DesiredPhoto],
+    state: StateData,
+    client: TelegramTextClient | None,
+    ctx: RunContext,
+    dry_run: bool = False,
+    move_status_to_end: bool = False,
+) -> ApplyOutcome:
+    """Create/edit/replace photo posts to match desired materials.
+
+    Caption-only changes edit in place; image changes replace transactionally
+    (new post confirmed before the old one is deleted). With
+    ``move_status_to_end`` a pre-existing status post is recreated after
+    forecast posts were created in the same run, keeping it last in the set.
+    """
+    outcome = ApplyOutcome()
+    if not dry_run and client is None:
+        raise PublisherError("telegram client required when not dry-run")
+    preexisting_keys = {str(m.get("material_key")) for m in _materials(state)}
+
+    # Retry pending deletions from earlier replacements.
+    for pending_record in list(_materials(state)):
+        if pending_record.get("op_state") != "cleanup_pending":
+            continue
+        previous = pending_record.get("previous_ids")
+        if not isinstance(previous, list) or not previous:
+            continue
+        remaining: list[str] = []
+        for old_remote in list(previous):
+            if dry_run:
+                outcome.deleted += 1
+                remaining.append(str(old_remote))
+                continue
+            assert client is not None
+            try:
+                client.delete_message(str(old_remote))
+                outcome.deleted += 1
+            except PublisherError:
+                remaining.append(str(old_remote))
+        if not dry_run:
+            pending_record["previous_ids"] = remaining
+            pending_record["cleanup_attempts"] = (
+                int(pending_record.get("cleanup_attempts") or 0) + 1
+            )
+            if not remaining and pending_record.get("op_reason") != "day archived":
+                pending_record["op_state"] = "active"
+
+    created_this_call: set[str] = set()
+    for item in desired:
+        record: dict[str, Any] | None = _find(state, item.material_key)
+        if record is not None and record.get("op_state") == "unknown_outcome":
+            outcome.skipped += 1
+            outcome.unknown.append(item.material_key)
+            continue
+        remote_id = record.get("remote_id") if record else None
+        image_same = record is not None and record.get("content_hash") == item.sha256
+        caption_same = record is not None and record.get("caption_hash") == item.caption_sha256
+        if isinstance(remote_id, str) and remote_id and image_same and caption_same:
+            outcome.skipped += 1
+            if item.role == "monitor_status" and not dry_run:
+                assert client is not None and record is not None
+                _maybe_pin(record, client, outcome, item.material_key)
+            continue
+        if dry_run:
+            if not isinstance(remote_id, str) or not remote_id:
+                outcome.created += 1
+                outcome.created_keys.append(item.material_key)
+            elif image_same:
+                outcome.edited += 1
+            else:
+                outcome.created += 1
+                outcome.deleted += 1
+                outcome.created_keys.append(item.material_key)
+            continue
+        assert client is not None
+        if not isinstance(remote_id, str) or not remote_id:
+            if _send_photo(
+                item, state, client, ctx, outcome, record=record, replace_old_remote=None
+            ):
+                created_this_call.add(item.material_key)
+            continue
+        if image_same and not caption_same:
+            try:
+                client.edit_caption(remote_id, item.caption)
+            except TelegramUnknownOutcome as exc:
+                assert record is not None
+                record.update({"op_state": "unknown_outcome", "last_error": str(exc)[:300]})
+                outcome.unknown.append(item.material_key)
+                outcome.skipped += 1
+                continue
+            except (TelegramApiError, PublisherError):
+                pass  # fall through to transactional replacement
+            else:
+                assert record is not None
+                record.update(
+                    {
+                        "caption_hash": item.caption_sha256,
+                        "last_edited_at": ctx.now.isoformat(),
+                        "last_error": None,
+                    }
+                )
+                outcome.edited += 1
+                continue
+        if _send_photo(
+            item, state, client, ctx, outcome, record=record, replace_old_remote=remote_id
+        ):
+            created_this_call.add(item.material_key)
+
+    if move_status_to_end:
+        status_item = next((d for d in desired if d.role == "monitor_status"), None)
+        if (
+            status_item is not None
+            and status_item.material_key in preexisting_keys
+            and status_item.material_key not in created_this_call
+        ):
+            status_record: dict[str, Any] | None = _find(state, status_item.material_key)
+            remote_id = status_record.get("remote_id") if status_record else None
+            if dry_run:
+                if isinstance(remote_id, str) and remote_id:
+                    outcome.created += 1
+                    outcome.deleted += 1
+                    outcome.created_keys.append(status_item.material_key)
+            elif isinstance(remote_id, str) and remote_id:
+                assert client is not None
+                _send_photo(
+                    status_item,
+                    state,
+                    client,
+                    ctx,
+                    outcome,
+                    record=status_record,
+                    replace_old_remote=remote_id,
+                )
     return outcome

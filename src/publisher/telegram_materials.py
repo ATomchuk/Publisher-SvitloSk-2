@@ -356,7 +356,7 @@ def build_telegram_drafts(
         drafts.extend(
             _build_day_drafts(snapshot, address_slices, profile, target, is_forecast, months)
         )
-    drafts.append(_build_status_draft(snapshot, ctx))
+    # Status post is a photo material since step 3 (photo_materials.py).
     return drafts
 
 
@@ -578,26 +578,17 @@ def status_state(snapshot: SourceSnapshot, ctx: RunContext) -> tuple[str, list[s
     return state, restrictions
 
 
-def _build_status_draft(snapshot: SourceSnapshot, ctx: RunContext) -> MaterialDraft:
+def status_caption(snapshot: SourceSnapshot, ctx: RunContext) -> tuple[str, tuple[str, ...]]:
+    """Caption lines for the status photo post; returns (caption, restrictions)."""
     state, restrictions = status_state(snapshot, ctx)
     stamp = ctx.now.strftime("%H:%M, %d.%m.%Y")
     lines = [
         f"<b>Останнє оновлення журналу:</b> {stamp}",
         f"<b>Стан моніторингу:</b> {esc(state)}",
     ]
-    shown = restrictions[:3]
-    for restriction in shown:
+    for restriction in restrictions[:3]:
         lines.append(f"<b>Обмеження:</b> {esc(restriction)}")
     if len(restrictions) > 3:
         lines.append("<b>Обмеження:</b> та інші")
-    return MaterialDraft(
-        base_key="telegram:monitor_status",
-        role="monitor_status",
-        target_date=None,
-        header_lines=tuple(lines),
-    )
-
-
-def build_status_draft_for_test(snapshot: SourceSnapshot, ctx: RunContext) -> MaterialDraft:
-    """Public wrapper used by tests."""
-    return _build_status_draft(snapshot, ctx)
+    lines.append("QR-код на картинці веде у вебзастосунок SvitloSk.")
+    return "\n".join(lines), tuple(restrictions)
