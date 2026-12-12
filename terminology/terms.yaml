@@ -1509,3 +1509,25 @@ terms:
     status: canonical
     since: "1.0"
     notes: Не плутати з last_success_at у статус-файлах парсера (діагностика §2.8 іншої сторони контракту).
+
+  - id: term.carousel
+    kind: domain
+    uk: карусель
+    en: carousel
+    definition_uk: Пост Facebook із чотирьох карток 1440×1440 — обкладинка каруселі та три сторінки графіка ГПВ по чотири підчерги; окремий альбом на сьогодні і на завтра (ТЗ §4.3, рішення 12.12.2026).
+    definition_en: A Facebook post with four 1440x1440 cards — a carousel cover and three GPV chart pages of four subqueues each; a separate album for today and for tomorrow (TZ §4.3, decision of 2026-12-12).
+    aliases_uk: [пост-карусель]
+    aliases_en: [carousel post]
+    status: canonical
+    since: "1.0"
+    notes: Замінює одно-картинковий формат ГПВ 1440×1800 (рішення від 11.12.2026 скасовано). Деталі геометрії — розширення дизайн-пакета (B4, етап 3).
+
+  - id: term.carousel_card
+    kind: domain
+    uk: картка каруселі
+    en: carousel card
+    definition_uk: Одне з чотирьох зображень 1440×1440 каруселі ГПВ — обкладинка (з QR) або сторінка з чотирма підчергами в порядку 1.1–2.2, 3.1–4.2, 5.1–6.2.
+    definition_en: One of the four 1440x1440 images of a GPV carousel — the cover (with QR) or a page with four subqueues in 1.1–2.2, 3.1–4.2, 5.1–6.2 order.
+    aliases_en: [carousel image]
+    status: canonical
+    since: "1.0"
