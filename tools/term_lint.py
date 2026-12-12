@@ -52,8 +52,10 @@ LOCAL_ENUM_CHECKS: list[tuple[str, str, list[str]]] = [
 UPSTREAM_ENUM_CHECKS: list[tuple[str, str, list[str]]] = [
     ("enum.slice.status", "schemas/address-slice.schema.json", ["$defs", "sliceStatus", "enum"]),
     ("enum.address_status", "schemas/address-slice.schema.json", ["$defs", "addressStatus", "enum"]),
+    ("enum.change_type", "schemas/address-slice.schema.json", ["$defs", "changeType", "enum"]),
     ("enum.gpv.status", "schemas/gpv-slice.schema.json", ["properties", "status", "enum"]),
     ("enum.contour.status", "schemas/status.schema.json", ["properties", "status", "enum"]),
+    ("enum.source_state", "schemas/status.schema.json", ["properties", "source_state", "enum"]),
 ]
 
 # Enum ids whose values are legitimate literals for mode/result/status/state
@@ -240,7 +242,7 @@ def main() -> int:
         for enum_id, schema_path, pointer in UPSTREAM_ENUM_CHECKS:
             try:
                 up_schema = json.loads(fetch_text(PARSER_RAW + schema_path))
-                schema_vals = {str(v) for v in nested(up_schema, pointer)}
+                schema_vals = {str(v) for v in nested(up_schema, pointer) if v is not None}
             except Exception as exc:
                 errors.append(f"{enum_id}: upstream schema fetch/read failed ({schema_path}): {exc}")
                 continue

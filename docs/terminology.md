@@ -69,6 +69,14 @@
 | `term.community_profile` | профіль громади | community profile | Довідник громади парсера з гілчим main — назви та ID громади, населених пунктів, округів і вулиць (ТЗ §2.1, §2.3). | — |
 | `term.journal_cover` | обкладинка «Журнал знеструмлень» | journal cover | Горизонтальна обкладинка каналу у варіантах today і tomorrow за дизайн-пакетом §6. | *обкладинка* |
 | `term.alert` | алерт | alert | Службове сповіщення адміністратора про подію за рівнями критичності ТЗ §9.3. | *сповіщення* |
+| `term.oblenergo` *(shared:parser)* | обленерго | distribution system operator | АТ «Хмельницькобленерго» — першоджерело даних. | *Хмельницькобленерго* |
+| `term.horizon` *(shared:parser)* | горизонт | horizon | Вікно майбутніх планових подій D+2…D+7. | — |
+| `term.dataset` | набір | dataset | Один файл контракту парсера — emergency/today, planned/tomorrow, gpv/today тощо (ТЗ §1.5). | — |
+| `term.normal_waiting` | штатне очікування | normal waiting | Статус waiting, коли даних ще немає; це не помилка й не підтверджена відсутність відключень (ТЗ §1.5, §2.6). | — |
+| `term.data_source` | джерело даних | data source | Готовий контракт парсера в гілці data через Raw (резерв — GitHub Pages) плюс профіль громади з main; паблішер сам дані не збирає (ТЗ §2.1). | — |
+| `term.output` | вихід | output | Один із трьох виходів паблішера — Telegram, Facebook або канал даних (ТЗ §1, §4). | — |
+| `term.operational_journal` | операційний журнал | operational journal | Добовий агрегат запусків journal/РРРР-ММ-ДД.json у сховищі стану; строк зберігання 14 діб (ТЗ §9.2). | — |
+| `term.ci_runner` | раннер | runner | Ефемерне середовище виконання GitHub Actions або погодженого локального запуску; постійний стан у його кеші й артефактах не зберігається (ТЗ §10.2). | *runner* |
 
 ---
 
@@ -99,6 +107,17 @@
 | `field.design_version` | версія дизайну | design version | Версія дизайн-пакета у форматі major.minor, з якою зрендерено зображення (ТЗ §6.2; дизайн-пакет §12). |
 | `field.render_created_at` | фіксований час версії зображення | fixed render timestamp | Час створення версії зображення у форматі ДД.ММ.РРРР, ГГ:ХХ; входить у системний ID і фіксується до заміни зображення. |
 | `field.run_id` | ідентифікатор запуску | run ID | Унікальний ідентифікатор запуску у звіті (RUN_REPORT_v1); фігурує в алертах. |
+| `field.full_name` *(shared:parser)* | повна назва | full name | У профілі — назва вулиці з типом; у виході відповідає полю street. |
+| `field.houses_display` | готові рядки будинків | houses display | Готове подання номерів будинків із події парсера, публікується без перерахунку, сортування чи зміни написання; порожнє — лише назва вулиці (ТЗ §2.3, §3.5). |
+| `field.settlement_id` | ідентифікатор населеного пункту | settlement ID | Код КАТОТТГ населеного пункту з territory події (UA плюс 17 цифр); основний ID для узгодження з профілем громади (ТЗ §2.3). |
+| `field.okrug_id` | ідентифікатор округу | okrug ID | ID старостинського округу з territory події за наявності (ТЗ §2.3). |
+| `field.okrug_name` | назва округу | okrug name | Назва старостинського округу з territory події за наявності (ТЗ §2.3). |
+| `field.community_id` | ідентифікатор громади | community ID | Код КАТОТТГ громади UA68040390000011141 — поле профілю громади та territory події (ТЗ §2.3, §3.1). |
+| `field.starts_at` | повний час початку події | event start time | RFC 3339 час початку події з джерела зі зміщенням, без обрізання до меж цільової доби (ТЗ §4.2). |
+| `field.ends_at` | повний час кінця події | event end time | RFC 3339 час кінця події з джерела або null для відкритого інтервалу до відновлення (ТЗ §2.3, §4.2). |
+| `field.resolved_at` | час завершення події | event resolution time | Час завершення події джерела; обов’язковий для станів completed, restored, canceled (ТЗ §2.3). |
+| `field.material_previous_ids` | попередні ID матеріалу | previous material IDs | Історичні remote ID матеріалу в STATE (поле previous_ids) для повторних спроб видалення й аудиту (STATE_v1). |
+| `field.last_successful_runs` | останні успішні запуски | last successful runs | Час останнього успіху за виходом і набором у стані паблішера (STATE_v1.last_successful_runs, ТЗ §6.2). |
 
 ---
 
@@ -302,6 +321,33 @@
 | `administrative_center` | адміністративний центр | administrative center |
 | `starostynskyi_okrug` | старостинський округ | starostynskyi okrug |
 
+### `enum.change_type` *(shared:parser)* — тип зміни / change type
+
+Класифікація змін у межах події.
+
+| Значення | Українською | English |
+|---|---|---|
+| `added` | додано | added |
+| `time_changed` | змінено час | time changed |
+| `addresses_changed` | змінено адреси | addresses changed |
+| `state_changed` | змінено стан | state changed |
+| `restored` | відновлено | restored |
+| `canceled` | скасовано | canceled |
+| `rescheduled` | перенесено | rescheduled |
+
+### `enum.source_state` *(shared:parser)* — стан джерела / source state
+
+Результат останнього звернення до першоджерела.
+
+| Значення | Українською | English |
+|---|---|---|
+| `ok` | успішно | ok |
+| `empty` | порожньо | empty |
+| `blocked` | заблоковано | blocked |
+| `layout_changed` | змінено верстку | layout changed |
+| `http_error` | помилка HTTP | HTTP error |
+| `maintenance` | технічні роботи | maintenance |
+
 ---
 
 ## 5. Набори даних
@@ -317,6 +363,8 @@
 | `dataset.daily_feed` | файл каналу даних daily.json | daily.json data feed file | Публічний щоденний файл каналу даних за схемою DATA_FEED_DAILY_v1 (ТЗ §4.2). | `data/daily.json` |
 | `dataset.feed_meta` | метадані каналу даних meta.json | data feed metadata meta.json | Службовий файл метаданих поруч із daily.json за схемою DATA_FEED_META_v1 (ТЗ §4.2). | `data/meta.json` |
 | `dataset.status_page` | сторінка статусу | status page | Генерований статичний HTML-звіт status/index.html у власному репозиторії паблішера (ТЗ §9.4). | `status/index.html` |
+| `dataset.stats` *(shared:parser)* | аналітика відключень | outage analytics | Похідні добові та тижневі зведення з наявних архівів. | `data/stats/, data/archive/stats/` |
+| `dataset.subqueues` *(shared:parser)* | довідник підчерг | subqueue directory | Ізольований довідник «адреса → підчерга» і журнал змін. | `data/subqueues/, data/status/subqueues-sync.json, data/status/subqueues-review.json, data/status/subqueues-excluded.json` |
 
 ---
 

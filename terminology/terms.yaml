@@ -1206,3 +1206,306 @@ terms:
     definition_en: The atomic publication of daily.json and meta.json — daily.json first, then metadata with the published-bytes hash (TZ §4.2).
     status: canonical
     since: "1.0"
+
+  # ─────────────── Аудит гармонізації 2026-12-12: adopt/reference shared + прогалини ───────────────
+  # Спільні записи нижче мають notes із префіксом shared:parser і звіряються
+  # tools/term_lint.py --check-upstream; власні терміни аудиту — без префікса.
+
+  - id: field.full_name
+    kind: field
+    uk: повна назва
+    en: full name
+    definition_uk: У профілі — назва вулиці з типом; у виході відповідає полю street.
+    definition_en: The full street name including type (e.g. "Ostrozkoho St"); equals the profile full_name.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2 (без виправлення визначення)."
+
+  - id: term.oblenergo
+    kind: domain
+    uk: обленерго
+    en: distribution system operator
+    abbr: DSO
+    definition_uk: АТ «Хмельницькобленерго» — першоджерело даних.
+    definition_en: JSC Khmelnytskoblenergo — the primary data source.
+    aliases_uk: [Хмельницькобленерго]
+    aliases_en: [Khmelnytskoblenergo]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — uk/en/aliases/abbr дослівно з Parser-SvitloSk-2 (нормативний terms.yaml, не glossary.uk-en.md). У ТЗ паблішера — походження даних, які збирає парсер (ТЗ §1.1, §1.3)."
+
+  - id: dataset.stats
+    kind: dataset
+    uk: аналітика відключень
+    en: outage analytics
+    definition_uk: Похідні добові та тижневі зведення з наявних архівів.
+    definition_en: Derived daily and weekly summaries from existing archives.
+    data_paths: [data/stats/, data/archive/stats/]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2. Reference-only: паблішер stats/* не читає, набори фіксуються як unknown_datasets (ТЗ §2.2, §2.5)."
+
+  - id: dataset.subqueues
+    kind: dataset
+    uk: довідник підчерг
+    en: subqueue directory
+    definition_uk: Ізольований довідник «адреса → підчерга» і журнал змін.
+    definition_en: The isolated address-to-subqueue directory and its change log.
+    data_paths: [data/subqueues/, data/status/subqueues-sync.json, data/status/subqueues-review.json, data/status/subqueues-excluded.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2. Reference-only: паблішер subqueues/* не читає (ТЗ §2.2)."
+
+  - id: term.horizon
+    kind: domain
+    uk: горизонт
+    en: horizon
+    definition_uk: Вікно майбутніх планових подій D+2…D+7.
+    definition_en: The window of future planned events D+2…D+7.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2. Reference-only: ключ horizon трапляється лише у невикористовуваному паблішером наборі planned/upcoming (ТЗ §2.3)."
+
+  - id: enum.change_type
+    kind: enum_set
+    uk: тип зміни
+    en: change type
+    definition_uk: Класифікація змін у межах події.
+    definition_en: A classification of changes within an event.
+    values:
+      - value: added
+        uk: додано
+        en: added
+      - value: time_changed
+        uk: змінено час
+        en: time changed
+      - value: addresses_changed
+        uk: змінено адреси
+        en: addresses changed
+      - value: state_changed
+        uk: змінено стан
+        en: state changed
+      - value: restored
+        uk: відновлено
+        en: restored
+      - value: canceled
+        uk: скасовано
+        en: canceled
+      - value: rescheduled
+        uk: перенесено
+        en: rescheduled
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — значення та uk/en дослівно з Parser-SvitloSk-2. Reference для поля changes події (ТЗ §2.3): значення у матеріалах не інтерпретуються."
+
+  - id: enum.source_state
+    kind: enum_set
+    uk: стан джерела
+    en: source state
+    definition_uk: Результат останнього звернення до першоджерела.
+    definition_en: The result of the latest primary-source request.
+    values:
+      - value: ok
+        uk: успішно
+        en: ok
+      - value: empty
+        uk: порожньо
+        en: empty
+      - value: blocked
+        uk: заблоковано
+        en: blocked
+      - value: layout_changed
+        uk: змінено верстку
+        en: layout changed
+      - value: http_error
+        uk: помилка HTTP
+        en: HTTP error
+      - value: maintenance
+        uk: технічні роботи
+        en: maintenance
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — значення та uk/en дослівно з Parser-SvitloSk-2. Reference: поля статус-файлів валідуються за схемою парсера, рішення паблішер ухвалює за status контуру (ТЗ §2.6)."
+
+  # ─────────────── Аудит гармонізації 2026-12-12: власні прогалини паблішера ───────────────
+
+  - id: term.dataset
+    kind: domain
+    uk: набір
+    en: dataset
+    definition_uk: Один файл контракту парсера — emergency/today, planned/tomorrow, gpv/today тощо (ТЗ §1.5).
+    definition_en: One parser contract file — emergency/today, planned/tomorrow, gpv/today, etc. (TZ §1.5).
+    aliases_en: [dataset file]
+    status: canonical
+    since: "1.0"
+    notes: Загальний концепт; конкретні набори — dataset.emergency тощо (shared) і виходи dataset.daily_feed тощо.
+
+  - id: term.normal_waiting
+    kind: domain
+    uk: штатне очікування
+    en: normal waiting
+    definition_uk: Статус waiting, коли даних ще немає; це не помилка й не підтверджена відсутність відключень (ТЗ §1.5, §2.6).
+    definition_en: The waiting status while data is not available yet; neither an error nor confirmed absence of outages (TZ §1.5, §2.6).
+    aliases_en: [waiting]
+    status: canonical
+    since: "1.0"
+
+  - id: term.data_source
+    kind: domain
+    uk: джерело даних
+    en: data source
+    definition_uk: Готовий контракт парсера в гілці data через Raw (резерв — GitHub Pages) плюс профіль громади з main; паблішер сам дані не збирає (ТЗ §2.1).
+    definition_en: The ready parser contract in the data branch via Raw (GitHub Pages as fallback) plus the community profile from main; the publisher does not collect data itself (TZ §2.1).
+    aliases_en: [parser data source]
+    status: canonical
+    since: "1.0"
+    notes: "Не плутати з першоджерелом обленерго (term.oblenergo / primary source у парсера): тут джерело — опубліковані набори парсера."
+
+  - id: term.output
+    kind: domain
+    uk: вихід
+    en: output
+    definition_uk: Один із трьох виходів паблішера — Telegram, Facebook або канал даних (ТЗ §1, §4).
+    definition_en: One of the three publisher outputs — Telegram, Facebook, or the data feed (TZ §1, §4).
+    aliases_en: [output channel]
+    status: canonical
+    since: "1.0"
+    notes: Значення каналу матеріалу — enum.output.channel; сторінка статусу є додатком каналу даних, не окремим виходом для читачів.
+
+  - id: term.operational_journal
+    kind: domain
+    uk: операційний журнал
+    en: operational journal
+    definition_uk: Добовий агрегат запусків journal/РРРР-ММ-ДД.json у сховищі стану; строк зберігання 14 діб (ТЗ §9.2).
+    definition_en: The daily run aggregate journal/YYYY-MM-DD.json in state storage; retained for 14 days (TZ §9.2).
+    aliases_en: [operational log]
+    status: canonical
+    since: "1.0"
+    notes: "Не dataset.operational парсера (оперативний журнал сировини): тут — агреговані підсумки запусків паблішера в приватному сховищі стану."
+
+  - id: term.ci_runner
+    kind: domain
+    uk: раннер
+    en: runner
+    definition_uk: Ефемерне середовище виконання GitHub Actions або погодженого локального запуску; постійний стан у його кеші й артефактах не зберігається (ТЗ §10.2).
+    definition_en: The ephemeral GitHub Actions execution environment or an agreed local run; persistent state is never stored in its cache or artifacts (TZ §10.2).
+    aliases_uk: [runner]
+    aliases_en: [CI runner, GitHub Actions runner]
+    status: canonical
+    since: "1.0"
+    notes: В EN-документації паблішера слово runner — лише про CI; контури парсера називаються тільки contour (term.contour).
+
+  - id: field.houses_display
+    kind: field
+    uk: готові рядки будинків
+    en: houses display
+    definition_uk: Готове подання номерів будинків із події парсера, публікується без перерахунку, сортування чи зміни написання; порожнє — лише назва вулиці (ТЗ §2.3, §3.5).
+    definition_en: The ready house-number presentation from a parser event, published without recomputation, reordering, or rewriting; empty means street name only (TZ §2.3, §3.5).
+    aliases_uk: [houses_display]
+    aliases_en: [houses_display]
+    status: canonical
+    since: "1.0"
+    notes: На момент аудиту відсутнє в глосарії парсера; зафіксовано локально в паблішері, кандидат для спільного перенесення згодом.
+
+  - id: field.settlement_id
+    kind: field
+    uk: ідентифікатор населеного пункту
+    en: settlement ID
+    definition_uk: Код КАТОТТГ населеного пункту з territory події (UA плюс 17 цифр); основний ID для узгодження з профілем громади (ТЗ §2.3).
+    definition_en: The settlement KATOTTG code from event territory (UA plus 17 digits); the primary ID for matching against the community profile (TZ §2.3).
+    aliases_uk: [settlement_id]
+    aliases_en: [settlement_id]
+    status: canonical
+    since: "1.0"
+
+  - id: field.okrug_id
+    kind: field
+    uk: ідентифікатор округу
+    en: okrug ID
+    definition_uk: ID старостинського округу з territory події за наявності (ТЗ §2.3).
+    definition_en: The starosta okruh ID from event territory when present (TZ §2.3).
+    aliases_uk: [okrug_id]
+    aliases_en: [okrug_id]
+    status: canonical
+    since: "1.0"
+
+  - id: field.okrug_name
+    kind: field
+    uk: назва округу
+    en: okrug name
+    definition_uk: Назва старостинського округу з territory події за наявності (ТЗ §2.3).
+    definition_en: The starosta okruh name from event territory when present (TZ §2.3).
+    aliases_uk: [okrug_name]
+    aliases_en: [okrug_name]
+    status: canonical
+    since: "1.0"
+
+  - id: field.community_id
+    kind: field
+    uk: ідентифікатор громади
+    en: community ID
+    definition_uk: Код КАТОТТГ громади UA68040390000011141 — поле профілю громади та territory події (ТЗ §2.3, §3.1).
+    definition_en: The community KATOTTG code UA68040390000011141 — a community profile field and event territory field (TZ §2.3, §3.1).
+    aliases_uk: [community_id]
+    aliases_en: [community_id]
+    status: canonical
+    since: "1.0"
+
+  - id: field.starts_at
+    kind: field
+    uk: повний час початку події
+    en: event start time
+    definition_uk: RFC 3339 час початку події з джерела зі зміщенням, без обрізання до меж цільової доби (ТЗ §4.2).
+    definition_en: The event start RFC 3339 timestamp from the source, unclipped to target-day bounds (TZ §4.2).
+    aliases_uk: [starts_at]
+    aliases_en: [starts_at]
+    status: canonical
+    since: "1.0"
+
+  - id: field.ends_at
+    kind: field
+    uk: повний час кінця події
+    en: event end time
+    definition_uk: RFC 3339 час кінця події з джерела або null для відкритого інтервалу до відновлення (ТЗ §2.3, §4.2).
+    definition_en: The event end RFC 3339 timestamp from the source, or null for an open interval until restoration (TZ §2.3, §4.2).
+    aliases_uk: [ends_at]
+    aliases_en: [ends_at]
+    status: canonical
+    since: "1.0"
+
+  - id: field.resolved_at
+    kind: field
+    uk: час завершення події
+    en: event resolution time
+    definition_uk: Час завершення події джерела; обов’язковий для станів completed, restored, canceled (ТЗ §2.3).
+    definition_en: The event resolution time from the source; required for completed, restored, and canceled states (TZ §2.3).
+    aliases_uk: [resolved_at]
+    aliases_en: [resolved_at]
+    status: canonical
+    since: "1.0"
+
+  - id: field.material_previous_ids
+    kind: field
+    uk: попередні ID матеріалу
+    en: previous material IDs
+    definition_uk: Історичні remote ID матеріалу в STATE (поле previous_ids) для повторних спроб видалення й аудиту (STATE_v1).
+    definition_en: Historical material remote IDs in STATE (the previous_ids field) for deletion retries and audit (STATE_v1).
+    aliases_uk: [previous_ids матеріалу]
+    aliases_en: [material previous_ids]
+    status: canonical
+    since: "1.0"
+    notes: Той самий JSON-ключ previous_ids, що й у події парсера (field.previous_ids), але інший шар і зміст — не плутати.
+
+  - id: field.last_successful_runs
+    kind: field
+    uk: останні успішні запуски
+    en: last successful runs
+    definition_uk: Час останнього успіху за виходом і набором у стані паблішера (STATE_v1.last_successful_runs, ТЗ §6.2).
+    definition_en: The last success time per output and dataset in publisher state (STATE_v1.last_successful_runs, TZ §6.2).
+    aliases_uk: [last_successful_runs]
+    aliases_en: [last_successful_runs]
+    status: canonical
+    since: "1.0"
+    notes: Не плутати з last_success_at у статус-файлах парсера (діагностика §2.8 іншої сторони контракту).
