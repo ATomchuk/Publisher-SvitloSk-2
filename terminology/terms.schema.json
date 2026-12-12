@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:svitlosk:publisher:terminology:terms:v1",
+  "title": "Publisher-SvitloSk terminology registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "updated_at", "terms"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "updated_at": { "type": "string", "format": "date" },
+    "terms": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/term" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^(term|field|enum|dataset|process|code)\\.[a-z0-9_]+(\\.[a-z0-9_]+)*$"
+    },
+    "term": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "uk", "en", "definition_uk", "definition_en", "status", "since"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": {
+          "enum": ["domain", "field", "enum_set", "dataset", "process", "code"]
+        },
+        "uk": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 },
+        "abbr": { "type": "string", "minLength": 1 },
+        "definition_uk": { "type": "string", "minLength": 1 },
+        "definition_en": { "type": "string", "minLength": 1 },
+        "aliases_uk": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "aliases_en": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "code_refs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "data_paths": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "data_branch": { "type": "boolean" },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/enumValue" }
+        },
+        "status": { "enum": ["canonical", "deprecated", "proposed"] },
+        "since": { "type": "string", "minLength": 1 },
+        "replaced_by": { "type": ["string", "null"] },
+        "notes": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "enum_set" } },
+            "required": ["kind"]
+          },
+          "then": { "required": ["values"] },
+          "else": { "not": { "required": ["values"] } }
+        },
+        {
+          "if": {
+            "properties": { "status": { "const": "deprecated" } },
+            "required": ["status"]
+          },
+          "then": { "required": ["replaced_by"] }
+        }
+      ]
+    },
+    "enumValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "uk", "en"],
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^(?:[a-z][a-z0-9_-]*|[1-6]\\.[12])$"
+        },
+        "uk": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 },
+        "definition_uk": { "type": "string", "minLength": 1 },
+        "definition_en": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

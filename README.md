@@ -35,6 +35,16 @@
 | Фікстури | `fixtures/` | знімок живих даних парсера й синтетичні крайні випадки для тестів |
 | Історія редакцій | [CHANGELOG.md](CHANGELOG.md) | ненормативна довідка |
 
+## Термінологія
+
+Канонічний двомовний реєстр термінів — [`terminology/terms.yaml`](terminology/README.md):
+незмінні ASCII-ID, українські та англійські назви й визначення, enum-набори.
+Спільні з парсером терміни (`shared:parser`) свідомо однакові в обох проєктах.
+Людський довідник [`docs/terminology.md`](docs/terminology.md) генерується з реєстру
+(`python tools/term_render.py --write`), а вживання контролюється лінтером
+(`python tools/term_lint.py`); правила — у
+[`terminology/naming-rules.md`](terminology/naming-rules.md).
+
 ## З чого почати
 
 1. **ТЗ §1** — мета, обсяг, що не входить.

@@ -1,0 +1,1208 @@
+schema_version: "1.0"
+updated_at: "2026-12-12"
+
+# Канонічний реєстр термінології Publisher-SvitloSk 2.
+# id — незмінний ASCII-ключ; uk/en — лише відображення.
+# Спільні з Parser-SvitloSk-2 терміни позначено notes: "shared:parser — ...";
+# у них uk/en/aliases дослівно збігаються з Parser (code_refs/data_paths парсера
+# не переносяться, визначення для term.rollover і process.rollover контекстні).
+# Деталі правил: terminology/naming-rules.md
+
+terms:
+  # ────────────────────────────── Домен: спільні з Parser-SvitloSk-2 ──────────────────────────────
+  - id: term.gpv
+    kind: domain
+    uk: ГПВ
+    en: hourly outage schedule
+    abbr: GPV
+    definition_uk: Графік погодинних відключень для 12 підчерг; не містить адрес.
+    definition_en: Hourly outage schedule for 12 subqueues; contains no addresses.
+    aliases_uk: [графік погодинних відключень, погодинні відключення]
+    aliases_en: [hourly outage schedule, GPV schedule]
+    data_paths: [data/gpv/today.json, data/gpv/tomorrow.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — uk/en/aliases дослівно з Parser-SvitloSk-2 terminology/terms.yaml."
+
+  - id: term.subqueue
+    kind: domain
+    uk: підчерга
+    en: subqueue
+    definition_uk: Одна з 12 одиниць ГПВ з ідентифікатором від 1.1 до 6.2.
+    definition_en: One of 12 GPV units identified from 1.1 to 6.2.
+    aliases_uk: [черга]
+    aliases_en: [queue]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.capsule
+    kind: domain
+    uk: капсула
+    en: capsule
+    definition_uk: 30-хвилинний слот доби; доба містить рівно 48 капсул.
+    definition_en: A 30-minute slot of the day; a day contains exactly 48 capsules.
+    aliases_uk: [слот, півгодинний слот]
+    aliases_en: [slot, half-hour slot]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.grid_48
+    kind: domain
+    uk: сітка 48 капсул
+    en: 48-capsule grid
+    definition_uk: Рядок із 48 символів 0/1, де 1 — світло є, 0 — відключення.
+    definition_en: A 48-character 0/1 string where 1 means power on and 0 means outage.
+    aliases_uk: [grid_48]
+    aliases_en: [grid_48]
+    data_paths: [data/gpv/today.json, data/gpv/tomorrow.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.interval
+    kind: domain
+    uk: інтервал
+    en: interval
+    definition_uk: Пара часів початку й завершення відключення в межах доби.
+    definition_en: A start/end time pair of an outage within a day.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.emergency_outage
+    kind: domain
+    uk: аварійне знеструмлення
+    en: emergency outage
+    definition_uk: Незаплановане відключення, що з'являється на табло РЕМ у будь-який час.
+    definition_en: An unplanned outage that appears on the REM board at any time.
+    aliases_uk: [аварійні, аварійні відключення]
+    aliases_en: [emergency, emergency outages]
+    data_paths: [data/emergency/today.json, data/emergency/tomorrow.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2 (без code_refs парсера)."
+
+  - id: term.planned_outage
+    kind: domain
+    uk: планове знеструмлення
+    en: planned outage
+    definition_uk: Заплановані ремонтні роботи, опубліковані заздалегідь.
+    definition_en: Scheduled repair work published in advance.
+    aliases_uk: [планові, планові роботи]
+    aliases_en: [planned, planned works]
+    data_paths: [data/planned/today.json, data/planned/tomorrow.json, data/planned/upcoming.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2 (без code_refs парсера)."
+
+  - id: term.community
+    kind: domain
+    uk: громада
+    en: community
+    definition_uk: Старокостянтинівська міська територіальна громада, код UA68040390000011141.
+    definition_en: Starokostiantyniv urban territorial community, code UA68040390000011141.
+    aliases_uk: [територіальна громада, ТГ]
+    aliases_en: [territorial community]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.settlement
+    kind: domain
+    uk: населений пункт
+    en: settlement
+    definition_uk: Місто або село громади з кодом КАТОТТГ.
+    definition_en: A city or village of the community with a KATOTTG code.
+    aliases_uk: [н.п.]
+    aliases_en: [locality]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.starostynskyi_okrug
+    kind: domain
+    uk: старостинський округ
+    en: starostynskyi okrug
+    definition_uk: Адміністративна одиниця громади, що об'єднує села.
+    definition_en: An administrative unit of the community that groups villages.
+    aliases_uk: [округ]
+    aliases_en: [okrug, district]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.administrative_center
+    kind: domain
+    uk: адміністративний центр
+    en: administrative center
+    definition_uk: Головний населений пункт громади — м. Старокостянтинів.
+    definition_en: The main settlement of the community — the city of Starokostiantyniv.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.slice
+    kind: domain
+    uk: зріз
+    en: slice
+    definition_uk: "Набір даних на конкретну добу: today, tomorrow або upcoming."
+    definition_en: "A dataset for a specific day: today, tomorrow, or upcoming."
+    aliases_uk: [добовий зріз]
+    aliases_en: [dataset slice]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.contour
+    kind: domain
+    uk: контур
+    en: contour
+    definition_uk: Незалежний виконавець зі своїм кроном, статусом і файлами.
+    definition_en: An independent executor with its own cron, status, and files.
+    aliases_uk: [виконавчий контур]
+    aliases_en: [runner, pipeline]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2; у паблішері вживається лише щодо контурів парсера (§2.3, §2.6 ТЗ)."
+
+  - id: term.watchdog
+    kind: domain
+    uk: watchdog
+    en: watchdog
+    definition_uk: Годинна перевірка свіжості статусів, що створює Issue при застаріванні.
+    definition_en: An hourly freshness check that opens an Issue when data goes stale.
+    aliases_uk: [сторож, вартовий]
+    aliases_en: [freshness monitor]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.fixture
+    kind: domain
+    uk: фікстура
+    en: fixture
+    definition_uk: Заморожений знімок першоджерела для детермінованих тестів.
+    definition_en: A frozen source snapshot for deterministic tests.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.manifest
+    kind: domain
+    uk: маніфест
+    en: manifest
+    definition_uk: Службовий файл із хешами, часом і версіями всіх наборів.
+    definition_en: A service file with hashes, timestamps, and versions of all datasets.
+    data_paths: [data/manifest.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.event
+    kind: domain
+    uk: подія
+    en: event
+    definition_uk: Один запис про знеструмлення з адресами, часом і станом.
+    definition_en: A single outage record with addresses, time, and state.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.address
+    kind: domain
+    uk: адреса
+    en: address
+    definition_uk: Вулиця з переліком будинків у межах одного населеного пункту.
+    definition_en: A street with a list of houses within one settlement.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: term.unparsed_notice
+    kind: domain
+    uk: нерозпізнане повідомлення
+    en: unparsed notice
+    definition_uk: Текст ГПВ, який парсер не зміг повністю розібрати; у паблішері ненульове значення блокує рендер нового графіка (§2.6, §4.4 ТЗ).
+    definition_en: GPV text the parser could not fully parse; in the publisher a non-null value blocks rendering a new schedule graphic (TZ §2.6, §4.4).
+    aliases_uk: [unparsed_notice]
+    aliases_en: [unparsed_notice]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — uk/en/aliases дослівно; визначення контекстне для паблішера."
+
+  - id: term.rollover
+    kind: domain
+    uk: естафета доби
+    en: daily rollover
+    definition_uk: Перехід календарної доби з перенесенням tomorrow → today та прибиранням прострочених прогнозів; виконується незалежно від доступності нових наборів (ТЗ §5).
+    definition_en: The calendar-day transition that carries tomorrow → today and removes expired forecasts; it runs independently of new dataset availability (TZ §5).
+    aliases_uk: [естафета, ротація, опівнічна естафета]
+    aliases_en: [rollover, rotation]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — uk/en/aliases дослівно з Parser-SvitloSk-2; визначення контекстне. Ротація секретів — інший концепт і цим терміном не називається."
+
+  # ────────────────────────────── Домен: власні терміни паблішера ──────────────────────────────
+  - id: term.publisher
+    kind: domain
+    uk: паблішер
+    en: publisher
+    definition_uk: Окремий автоматизований сервіс, який читає готові дані парсера, перевіряє їх і публікує матеріали в Telegram, Facebook і каналі даних (ТЗ §1.1).
+    definition_en: A standalone automated service that reads validated parser data and publishes materials to Telegram, Facebook, and the data feed (TZ §1.1).
+    aliases_uk: [паблішер SvitloSk]
+    aliases_en: [SvitloSk publisher]
+    status: canonical
+    since: "1.0"
+
+  - id: term.data_feed
+    kind: domain
+    uk: канал даних
+    en: data feed
+    definition_uk: Машиночитний контракт паблішера для майбутнього клієнта — публічні daily.json і meta.json без номерів будинків (ТЗ §4.2).
+    definition_en: The publisher machine-readable contract for a future client — public daily.json and meta.json without house numbers (TZ §4.2).
+    aliases_en: [data channel]
+    status: canonical
+    since: "1.0"
+    notes: Не застосунок і не частина клієнта; jsDelivr для фіда не використовується (ТЗ §4.2).
+
+  - id: term.material
+    kind: domain
+    uk: матеріал
+    en: publication material
+    definition_uk: Одиниця публікації в конкретному каналі з власним стабільним ключем — пост, фото або файл (ТЗ §1.5).
+    definition_en: A unit of publication in a specific channel with its own stable key — a post, a photo, or a file (TZ §1.5).
+    aliases_uk: [матеріал публікації]
+    aliases_en: [material]
+    status: canonical
+    since: "1.0"
+
+  - id: term.freeze
+    kind: domain
+    uk: заморожування
+    en: freeze
+    definition_uk: Стан, у якому матеріал, залежний від проблемних даних, не створюється, не редагується і не видаляється; чинна публікація зберігається (ТЗ §1.5, §2.7).
+    definition_en: The state in which a material depending on problematic data is not created, edited, or deleted; the current publication is preserved (TZ §1.5, §2.7).
+    aliases_uk: [freeze]
+    aliases_en: [freeze]
+    status: canonical
+    since: "1.0"
+
+  - id: term.first_run
+    kind: domain
+    uk: перший запуск
+    en: first run
+    definition_uk: Контрольований перший запуск паблішера в наявних каналах, коли наявні пости не змінюються, а нові створюються поряд (ТЗ §1.5, §7).
+    definition_en: The controlled first run of the publisher in existing channels, where existing posts stay untouched and new ones are created alongside (TZ §1.5, §7).
+    status: canonical
+    since: "1.0"
+
+  - id: term.status_post
+    kind: domain
+    uk: службовий статус-пост
+    en: status post
+    definition_uk: Один редагований пост у каналі зі станом моніторингу; створюється один раз і далі лише редагується (ТЗ §4.1, §4.3.1).
+    definition_en: The single editable service post in a channel reporting monitoring state; created once and edited thereafter (TZ §4.1, §4.3.1).
+    aliases_uk: [статус-пост]
+    aliases_en: [service status post]
+    status: canonical
+    since: "1.0"
+
+  - id: term.forecast
+    kind: domain
+    uk: прогноз
+    en: forecast
+    definition_uk: Матеріали на завтра, що публікуються не раніше 12:00 Europe/Kyiv і лише за валідних даних (ТЗ §4.1, §5).
+    definition_en: Tomorrow materials published no earlier than 12:00 Europe/Kyiv and only from valid data (TZ §4.1, §5).
+    aliases_uk: [прогнозні матеріали]
+    aliases_en: [forecast materials]
+    status: canonical
+    since: "1.0"
+
+  - id: term.run
+    kind: domain
+    uk: запуск
+    en: run
+    definition_uk: Одне виконання паблішера за алгоритмом ТЗ §6.3 з фіксованими датами на старті.
+    definition_en: One execution of the publisher per the TZ §6.3 algorithm with dates fixed at start.
+    aliases_en: [publisher run]
+    status: canonical
+    since: "1.0"
+
+  - id: term.run_report
+    kind: domain
+    uk: звіт запуску
+    en: run report
+    definition_uk: Структурований звіт одного запуску за схемою RUN_REPORT_v1, без токенів, chat_id і page_id (ТЗ §9.1).
+    definition_en: The structured report of one run per the RUN_REPORT_v1 schema, without tokens, chat_id, or page_id (TZ §9.1).
+    status: canonical
+    since: "1.0"
+
+  - id: term.state_storage
+    kind: domain
+    uk: сховище стану
+    en: state storage
+    definition_uk: Приватний git-репозиторій стану публікацій; стан не зберігається в кеші runner-а, артефактах або цьому публічному репозиторії (ТЗ §10.2, рішення B3).
+    definition_en: The private git repository holding publication state; state is never kept in runner cache, artifacts, or this public repository (TZ §10.2, decision B3).
+    aliases_uk: [сховище стану публікацій]
+    aliases_en: [state repository]
+    status: canonical
+    since: "1.0"
+
+  - id: term.canonical_json
+    kind: domain
+    uk: канонічний JSON
+    en: canonical JSON
+    definition_uk: Серіалізація розібраного JSON із сортуванням ключів, без пробілів і без екранування кирилиці; основа SHA-256 маніфесту (ТЗ §2.4).
+    definition_en: Serialization of parsed JSON with sorted keys, compact separators, and unescaped Cyrillic; the basis for manifest SHA-256 (TZ §2.4).
+    status: canonical
+    since: "1.0"
+
+  - id: term.design_package
+    kind: domain
+    uk: дизайн-пакет
+    en: design package
+    definition_uk: Нормативний пакет графіки — DESIGN_PACKAGE_SvitloSk_v1.md разом із design/design.json, assets/, fonts/, MANIFEST.sha256 і golden/.
+    definition_en: The normative graphics package — DESIGN_PACKAGE_SvitloSk_v1.md together with design/design.json, assets/, fonts/, MANIFEST.sha256, and golden/.
+    status: canonical
+    since: "1.0"
+
+  - id: term.golden_reference
+    kind: domain
+    uk: golden-еталони
+    en: golden references
+    definition_uk: Еталонні PNG дизайн-пакета для golden-тестів у межах допуску дизайн-пакета §10.
+    definition_en: Reference PNGs of the design package for golden tests within the design package §10 tolerance.
+    aliases_uk: [еталони, golden]
+    aliases_en: [goldens]
+    status: canonical
+    since: "1.0"
+
+  - id: term.community_profile
+    kind: domain
+    uk: профіль громади
+    en: community profile
+    definition_uk: Довідник громади парсера з гілчим main — назви та ID громади, населених пунктів, округів і вулиць (ТЗ §2.1, §2.3).
+    definition_en: The parser community reference from the main branch — names and IDs of the community, settlements, okruhy, and streets (TZ §2.1, §2.3).
+    data_paths: [data/reference/community-profile.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: Спільний концепт з Parser (docs/03); паблішер не створює власної статичної копії довідника.
+
+  - id: term.journal_cover
+    kind: domain
+    uk: обкладинка «Журнал знеструмлень»
+    en: journal cover
+    definition_uk: Горизонтальна обкладинка каналу у варіантах today і tomorrow за дизайн-пакетом §6.
+    definition_en: The horizontal channel cover in today and tomorrow variants per design package §6.
+    aliases_uk: [обкладинка]
+    aliases_en: [cover]
+    status: canonical
+    since: "1.0"
+
+  - id: term.alert
+    kind: domain
+    uk: алерт
+    en: alert
+    definition_uk: Службове сповіщення адміністратора про подію за рівнями критичності ТЗ §9.3.
+    definition_en: An administrator notification about an event at the TZ §9.3 severity levels.
+    aliases_uk: [сповіщення]
+    aliases_en: [notification]
+    status: canonical
+    since: "1.0"
+
+  # ────────────────────────────── Поля: спільні з Parser-SvitloSk-2 ──────────────────────────────
+  - id: field.schema_version
+    kind: field
+    uk: версія схеми
+    en: schema version
+    definition_uk: Версія контракту у форматі MAJOR.MINOR; поточна — 1.0.
+    definition_en: Contract version in MAJOR.MINOR form; the current one is 1.0.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2. Увага: у вхідних контрактах парсера це рядок \"1.0\", а у вихідному каналі даних паблішера schema_version — ціле число 1 (ТЗ §4.2); типи не уніфіковувати."
+
+  - id: field.event_id
+    kind: field
+    uk: канонічний ідентифікатор події
+    en: canonical event ID
+    definition_uk: Поточний публічний ідентифікатор; змінюється лише при об'єднанні/розділенні, старе значення йде в previous_ids.
+    definition_en: The current public identifier; changes only on merge/split, with the old value kept in previous_ids.
+    aliases_uk: [event_id]
+    aliases_en: [event_id]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2. Для довгоживучих матеріалів паблішер використовує event_uid, не event_id (ТЗ §2.3)."
+
+  - id: field.event_uid
+    kind: field
+    uk: первинний ідентифікатор події
+    en: primary event UID
+    definition_uk: Незмінний ідентифікатор, присвоєний при першому спостереженні; зберігається назавжди.
+    definition_en: An immutable identifier assigned at first observation; kept forever.
+    aliases_uk: [event_uid]
+    aliases_en: [event_uid]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2. У каналі даних паблішера id події дорівнює event_uid без змін (ТЗ §4.2)."
+
+  - id: field.previous_ids
+    kind: field
+    uk: попередні ідентифікатори
+    en: previous IDs
+    definition_uk: Історія технічних ключів події для аудиту перейменувань.
+    definition_en: A history of the event's technical keys for rename auditing.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: field.is_overdue
+    kind: field
+    uk: прострочено
+    en: is overdue
+    definition_uk: Ознака, що active-подія триває понад прогноз, але ще є на табло.
+    definition_en: A flag that an active event exceeds its estimate but is still on the board.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: field.street
+    kind: field
+    uk: вулиця
+    en: street
+    definition_uk: Повна назва вулиці з типом (напр. «вул. Острозького»); дорівнює full_name профілю.
+    definition_en: The full street name including type (e.g. "Ostrozkoho St"); equals the profile full_name.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: field.houses
+    kind: field
+    uk: будинки
+    en: houses
+    definition_uk: Перелік номерів будинків у нормалізованому вигляді.
+    definition_en: The list of house numbers in normalized form.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: field.date
+    kind: field
+    uk: дата зрізу
+    en: slice date
+    definition_uk: Календарна доба YYYY-MM-DD; для upcoming дорівнює null.
+    definition_en: The calendar day YYYY-MM-DD; null for upcoming.
+    aliases_uk: [target_date, schedule_date]
+    aliases_en: [target_date, schedule_date]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2. Не плутати з field.target_date стану паблішера (цільова дата матеріалу)."
+
+  - id: field.generated_at
+    kind: field
+    uk: час формування
+    en: generated at
+    definition_uk: Час останньої реальної зміни вмісту файлу.
+    definition_en: The time of the last real content change of the file.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: field.status
+    kind: field
+    uk: стан
+    en: status
+    definition_uk: Узагальнений стан зрізу або контуру.
+    definition_en: The aggregate state of a slice or contour.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: field.contour
+    kind: field
+    uk: контур
+    en: contour
+    definition_uk: Ідентифікатор контуру, якому належить статус.
+    definition_en: The identifier of the contour that owns the status.
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: field.sha256
+    kind: field
+    uk: хеш SHA-256
+    en: SHA-256 hash
+    definition_uk: Хеш канонічного JSON-подання файлу (не байтів із пробілами).
+    definition_en: The hash of the file's canonical JSON form (not whitespace-formatted bytes).
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2. У meta.json каналу даних sha256 рахується від опублікованих байтів daily.json, а не від канонічного JSON (ТЗ §4.2)."
+
+  # ────────────────────────────── Поля: власні поля паблішера ──────────────────────────────
+  - id: field.material_key
+    kind: field
+    uk: ключ матеріалу
+    en: material key
+    definition_uk: Стабільний ключ матеріалу — канал, цільова дата, тип, область, категорія й індекс частини; не залежить від часу запуску (ТЗ §6.1).
+    definition_en: The stable material key — channel, target date, type, scope, category, and part index; independent of run time (TZ §6.1).
+    status: canonical
+    since: "1.0"
+
+  - id: field.content_hash
+    kind: field
+    uk: хеш вмісту
+    en: content hash
+    definition_uk: SHA-256 корисного навантаження матеріалу; підпис фото хешується окремо (ТЗ §6.2).
+    definition_en: The SHA-256 of the material payload; photo captions are hashed separately (TZ §6.2).
+    status: canonical
+    since: "1.0"
+
+  - id: field.remote_id
+    kind: field
+    uk: віддалений ідентифікатор
+    en: remote ID
+    definition_uk: Telegram message_id або Facebook post_id у стані матеріалу (STATE_v1).
+    definition_en: The Telegram message_id or Facebook post_id in material state (STATE_v1).
+    status: canonical
+    since: "1.0"
+
+  - id: field.message_id
+    kind: field
+    uk: ідентифікатор повідомлення
+    en: message ID
+    definition_uk: ID повідомлення Telegram; записується в стан лише після підтвердженого створення (ТЗ §4.1).
+    definition_en: The Telegram message ID; recorded in state only after confirmed creation (TZ §4.1).
+    aliases_uk: [message_id]
+    aliases_en: [message_id]
+    status: canonical
+    since: "1.0"
+
+  - id: field.post_id
+    kind: field
+    uk: ідентифікатор поста
+    en: post ID
+    definition_uk: ID поста Facebook з відповіді photos; саме post_id, не id об'єкта фото (ТЗ §4.3.3).
+    definition_en: The Facebook post ID returned by photos; specifically post_id, not the photo object id (TZ §4.3.3).
+    aliases_uk: [post_id]
+    aliases_en: [post_id]
+    status: canonical
+    since: "1.0"
+
+  - id: field.target_date
+    kind: field
+    uk: цільова дата
+    en: target date
+    definition_uk: Локальна дата Europe/Kyiv, до якої належить матеріал — today або tomorrow; null для постійних службових матеріалів (ТЗ §1.5, STATE_v1).
+    definition_en: The Europe/Kyiv local date a material belongs to — today or tomorrow; null for permanent service materials (TZ §1.5, STATE_v1).
+    aliases_uk: [target_date]
+    aliases_en: [target_date]
+    status: canonical
+    since: "1.0"
+    notes: Не плутати з field.date зрізу парсера — різні шари.
+
+  - id: field.cover_published_date
+    kind: field
+    uk: дата опублікованої обкладинки доби
+    en: cover published date
+    definition_uk: Дата доби, для якої обкладинку вже успішно опубліковано; саме вона визначає потребу в обкладинці (ТЗ §4.1, §6.2).
+    definition_en: The date whose cover was already published successfully; it alone determines cover need (TZ §4.1, §6.2).
+    aliases_uk: [cover_published_date]
+    aliases_en: [cover_published_date]
+    status: canonical
+    since: "1.0"
+
+  - id: field.last_rotation_date
+    kind: field
+    uk: дата останньої естафети доби
+    en: last rollover date
+    definition_uk: Дата останнього виконаного переносу tomorrow → today; забезпечує ідемпотентність естафети доби (ТЗ §5, §6.2).
+    definition_en: The date of the last completed tomorrow → today carry-over; it makes the daily rollover idempotent (TZ §5, §6.2).
+    aliases_uk: [last_rotation_date]
+    aliases_en: [last_rotation_date]
+    status: canonical
+    since: "1.0"
+
+  - id: field.design_version
+    kind: field
+    uk: версія дизайну
+    en: design version
+    definition_uk: Версія дизайн-пакета у форматі major.minor, з якою зрендерено зображення (ТЗ §6.2; дизайн-пакет §12).
+    definition_en: The design package version in major.minor form used to render an image (TZ §6.2; design package §12).
+    aliases_uk: [design_version]
+    aliases_en: [design_version]
+    status: canonical
+    since: "1.0"
+
+  - id: field.render_created_at
+    kind: field
+    uk: фіксований час версії зображення
+    en: fixed render timestamp
+    definition_uk: Час створення версії зображення у форматі ДД.ММ.РРРР, ГГ:ХХ; входить у системний ID і фіксується до заміни зображення.
+    definition_en: The image version creation time in DD.MM.YYYY, HH:MM form; part of the system ID and fixed until the image is replaced.
+    aliases_uk: [created_at зображення]
+    aliases_en: [render_created_at]
+    status: canonical
+    since: "1.0"
+
+  - id: field.run_id
+    kind: field
+    uk: ідентифікатор запуску
+    en: run ID
+    definition_uk: Унікальний ідентифікатор запуску у звіті (RUN_REPORT_v1); фігурує в алертах.
+    definition_en: The unique run identifier in the report (RUN_REPORT_v1); referenced in alerts.
+    aliases_uk: [run_id]
+    aliases_en: [run_id]
+    status: canonical
+    since: "1.0"
+
+  # ────────────────────────────── Enum-набори: спільні з Parser-SvitloSk-2 ──────────────────────────────
+  # Значення enum не перекладаються в даних; uk/en — лише відображення.
+
+  - id: enum.event.state
+    kind: enum_set
+    uk: стан події
+    en: event state
+    definition_uk: Життєвий цикл адресної події.
+    definition_en: The lifecycle of an address event.
+    values:
+      - value: upcoming
+        uk: заплановано
+        en: upcoming
+      - value: active
+        uk: триває
+        en: active
+      - value: completed
+        uk: завершено
+        en: completed
+      - value: restored
+        uk: відновлено достроково
+        en: restored
+      - value: canceled
+        uk: скасовано
+        en: canceled
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — значення та uk/en дослівно з Parser-SvitloSk-2. Шаблони постів паблішера можуть використовувати коротку форму «Відновлено» (ТЗ §3.4) — це відображення, не окремий enum."
+
+  - id: enum.slice.status
+    kind: enum_set
+    uk: стан зрізу
+    en: slice status
+    definition_uk: Стан добового зрізу адресних даних.
+    definition_en: The state of an address dataset slice.
+    values:
+      - value: ok
+        uk: успішно
+        en: ok
+      - value: waiting
+        uk: очікується
+        en: waiting
+      - value: stale
+        uk: застаріло
+        en: stale
+      - value: canceled
+        uk: скасовано
+        en: canceled
+      - value: error
+        uk: помилка
+        en: error
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2; синхронізація — зі схемою парсера address-slice (tools/term_lint.py --check-upstream)."
+
+  - id: enum.contour.status
+    kind: enum_set
+    uk: стан контуру
+    en: contour status
+    definition_uk: Узагальнений стан виконавчого контуру.
+    definition_en: The aggregate state of an execution contour.
+    values:
+      - value: ok
+        uk: норма
+        en: ok
+      - value: degraded
+        uk: затримка
+        en: degraded
+      - value: attention
+        uk: увага
+        en: attention
+      - value: error
+        uk: помилка
+        en: error
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2; синхронізація — зі схемою парсера status (tools/term_lint.py --check-upstream)."
+
+  - id: enum.gpv.status
+    kind: enum_set
+    uk: стан ГПВ
+    en: GPV status
+    definition_uk: Стан публікації графіка на цільову добу.
+    definition_en: The publication state of the schedule for the target day.
+    values:
+      - value: waiting
+        uk: очікується
+        en: waiting
+      - value: initial
+        uk: початковий
+        en: initial
+      - value: updated
+        uk: оновлено
+        en: updated
+      - value: canceled
+        uk: скасовано
+        en: canceled
+      - value: expired
+        uk: прострочено
+        en: expired
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2; синхронізація — зі схемою парсера gpv-slice (tools/term_lint.py --check-upstream)."
+
+  - id: enum.address_status
+    kind: enum_set
+    uk: стан адреси
+    en: address status
+    definition_uk: Рівень довіри до нормалізованої адреси.
+    definition_en: The confidence level of a normalized address.
+    values:
+      - value: verified
+        uk: підтверджено
+        en: verified
+      - value: unverified_street
+        uk: непідтверджена вулиця
+        en: unverified street
+      - value: ambiguous_range
+        uk: неоднозначний діапазон
+        en: ambiguous range
+      - value: moved
+        uk: перенесено
+        en: moved
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2; синхронізація — зі схемою парсера address-slice (tools/term_lint.py --check-upstream)."
+
+  - id: enum.subqueue_id
+    kind: enum_set
+    uk: ідентифікатор підчерги
+    en: subqueue identifier
+    definition_uk: Канонічний ідентифікатор однієї з 12 підчерг ГПВ.
+    definition_en: Canonical identifier of one of the 12 GPV subqueues.
+    values:
+      - value: "1.1"
+        uk: підчерга 1.1
+        en: subqueue 1.1
+      - value: "1.2"
+        uk: підчерга 1.2
+        en: subqueue 1.2
+      - value: "2.1"
+        uk: підчерга 2.1
+        en: subqueue 2.1
+      - value: "2.2"
+        uk: підчерга 2.2
+        en: subqueue 2.2
+      - value: "3.1"
+        uk: підчерга 3.1
+        en: subqueue 3.1
+      - value: "3.2"
+        uk: підчерга 3.2
+        en: subqueue 3.2
+      - value: "4.1"
+        uk: підчерга 4.1
+        en: subqueue 4.1
+      - value: "4.2"
+        uk: підчерга 4.2
+        en: subqueue 4.2
+      - value: "5.1"
+        uk: підчерга 5.1
+        en: subqueue 5.1
+      - value: "5.2"
+        uk: підчерга 5.2
+        en: subqueue 5.2
+      - value: "6.1"
+        uk: підчерга 6.1
+        en: subqueue 6.1
+      - value: "6.2"
+        uk: підчерга 6.2
+        en: subqueue 6.2
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2; без code_refs парсера (SUBQUEUE_IDS живе в коді парсера)."
+
+  # ────────────────────────────── Enum-набори: власні ──────────────────────────────
+  # Значення enum не перекладаються в даних; uk/en — лише відображення.
+
+  - id: enum.run.mode
+    kind: enum_set
+    uk: режим запуску
+    en: run mode
+    definition_uk: Фіксований перелік режимів запуску паблішера; інших значень немає (ТЗ §9.1, RUN_REPORT_v1).
+    definition_en: The fixed list of publisher run modes; no other values exist (TZ §9.1, RUN_REPORT_v1).
+    values:
+      - value: full
+        uk: повний запуск
+        en: full run
+      - value: dry-run
+        uk: пробний запуск без запису в канали й без зміни стану
+        en: dry run without channel writes or state changes
+      - value: event
+        uk: подієвий запуск
+        en: event run
+      - value: fallback
+        uk: резервний запуск
+        en: fallback run
+      - value: rollover
+        uk: естафета доби
+        en: daily rollover
+      - value: telegram-only
+        uk: лише Telegram
+        en: Telegram only
+      - value: facebook-only
+        uk: лише Facebook
+        en: Facebook only
+      - value: feed-only
+        uk: лише канал даних
+        en: data feed only
+      - value: graphic-only
+        uk: лише графіка
+        en: graphics only
+    status: canonical
+    since: "1.0"
+
+  - id: enum.run.result
+    kind: enum_set
+    uk: результат запуску
+    en: run result
+    definition_uk: Підсумок запуску за критеріями ТЗ §9.1.
+    definition_en: The run outcome per the TZ §9.1 criteria.
+    values:
+      - value: ok
+        uk: успішно
+        en: ok
+      - value: partial
+        uk: частково
+        en: partial
+      - value: failed
+        uk: невдача
+        en: failed
+    status: canonical
+    since: "1.0"
+
+  - id: enum.material.state
+    kind: enum_set
+    uk: операційний стан матеріалу
+    en: material operational state
+    definition_uk: Операційний стан запису матеріалу в стані публікацій (ТЗ §6.2, STATE_v1.op_state).
+    definition_en: The operational state of a material record in publication state (TZ §6.2, STATE_v1.op_state).
+    values:
+      - value: active
+        uk: активний
+        en: active
+      - value: pending_replace
+        uk: очікує заміни
+        en: pending replacement
+      - value: cleanup_pending
+        uk: очікує очищення
+        en: pending cleanup
+      - value: unknown_outcome
+        uk: невідомий результат
+        en: unknown outcome
+      - value: frozen
+        uk: заморожено
+        en: frozen
+      - value: abandoned
+        uk: покинуто
+        en: abandoned
+    status: canonical
+    since: "1.0"
+
+  - id: enum.material.role
+    kind: enum_set
+    uk: роль матеріалу
+    en: material role
+    definition_uk: Функціональна роль матеріалу в каналі (STATE_v1.material.role).
+    definition_en: The functional role of a material in a channel (STATE_v1.material.role).
+    values:
+      - value: cover
+        uk: обкладинка
+        en: cover
+      - value: summary
+        uk: підсумок по громаді або зведений пост
+        en: community summary
+      - value: city
+        uk: пост міста
+        en: city post
+      - value: okrug
+        uk: пост округу
+        en: okrug post
+      - value: gpv
+        uk: графік ГПВ
+        en: GPV graphic
+      - value: monitor_status
+        uk: службовий статус-пост
+        en: status post
+      - value: digest
+        uk: зведений пост Facebook
+        en: Facebook digest post
+      - value: daily_contract
+        uk: щоденний контракт каналу даних
+        en: daily data contract
+    status: canonical
+    since: "1.0"
+
+  - id: enum.output.channel
+    kind: enum_set
+    uk: вихід (канал)
+    en: output channel
+    definition_uk: Вихід паблішера, до якого належить матеріал (STATE_v1.material.channel).
+    definition_en: The publisher output a material belongs to (STATE_v1.material.channel).
+    values:
+      - value: telegram
+        uk: Telegram
+        en: Telegram
+      - value: facebook
+        uk: Facebook
+        en: Facebook
+      - value: feed
+        uk: канал даних
+        en: data feed
+    status: canonical
+    since: "1.0"
+    notes: Сторінка статусу (status_page у звіті запуску) каналом матеріалу не є.
+
+  - id: enum.feed.status
+    kind: enum_set
+    uk: статус файла каналу даних
+    en: data feed file status
+    definition_uk: Верхній статус daily.json (DATA_FEED_DAILY_v1).
+    definition_en: The top-level status of daily.json (DATA_FEED_DAILY_v1).
+    values:
+      - value: ok
+        uk: сформовано з підтвердженого зрізу
+        en: built from a confirmed slice
+      - value: stale
+        uk: застаріло за датою
+        en: stale by date
+    status: canonical
+    since: "1.0"
+
+  - id: enum.feed.today_status
+    kind: enum_set
+    uk: статус дня today у каналі даних
+    en: today status in the data feed
+    definition_uk: Статус першого дня daily.json (DATA_FEED_DAILY_v1 $defs today).
+    definition_en: The status of the first day in daily.json (DATA_FEED_DAILY_v1 $defs today).
+    values:
+      - value: ready
+        uk: готово
+        en: ready
+      - value: stale
+        uk: застаріло
+        en: stale
+    status: canonical
+    since: "1.0"
+
+  - id: enum.feed.tomorrow_status
+    kind: enum_set
+    uk: статус дня tomorrow у каналі даних
+    en: tomorrow status in the data feed
+    definition_uk: Статус другого дня daily.json (DATA_FEED_DAILY_v1 $defs tomorrow).
+    definition_en: The status of the second day in daily.json (DATA_FEED_DAILY_v1 $defs tomorrow).
+    values:
+      - value: ready
+        uk: готово
+        en: ready
+      - value: waiting
+        uk: очікується
+        en: waiting
+      - value: unavailable
+        uk: недоступно
+        en: unavailable
+    status: canonical
+    since: "1.0"
+
+  - id: enum.feed.time_status
+    kind: enum_set
+    uk: статус часу події в каналі даних
+    en: event time status in the data feed
+    definition_uk: Чи відомий кінець події у daily.json (DATA_FEED_DAILY_v1 $defs event).
+    definition_en: Whether the event end is known in daily.json (DATA_FEED_DAILY_v1 $defs event).
+    values:
+      - value: scheduled
+        uk: заплановано
+        en: scheduled
+      - value: until_restored
+        uk: до відновлення
+        en: until restored
+    status: canonical
+    since: "1.0"
+
+  - id: enum.event.kind
+    kind: enum_set
+    uk: тип події
+    en: event type
+    definition_uk: Вихідне поле kind події парсера без перейменування (ТЗ §2.3; у каналі даних — поле type).
+    definition_en: The parser event kind copied without renaming (TZ §2.3; the type field in the data feed).
+    values:
+      - value: emergency
+        uk: аварійне
+        en: emergency
+      - value: planned
+        uk: планове
+        en: planned
+    status: canonical
+    since: "1.0"
+
+  - id: enum.settlement.unit_type
+    kind: enum_set
+    uk: тип одиниці території
+    en: territory unit type
+    definition_uk: Значення territory.unit_type події джерела та locality.type у каналі даних, без вигадування власних значень (ТЗ §2.3, §4.2).
+    definition_en: The territory.unit_type value of a source event and locality.type in the data feed, with no invented values (TZ §2.3, §4.2).
+    values:
+      - value: administrative_center
+        uk: адміністративний центр
+        en: administrative center
+      - value: starostynskyi_okrug
+        uk: старостинський округ
+        en: starostynskyi okrug
+    status: canonical
+    since: "1.0"
+    notes: Не плутати з людським полем type профілю громади (місто/село) — це різні поля з різним призначенням (ТЗ §2.3).
+
+  # ────────────────────────────── Набори даних: спільні з Parser-SvitloSk-2 ──────────────────────────────
+  - id: dataset.emergency
+    kind: dataset
+    uk: аварійні знеструмлення
+    en: emergency outages
+    definition_uk: Адресний набір аварійних подій.
+    definition_en: The address dataset of emergency events.
+    data_paths: [data/emergency/today.json, data/emergency/tomorrow.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2; шляхи — у гілці data репозиторію парсера."
+
+  - id: dataset.planned
+    kind: dataset
+    uk: планові знеструмлення
+    en: planned outages
+    definition_uk: Адресний набір планових робіт.
+    definition_en: The address dataset of planned works.
+    data_paths: [data/planned/today.json, data/planned/tomorrow.json, data/planned/upcoming.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2; upcoming паблішером не використовується (ТЗ §2.3)."
+
+  - id: dataset.gpv
+    kind: dataset
+    uk: ГПВ
+    en: GPV dataset
+    definition_uk: Набір графіків для 12 підчерг.
+    definition_en: The schedule dataset for 12 subqueues.
+    data_paths: [data/gpv/today.json, data/gpv/tomorrow.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: dataset.status
+    kind: dataset
+    uk: статуси контурів
+    en: contour statuses
+    definition_uk: Суверенні файли стану кожного контуру.
+    definition_en: Sovereign status files for each contour.
+    data_paths: [data/status/]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2; паблішер валідує лише 7 файли контурів за ТЗ §2.3."
+
+  - id: dataset.manifest
+    kind: dataset
+    uk: маніфест
+    en: manifest
+    definition_uk: Зведений індекс наборів із хешами.
+    definition_en: The aggregate dataset index with hashes.
+    data_paths: [data/manifest.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2."
+
+  - id: dataset.reference
+    kind: dataset
+    uk: довідники
+    en: reference data
+    definition_uk: Профіль громади, правила адрес і виключення.
+    definition_en: Community profile, address rules, and exclusions.
+    data_paths: [data/reference/]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — дослівно з Parser-SvitloSk-2; шляхи лежать у гілці data та main репозиторію парсера."
+
+  # ────────────────────────────── Набори даних: власні виходи паблішера ──────────────────────────────
+  - id: dataset.daily_feed
+    kind: dataset
+    uk: файл каналу даних daily.json
+    en: daily.json data feed file
+    definition_uk: Публічний щоденний файл каналу даних за схемою DATA_FEED_DAILY_v1 (ТЗ §4.2).
+    definition_en: The public daily data feed file per the DATA_FEED_DAILY_v1 schema (TZ §4.2).
+    data_paths: [data/daily.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+    notes: Публікується на GitHub Pages (і Raw як резерв) у власному репозиторії паблішера, блокер B1.
+
+  - id: dataset.feed_meta
+    kind: dataset
+    uk: метадані каналу даних meta.json
+    en: data feed metadata meta.json
+    definition_uk: Службовий файл метаданих поруч із daily.json за схемою DATA_FEED_META_v1 (ТЗ §4.2).
+    definition_en: The service metadata file published next to daily.json per the DATA_FEED_META_v1 schema (TZ §4.2).
+    data_paths: [data/meta.json]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+
+  - id: dataset.status_page
+    kind: dataset
+    uk: сторінка статусу
+    en: status page
+    definition_uk: Генерований статичний HTML-звіт status/index.html у власному репозиторії паблішера (ТЗ §9.4).
+    definition_en: The generated static HTML status report at status/index.html in the publisher own repository (TZ §9.4).
+    data_paths: [status/index.html]
+    data_branch: true
+    status: canonical
+    since: "1.0"
+
+  # ────────────────────────────── Процеси ──────────────────────────────
+  - id: process.rollover
+    kind: process
+    uk: естафета доби
+    en: daily rollover
+    definition_uk: Щоденний перехід близько 00:05 Europe/Kyiv — перенос tomorrow → today у стані матеріалів, прибирання прострочених прогнозів і очищення журналів (ТЗ §5).
+    definition_en: The daily transition at about 00:05 Europe/Kyiv — carrying tomorrow → today in material state, removing expired forecasts, and pruning journals (TZ §5).
+    aliases_uk: [естафета, ротація]
+    aliases_en: [rollover, rotation]
+    status: canonical
+    since: "1.0"
+    notes: "shared:parser — uk/en/aliases дослівно; процедура контекстна. Парсер має власну естафету доби о 00:03 (архівування зрізів); паблішер — о 00:05 (матеріали каналів). Спільний термін, різні процедури. Режим запуску rollover — enum.run.mode, не цей процес."
+
+  - id: process.feed_publication
+    kind: process
+    uk: публікація каналу даних
+    en: data feed publication
+    definition_uk: Атомарна публікація daily.json і meta.json — спочатку daily.json, потім метадані з хешем опублікованих байтів (ТЗ §4.2).
+    definition_en: The atomic publication of daily.json and meta.json — daily.json first, then metadata with the published-bytes hash (TZ §4.2).
+    status: canonical
+    since: "1.0"

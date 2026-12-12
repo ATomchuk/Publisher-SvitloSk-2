@@ -49,7 +49,7 @@ ALLOWED_ROOT = {
     TZ, DESIGN, CHANGELOG, README, DAILY, META, STATE, REPORT,
     ".gitignore", ".gitattributes",
 }
-ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git", "tmp"}
+ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git", "tmp", "terminology", "docs", ".venv", "venv"}
 for entry in sorted(os.listdir(".")):
     if os.path.isdir(entry):
         if entry not in ALLOWED_DIRS:
@@ -61,7 +61,7 @@ for f in REQUIRED:
     if not os.path.exists(f):
         fail(f"відсутній обов'язковий файл: {f}")
 if not any(p.startswith(("зайвий", "відсутній")) for p in problems):
-    ok(f"корінь містить рівно {len(REQUIRED)} обов'язкових файлів + design/, fixtures/, tools/, _archive/, tmp/, .git/")
+    ok(f"корінь містить рівно {len(REQUIRED)} обов'язкових файлів + design/, fixtures/, tools/, _archive/, tmp/, .git/, terminology/, docs/")
 
 # ------------------------------------------------------------------ 2
 print("2) самодостатність документів")
@@ -165,6 +165,24 @@ for name, uid in SCHEMAS.items():
         fail(f"схема {name}: неочікуваний $schema")
 if not any(p.startswith("схема") for p in problems):
     ok(f"схеми: {len(SCHEMAS)}/4 на місці, $id правильні")
+
+TERMINOLOGY_FILES = [
+    "terminology/terms.yaml", "terminology/terms.schema.json",
+    "terminology/README.md", "terminology/naming-rules.md",
+    "docs/terminology.md", "tools/term_lint.py", "tools/term_render.py",
+]
+missing_terms = [f for f in TERMINOLOGY_FILES if not os.path.exists(f)]
+if missing_terms:
+    fail(f"термінологія: відсутні файли {missing_terms}")
+else:
+    try:
+        ts = json.load(io.open("terminology/terms.schema.json", encoding="utf-8"))
+        if ts.get("$id") != "urn:svitlosk:publisher:terminology:terms:v1":
+            fail(f"термінологія: $id = {ts.get('$id')}, очікувалося urn:svitlosk:publisher:terminology:terms:v1")
+    except Exception as exc:
+        fail(f"термінологія: не валідний JSON схеми реєстру — {exc}")
+if not any(p.startswith("термінологія") for p in problems):
+    ok(f"термінологія: {len(TERMINOLOGY_FILES)}/{len(TERMINOLOGY_FILES)} файлів реєстру й інструментів на місці")
 
 # ------------------------------------------------------------------ 6
 print("6) фікстури")
