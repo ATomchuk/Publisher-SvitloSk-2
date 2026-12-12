@@ -1,0 +1,273 @@
+"""Parser source reading and the six-step manifest verification (TZ sections 2.1-2.7)."""
+
+from __future__ import annotations
+
+import json
+import random
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Protocol
+
+import requests
+
+from publisher.canonical import sha256_of_dataset
+from publisher.errors import SchemaInvalid, SourceUnavailable
+from publisher.timectx import RunContext
+from publisher.validation import SchemaValidator
+
+MANIFEST_PATH = "data/manifest.json"
+PROFILE_PATH = "data/reference/community-profile.json"
+USED_KEYS: tuple[str, ...] = (
+    "emergency/today",
+    "emergency/tomorrow",
+    "planned/today",
+    "planned/tomorrow",
+    "gpv/today",
+    "gpv/tomorrow",
+)
+EXPECTED_PATHS: dict[str, str] = {key: f"data/{key}.json" for key in USED_KEYS}
+STATUS_NORMALIZE: dict[str, str] = {"initial": "ok", "updated": "ok", "expired": "stale"}
+ADDRESS_SCHEMA = "address-slice.schema.json"
+GPV_SCHEMA = "gpv-slice.schema.json"
+GPV_RENDERABLE_STATUSES = frozenset({"initial", "updated", "canceled"})
+
+
+def normalize_status(status: str) -> str:
+    """Map slice statuses to manifest statuses (TZ section 2.5 step 5)."""
+    return STATUS_NORMALIZE.get(status, status)
+
+
+def _is_gpv(key: str) -> bool:
+    return key.startswith("gpv/")
+
+
+def _slice_name(key: str) -> str:
+    return key.split("/", 1)[1]
+
+
+def _dataset_name(key: str) -> str:
+    return key.split("/", 1)[0]
+
+
+class Fetcher(Protocol):
+    """Fetches one JSON document by repository-relative path."""
+
+    def fetch_json(self, path: str) -> Any:  # noqa: ANN401 - decoded JSON value
+        """Return the parsed JSON document at ``path``."""
+        ...
+
+
+class RawFetcher:
+    """Fetches JSON over HTTPS with idempotent retries (TZ section 6.5)."""
+
+    def __init__(
+        self,
+        base_url: str,
+        session: requests.Session | None = None,
+        retries: int = 3,
+    ) -> None:
+        self._base = base_url.rstrip("/") + "/"
+        self._session = session or requests.Session()
+        self._retries = retries
+
+    def fetch_json(self, path: str) -> Any:  # noqa: ANN401 - decoded JSON value
+        """GET ``base_url + path``; retry transport errors, then raise."""
+        last_error: Exception | None = None
+        for attempt in range(self._retries + 1):
+            try:
+                response = self._session.get(
+                    self._base + path,
+                    timeout=(10, 30),
+                    headers={"User-Agent": "publisher-svitlosk2"},
+                )
+                response.raise_for_status()
+                return response.json()
+            except (requests.RequestException, ValueError) as exc:
+                last_error = exc
+                if attempt < self._retries:
+                    delay = (1, 2, 4)[min(attempt, 2)] * random.uniform(0.8, 1.2)
+                    time.sleep(delay)
+        raise SourceUnavailable(f"fetch failed for {path}: {last_error}") from last_error
+
+
+class FixtureFetcher:
+    """Reads the packaged ``fixtures/`` snapshot by manifest path (offline tests)."""
+
+    def __init__(self, root: Path) -> None:
+        self._root = root
+
+    def fetch_json(self, path: str) -> Any:  # noqa: ANN401 - decoded JSON value
+        """Map a repository path to its flattened fixture file."""
+        if path == MANIFEST_PATH:
+            name = "manifest.json"
+        elif path == PROFILE_PATH:
+            name = "community-profile.json"
+        else:
+            name = path.removeprefix("data/").replace("/", "-")
+        file_path = self._root / name
+        try:
+            return json.loads(file_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise SourceUnavailable(f"fixture {name} unreadable: {exc}") from exc
+
+
+@dataclass(frozen=True)
+class ManifestEntry:
+    """One dataset record from the parser manifest."""
+
+    path: str
+    sha256: str
+    date: str | None
+    status: str
+    schema_version: str | None
+
+
+@dataclass(frozen=True)
+class Manifest:
+    """Parsed parser manifest."""
+
+    entries: dict[str, ManifestEntry]
+    generated_at: str | None = None
+
+
+@dataclass
+class DatasetResult:
+    """Outcome of the six-step verification for one dataset (TZ section 2.5)."""
+
+    key: str
+    status: str = "unavailable"
+    manifest_status: str | None = None
+    payload: dict[str, Any] | None = None
+    sha256: str | None = None
+    error: str | None = None
+    usable: bool = False
+
+    @property
+    def integrity_ok(self) -> bool:
+        """True when schema/date/status/SHA all passed (regardless of status)."""
+        return self.error is None and self.payload is not None
+
+
+@dataclass
+class SourceSnapshot:
+    """All verified datasets plus the community profile of one run."""
+
+    datasets: dict[str, DatasetResult] = field(default_factory=dict)
+    profile: dict[str, Any] | None = None
+    profile_error: str | None = None
+    unknown_datasets: list[str] = field(default_factory=list)
+
+
+class SourceClient:
+    """Reads the parser source and verifies every used dataset (fail-closed)."""
+
+    def __init__(
+        self,
+        data_fetcher: Fetcher,
+        profile_fetcher: Fetcher,
+        validator: SchemaValidator | None = None,
+    ) -> None:
+        self._data = data_fetcher
+        self._profile_fetcher = profile_fetcher
+        self._validator = validator or SchemaValidator()
+
+    def load_manifest(self) -> Manifest:
+        """Fetch and schema-validate the manifest; raise on any failure."""
+        raw = self._data.fetch_json(MANIFEST_PATH)
+        if not isinstance(raw, dict):
+            raise SourceUnavailable("manifest is not a JSON object")
+        errors = self._validator.validate_parser("manifest.schema.json", raw)
+        if errors:
+            raise SchemaInvalid(f"manifest schema: {errors[0]}")
+        entries: dict[str, ManifestEntry] = {}
+        raw_datasets = raw.get("datasets")
+        if not isinstance(raw_datasets, dict):
+            raise SchemaInvalid("manifest schema: datasets is not an object")
+        for key, value in raw_datasets.items():
+            if not isinstance(value, dict):
+                continue
+            entries[str(key)] = ManifestEntry(
+                path=str(value.get("path", "")),
+                sha256=str(value.get("sha256", "")),
+                date=value.get("date") if isinstance(value.get("date"), str) else None,
+                status=str(value.get("status", "")),
+                schema_version=str(value.get("schema_version", "")) or None,
+            )
+        generated_at = raw.get("generated_at")
+        return Manifest(
+            entries=entries,
+            generated_at=generated_at if isinstance(generated_at, str) else None,
+        )
+
+    def verify_dataset(self, key: str, ctx: RunContext, manifest: Manifest) -> DatasetResult:
+        """Run the six verification steps for one used dataset key."""
+        result = DatasetResult(key=key)
+        entry = manifest.entries.get(key)
+        if entry is None:
+            result.error = "missing_in_manifest"
+            return result
+        result.manifest_status = entry.status
+        if entry.path != EXPECTED_PATHS[key]:
+            result.error = f"path_mismatch: {entry.path} != {EXPECTED_PATHS[key]}"
+            return result
+        try:
+            payload = self._data.fetch_json(entry.path)
+        except SourceUnavailable as exc:
+            result.error = f"fetch: {exc}"
+            return result
+        if not isinstance(payload, dict):
+            result.error = "payload_not_object"
+            return result
+        result.payload = payload
+        raw_status = str(payload.get("status", ""))
+        result.status = raw_status or "unavailable"
+        schema_name = GPV_SCHEMA if _is_gpv(key) else ADDRESS_SCHEMA
+        schema_errors = self._validator.validate_parser(schema_name, payload)
+        if schema_errors:
+            result.error = f"schema: {schema_errors[0]}"
+            return result
+        if payload.get("dataset") != _dataset_name(key) or payload.get("slice") != _slice_name(key):
+            result.error = "dataset_slice_mismatch"
+            return result
+        expected_date = ctx.today if _slice_name(key) == "today" else ctx.tomorrow
+        if str(payload.get("date", "")) != expected_date.isoformat():
+            result.error = f"date_mismatch: {payload.get('date')} != {expected_date.isoformat()}"
+            return result
+        if normalize_status(raw_status) != normalize_status(entry.status):
+            result.error = f"status_mismatch: payload={raw_status} manifest={entry.status}"
+            return result
+        computed = sha256_of_dataset(payload)
+        result.sha256 = computed
+        if computed != entry.sha256:
+            result.error = "sha_mismatch"
+            return result
+        if _is_gpv(key):
+            result.usable = raw_status in GPV_RENDERABLE_STATUSES
+        else:
+            result.usable = normalize_status(raw_status) == "ok"
+        return result
+
+    def load_profile(self) -> tuple[dict[str, Any] | None, str | None]:
+        """Fetch and validate the community profile from branch ``main``."""
+        try:
+            raw = self._profile_fetcher.fetch_json(PROFILE_PATH)
+        except SourceUnavailable as exc:
+            return None, f"fetch: {exc}"
+        if not isinstance(raw, dict):
+            return None, "profile_not_object"
+        errors = self._validator.validate_parser("community-profile.schema.json", raw)
+        if errors:
+            return None, f"schema: {errors[0]}"
+        return raw, None
+
+    def collect(self, ctx: RunContext) -> SourceSnapshot:
+        """Verify all used datasets and load the profile (manifest errors raise)."""
+        manifest = self.load_manifest()
+        snapshot = SourceSnapshot(
+            unknown_datasets=sorted(set(manifest.entries) - set(USED_KEYS)),
+        )
+        for key in USED_KEYS:
+            snapshot.datasets[key] = self.verify_dataset(key, ctx, manifest)
+        snapshot.profile, snapshot.profile_error = self.load_profile()
+        return snapshot

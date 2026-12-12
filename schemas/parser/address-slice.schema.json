@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parser-svitlosk2.local/schemas/address-slice.schema.json",
+  "title": "Address slice (emergency / planned)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dataset", "slice", "date", "generated_at", "source_url", "status", "events", "summary"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "dataset": { "enum": ["emergency", "planned"] },
+    "slice": { "enum": ["today", "tomorrow", "upcoming"] },
+    "date": {
+      "anyOf": [
+        { "type": "string", "format": "date" },
+        { "type": "null" }
+      ]
+    },
+    "horizon": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from", "to"],
+          "properties": {
+            "from": { "type": "string", "format": "date" },
+            "to": { "type": "string", "format": "date" }
+          }
+        },
+        { "type": "null" }
+      ]
+    },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "source_url": { "type": "string", "format": "uri" },
+    "status": { "$ref": "#/$defs/sliceStatus" },
+    "events": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/event" }
+    },
+    "summary": { "$ref": "#/$defs/summary" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "slice": { "const": "upcoming" } },
+        "required": ["slice"]
+      },
+      "then": {
+        "required": ["horizon"],
+        "properties": {
+          "date": { "type": "null" },
+          "horizon": { "type": "object" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "slice": { "enum": ["today", "tomorrow"] } },
+        "required": ["slice"]
+      },
+      "then": {
+        "not": { "required": ["horizon"] },
+        "properties": {
+          "date": { "type": "string", "format": "date" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sliceStatus": { "enum": ["ok", "waiting", "stale", "canceled", "error"] },
+    "eventState": { "enum": ["upcoming", "active", "completed", "restored", "canceled"] },
+    "addressStatus": { "enum": ["verified", "unverified_street", "ambiguous_range", "moved"] },
+    "changeType": {
+      "enum": ["added", "time_changed", "addresses_changed", "state_changed", "restored", "canceled", "rescheduled"]
+    },
+    "territory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["community_id", "settlement_id", "settlement", "unit_type"],
+      "properties": {
+        "community_id": { "type": "string" },
+        "unit_type": { "enum": ["administrative_center", "starostynskyi_okrug"] },
+        "okrug_id": { "type": ["string", "null"] },
+        "okrug_name": { "type": ["string", "null"] },
+        "settlement_id": { "type": "string" },
+        "settlement": { "type": "string" }
+      }
+    },
+    "transformation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule"],
+      "properties": {
+        "rule": { "type": "string" },
+        "from": { "type": ["string", "null"] },
+        "to": { "type": ["string", "null"] }
+      }
+    },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["street", "houses", "address_status"],
+      "properties": {
+        "street": { "type": "string", "minLength": 1 },
+        "houses": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "houses_display": { "type": "string" },
+        "address_status": { "$ref": "#/$defs/addressStatus" },
+        "raw_street": { "type": ["string", "null"] },
+        "transformations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/transformation" }
+        }
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "type"],
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "type": { "$ref": "#/$defs/changeType" },
+        "note": { "type": "string" },
+        "previous_ends_at": { "type": ["string", "null"], "format": "date-time" },
+        "new_ends_at": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_id", "event_uid", "kind", "state", "is_overdue", "starts_at", "first_seen_at", "last_seen_at", "territory", "addresses", "changes"],
+      "properties": {
+        "event_id": { "type": "string", "minLength": 1 },
+        "event_uid": { "type": "string", "minLength": 1 },
+        "previous_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "kind": { "enum": ["emergency", "planned"] },
+        "work_type_label": { "type": "string" },
+        "state": { "$ref": "#/$defs/eventState" },
+        "is_overdue": { "type": "boolean" },
+        "created_at_source": { "type": ["string", "null"] },
+        "starts_at": { "type": "string", "format": "date-time" },
+        "ends_at": { "type": ["string", "null"], "format": "date-time" },
+        "resolved_at": { "type": ["string", "null"], "format": "date-time" },
+        "first_seen_at": { "type": "string", "format": "date-time" },
+        "last_seen_at": { "type": "string", "format": "date-time" },
+        "group_id": { "type": ["string", "null"] },
+        "territory": { "$ref": "#/$defs/territory" },
+        "addresses": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/address" }
+        },
+        "changes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/change" }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "state": { "const": "active" } },
+            "required": ["state"]
+          },
+          "then": {
+            "required": ["is_overdue"],
+            "properties": { "is_overdue": { "type": "boolean" } }
+          },
+          "else": {
+            "properties": { "is_overdue": { "const": false } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "state": { "enum": ["completed", "restored", "canceled"] } },
+            "required": ["state"]
+          },
+          "then": {
+            "required": ["resolved_at"],
+            "properties": { "resolved_at": { "type": "string", "format": "date-time" } }
+          }
+        }
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_events", "active_or_upcoming", "affected_settlements"],
+      "properties": {
+        "total_events": { "type": "integer", "minimum": 0 },
+        "active_or_upcoming": { "type": "integer", "minimum": 0 },
+        "affected_settlements": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -1,14 +1,25 @@
-"""Publisher command-line entry point (TZ sections 9.1 and 9.4).
+"""Publisher command-line entry point (TZ sections 8 and 9.1).
 
-Scaffold: every command is registered with its final name and currently
-reports ``not implemented``. Implementations land per TZ section 12 stages;
-mode names must stay exactly the fixed TZ section 9.1 enumeration.
+Core modes ``dry-run`` and ``full`` run source verification, model building
+and reporting (phase 1 step 1); publishing steps extend ``full`` in later
+steps. Other modes stay registered stubs until their phase lands; mode names
+must stay exactly the fixed TZ section 9.1 enumeration.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import sys
+from datetime import date
+from pathlib import Path
+
+from publisher.errors import PublisherError
+from publisher.runner import run_core
+from publisher.source import FixtureFetcher, RawFetcher, SourceClient
+from publisher.state import FileStateStore
+from publisher.timectx import RunContext
 
 MODES: tuple[str, ...] = (
     "full",
@@ -22,10 +33,29 @@ MODES: tuple[str, ...] = (
     "graphic-only",
 )
 
+DATA_BASE_URL = "https://raw.githubusercontent.com/ATomchuk/Parser-Svitlosk-2/data/"
+MAIN_BASE_URL = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/"
+CORE_MODES = ("full", "dry-run")
+
 
 def _not_implemented(command: str) -> int:
-    print(f"publisher {command}: not implemented yet (scaffold)", file=sys.stderr)
+    print(f"publisher {command}: not implemented yet (phase 1 step pending)", file=sys.stderr)
     return 2
+
+
+def _add_run_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--fixtures", type=Path, default=None, help="read packaged fixtures instead of network"
+    )
+    parser.add_argument(
+        "--state-dir", type=Path, default=Path("state-data"), help="directory with state.json"
+    )
+    parser.add_argument(
+        "--report-out", type=Path, default=None, help="write run-report.json to this path"
+    )
+    parser.add_argument(
+        "--date", type=date.fromisoformat, default=None, help="override today (YYYY-MM-DD)"
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,18 +65,79 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     for mode in MODES:
-        subparsers.add_parser(mode, help=f"run mode: {mode}")
-    subparsers.add_parser("status", help="regenerate status/index.html without publishing")
+        mode_parser = subparsers.add_parser(mode, help=f"run mode: {mode}")
+        if mode in CORE_MODES:
+            _add_run_options(mode_parser)
+    subparsers.add_parser(
+        "status", help="regenerate status/index.html without publishing (phase 2)"
+    )
     state_parser = subparsers.add_parser("state", help="inspect publication state")
     state_subparsers = state_parser.add_subparsers(dest="state_command", required=True)
-    state_subparsers.add_parser("dump", help="print current state (no secrets)")
+    dump_parser = state_subparsers.add_parser("dump", help="print current state (no secrets)")
+    dump_parser.add_argument("--state-dir", type=Path, default=Path("state-data"))
     return parser
+
+
+def _run_core(args: argparse.Namespace) -> int:
+    mode = str(args.command)
+    ctx = RunContext.fix(today=args.date)
+    if args.fixtures is not None:
+        fetcher = FixtureFetcher(args.fixtures)
+        source = SourceClient(fetcher, fetcher)
+    else:
+        source = SourceClient(
+            RawFetcher(os.environ.get("PUBLISHER_SOURCE_DATA_URL", DATA_BASE_URL)),
+            RawFetcher(os.environ.get("PUBLISHER_SOURCE_MAIN_URL", MAIN_BASE_URL)),
+        )
+    store = FileStateStore(args.state_dir / "state.json") if mode == "full" else None
+    run = run_core(
+        source=source,
+        ctx=ctx,
+        mode=mode,
+        state_store=store,
+        write_state=mode == "full",
+        config={"source": "fixtures" if args.fixtures is not None else "raw"},
+    )
+    if args.report_out is not None:
+        args.report_out.parent.mkdir(parents=True, exist_ok=True)
+        args.report_out.write_text(
+            json.dumps(run.report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+    print(f"publisher {mode}: result={run.result} run_id={run.report['run_id']}")
+    for key in sorted(run.snapshot.datasets):
+        item = run.snapshot.datasets[key]
+        suffix = f" error={item.error}" if item.error else ""
+        usable = "usable" if item.usable else "not-usable"
+        print(f"  dataset {key}: status={item.status} {usable}{suffix}")
+    if run.snapshot.profile_error:
+        print(f"  profile: error={run.snapshot.profile_error}", file=sys.stderr)
+    if run.fatal_error:
+        print(f"publisher {mode}: {run.fatal_error}", file=sys.stderr)
+    return 1 if run.result == "failed" else 0
+
+
+def _state_dump(args: argparse.Namespace) -> int:
+    store = FileStateStore(args.state_dir / "state.json")
+    try:
+        state = store.read()
+    except PublisherError as exc:
+        print(f"publisher state dump: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "state":
-        return _not_implemented(f"state {args.state_command}")
+        return _state_dump(args)
+    if args.command in CORE_MODES:
+        try:
+            return _run_core(args)
+        except PublisherError as exc:
+            print(f"publisher {args.command}: {exc}", file=sys.stderr)
+            return 1
     return _not_implemented(str(args.command))
 
 

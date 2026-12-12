@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parser-svitlosk2.local/schemas/manifest.schema.json",
+  "title": "Dataset manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "datasets"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "datasets": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/datasetEntry" }
+    }
+  },
+  "$defs": {
+    "datasetEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "schema_version", "sha256", "generated_at", "status"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "schema_version": { "const": "1.0" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "generated_at": { "type": "string", "format": "date-time" },
+        "date": { "type": ["string", "null"], "format": "date" },
+        "status": { "enum": ["ok", "waiting", "stale", "canceled", "error"] }
+      }
+    }
+  }
+}

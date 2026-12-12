@@ -1,0 +1,76 @@
+"""State store and run-report tests (TZ sections 6.2, 9.1)."""
+
+import json
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+from jsonschema import Draft202012Validator, FormatChecker
+
+from publisher.errors import StateCorrupt
+from publisher.report import build_report
+from publisher.runner import run_core
+from publisher.source import FixtureFetcher, SourceClient
+from publisher.state import FileStateStore, empty_state, touch_successful_runs
+from publisher.timectx import KYIV, RunContext
+from publisher.validation import SchemaValidator
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+CTX = RunContext.fix(now=datetime(2026, 12, 11, 10, 0, tzinfo=KYIV))
+
+
+def test_file_state_roundtrip(tmp_path: Path) -> None:
+    store = FileStateStore(tmp_path / "state.json")
+    assert store.read() == empty_state()
+    state = store.read()
+    touch_successful_runs(state, "2026-12-11T10:00:00+02:00", ["emergency/today"])
+    store.write(state)
+    reread = store.read()
+    assert reread["last_successful_runs"]["source:emergency/today"] == "2026-12-11T10:00:00+02:00"
+
+
+def test_file_state_rejects_corrupt_content(tmp_path: Path) -> None:
+    path = tmp_path / "state.json"
+    store = FileStateStore(path)
+    path.write_text("not json", encoding="utf-8")
+    with pytest.raises(StateCorrupt):
+        store.read()
+    path.write_text(json.dumps({"unexpected": True}), encoding="utf-8")
+    with pytest.raises(StateCorrupt):
+        store.read()
+    with pytest.raises(StateCorrupt):
+        store.write({"unexpected": True})
+
+
+def test_core_report_matches_schema_and_hides_secrets() -> None:
+    fetcher = FixtureFetcher(FIXTURES)
+    source = SourceClient(fetcher, fetcher)
+    run = run_core(source=source, ctx=CTX, mode="dry-run")
+    assert run.result == "ok"
+    assert run.address_slices["emergency/today"].date == "2026-12-11"
+    assert run.gpv_slices["gpv/today"].status == "updated"
+    assert run.profile is not None
+
+    schema = json.loads((FIXTURES.parent / "RUN_REPORT_v1.schema.json").read_text(encoding="utf-8"))
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    assert list(validator.iter_errors(run.report)) == []
+    dumped = json.dumps(run.report).lower()
+    assert "chat_id" not in dumped and "bot_token" not in dumped and "page_id" not in dumped
+
+
+def test_report_builder_validates() -> None:
+    fetcher = FixtureFetcher(FIXTURES)
+    snapshot = SourceClient(fetcher, fetcher).collect(CTX)
+    report = build_report(
+        run_id=CTX.run_id(),
+        started_at=CTX.now,
+        finished_at=CTX.now,
+        mode="dry-run",
+        result="ok",
+        snapshot=snapshot,
+        profile_error=None,
+        config={},
+        validator=SchemaValidator(),
+    )
+    assert report["datasets"]["gpv/tomorrow"]["status"] == "waiting"
+    assert report["datasets"]["gpv/tomorrow"]["unparsed_notice"] is None

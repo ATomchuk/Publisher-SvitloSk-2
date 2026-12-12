@@ -1,8 +1,13 @@
-"""CLI scaffold smoke tests: fixed TZ section 9.1 mode enumeration."""
+"""CLI tests: fixed TZ mode enumeration plus core dry-run/state behaviour."""
+
+import json
+from pathlib import Path
 
 import pytest
 
 from publisher.cli import MODES, main
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 def test_modes_match_tz_enumeration() -> None:
@@ -28,11 +33,72 @@ def test_help_lists_modes(capsys: pytest.CaptureFixture[str]) -> None:
         assert mode in out
 
 
-def test_mode_stub_reports_not_implemented(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["dry-run"]) == 2
+def test_dry_run_on_fixtures_writes_no_state(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state-data"
+    report_out = tmp_path / "run-report.json"
+    code = main(
+        [
+            "dry-run",
+            "--fixtures",
+            str(FIXTURES),
+            "--date",
+            "2026-12-11",
+            "--state-dir",
+            str(state_dir),
+            "--report-out",
+            str(report_out),
+        ]
+    )
+    assert code == 0
+    assert not (state_dir / "state.json").exists()
+    report = json.loads(report_out.read_text(encoding="utf-8"))
+    assert report["mode"] == "dry-run"
+    assert report["result"] == "ok"
+    assert report["datasets"]["emergency/today"]["status"] == "ok"
+    assert "planned/upcoming" in report["unknown_datasets"]
+
+
+def test_full_updates_state_on_fixtures(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state-data"
+    code = main(
+        [
+            "full",
+            "--fixtures",
+            str(FIXTURES),
+            "--date",
+            "2026-12-11",
+            "--state-dir",
+            str(state_dir),
+        ]
+    )
+    assert code == 0
+    state = json.loads((state_dir / "state.json").read_text(encoding="utf-8"))
+    assert state["last_successful_runs"]["source:emergency/today"]
+
+
+def test_state_dump_empty_and_filled(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["state", "dump", "--state-dir", str(tmp_path)]) == 0
+    assert json.loads(capsys.readouterr().out)["schema_version"] == 1
+    assert (
+        main(
+            [
+                "full",
+                "--fixtures",
+                str(FIXTURES),
+                "--date",
+                "2026-12-11",
+                "--state-dir",
+                str(tmp_path),
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert main(["state", "dump", "--state-dir", str(tmp_path)]) == 0
+    dumped = json.loads(capsys.readouterr().out)
+    assert dumped["last_successful_runs"]
+
+
+def test_future_mode_stub_reports_not_implemented(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["telegram-only"]) == 2
     assert "not implemented" in capsys.readouterr().err
-
-
-def test_state_dump_stub_reports_not_implemented(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["state", "dump"]) == 2
-    assert "state dump" in capsys.readouterr().err

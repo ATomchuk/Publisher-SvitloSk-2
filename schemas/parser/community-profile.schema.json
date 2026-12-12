@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parser-svitlosk2.local/schemas/community-profile.schema.json",
+  "title": "Community profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "updated_at", "community", "administrative_center", "starostynski_okruhy"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "updated_at": { "type": "string", "format": "date" },
+    "community": { "$ref": "#/$defs/community" },
+    "administrative_center": { "$ref": "#/$defs/settlement" },
+    "starostynski_okruhy": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/okrug" }
+    }
+  },
+  "$defs": {
+    "community": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["community_id", "name", "oblast", "raion", "oblenergo_rem_id", "oblenergo_community_tag"],
+      "properties": {
+        "community_id": { "type": "string" },
+        "name": { "type": "string" },
+        "oblast": { "type": "string" },
+        "raion": { "type": "string" },
+        "oblenergo_rem_id": { "type": "integer" },
+        "oblenergo_community_tag": { "type": "string" }
+      }
+    },
+    "street": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "name", "full_name", "verification", "sources", "raw_variants"],
+      "properties": {
+        "type": { "type": "string" },
+        "name": { "type": "string" },
+        "full_name": { "type": "string" },
+        "verification": { "enum": ["official_verified", "spatial_verified", "verified_renamed"] },
+        "sources": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "raw_variants": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "settlement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["settlement_id", "type", "prefix", "name", "aliases", "streets"],
+      "properties": {
+        "settlement_id": { "type": "string" },
+        "type": { "type": "string" },
+        "prefix": { "type": "string" },
+        "name": { "type": "string" },
+        "aliases": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "streets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/street" }
+        }
+      }
+    },
+    "okrug": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["okrug_id", "name", "settlements"],
+      "properties": {
+        "okrug_id": { "type": "string" },
+        "name": { "type": "string" },
+        "settlements": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/settlement" }
+        }
+      }
+    }
+  }
+}

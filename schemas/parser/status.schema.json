@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parser-svitlosk2.local/schemas/status.schema.json",
+  "title": "Contour status",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contour", "status", "last_checked_at", "source_state"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "contour": {
+      "enum": [
+        "emergency",
+        "planned",
+        "gpv-today",
+        "gpv-tomorrow",
+        "rollover",
+        "stats",
+        "subqueues-sync"
+      ]
+    },
+    "status": { "enum": ["ok", "degraded", "attention", "error"] },
+    "last_checked_at": { "type": "string", "format": "date-time" },
+    "last_success_at": { "type": ["string", "null"], "format": "date-time" },
+    "last_data_change_at": { "type": ["string", "null"], "format": "date-time" },
+    "source_state": { "enum": ["ok", "empty", "blocked", "layout_changed", "http_error", "maintenance", null] },
+    "consecutive_failures": { "type": "integer", "minimum": 0 },
+    "last_error": { "type": ["string", "null"] },
+    "last_rollover_date": { "type": ["string", "null"], "format": "date" },
+    "archived": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "advanced": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "details": { "type": "object" }
+  }
+}

@@ -1,0 +1,116 @@
+"""Source verification tests on packaged fixtures (TZ sections 2.5-2.7)."""
+
+import json
+import shutil
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+from publisher.canonical import sha256_of_dataset
+from publisher.model import parse_address_slice, parse_gpv_slice, parse_profile
+from publisher.source import USED_KEYS, FixtureFetcher, SourceClient
+from publisher.timectx import KYIV, RunContext
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+CTX = RunContext.fix(now=datetime(2026, 12, 11, 10, 0, tzinfo=KYIV))
+
+
+def _client(root: Path) -> SourceClient:
+    fetcher = FixtureFetcher(root)
+    return SourceClient(fetcher, fetcher)
+
+
+def _copy_fixtures(tmp_path: Path) -> Path:
+    copied = tmp_path / "fixtures"
+    shutil.copytree(FIXTURES, copied)
+    return copied
+
+
+def _rewrite_manifest(root: Path, mutate: object) -> None:
+    manifest_path = root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    mutate(manifest)  # type: ignore[operator]
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+
+
+def test_collect_fixture_snapshot() -> None:
+    snapshot = _client(FIXTURES).collect(CTX)
+    assert sorted(snapshot.datasets) == sorted(USED_KEYS)
+    today = snapshot.datasets["emergency/today"]
+    assert today.integrity_ok and today.usable and today.status == "ok"
+    assert today.sha256
+    gpv_tomorrow = snapshot.datasets["gpv/tomorrow"]
+    assert gpv_tomorrow.integrity_ok and not gpv_tomorrow.usable
+    assert gpv_tomorrow.status == "waiting" and gpv_tomorrow.error is None
+    assert snapshot.profile is not None and snapshot.profile_error is None
+    assert "planned/upcoming" in snapshot.unknown_datasets
+    assert "stats/daily" in snapshot.unknown_datasets
+
+
+def test_bad_sha_is_integrity_error(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    _rewrite_manifest(root, lambda m: m["datasets"]["emergency/today"].update(sha256="0" * 64))
+    snapshot = _client(root).collect(CTX)
+    broken = snapshot.datasets["emergency/today"]
+    assert broken.error == "sha_mismatch" and not broken.usable
+
+
+def test_missing_manifest_entry_is_error(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    _rewrite_manifest(root, lambda m: m["datasets"].pop("gpv/tomorrow"))
+    snapshot = _client(root).collect(CTX)
+    assert snapshot.datasets["gpv/tomorrow"].error == "missing_in_manifest"
+
+
+def test_empty_ok_usable_but_waiting_not(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    for synthetic, _expected in (
+        ("synthetic-address-empty-ok.json", True),
+        ("synthetic-address-waiting.json", False),
+    ):
+        payload = json.loads((root / synthetic).read_text(encoding="utf-8"))
+        (root / "planned-today.json").write_text(
+            json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+        )
+        digest = sha256_of_dataset(payload)
+
+        def mutate(
+            manifest: dict, digest: str = digest, status: str = str(payload["status"])
+        ) -> None:
+            manifest["datasets"]["planned/today"]["sha256"] = digest
+            manifest["datasets"]["planned/today"]["status"] = status
+
+        _rewrite_manifest(root, mutate)
+        result = _client(root).collect(CTX).datasets["planned/today"]
+        assert result.integrity_ok
+        assert result.usable is _expected
+
+
+def test_models_parse_fixture_payloads() -> None:
+    snapshot = _client(FIXTURES).collect(CTX)
+    emergency = snapshot.datasets["emergency/today"]
+    assert emergency.payload is not None
+    slice_model = parse_address_slice("emergency/today", emergency.payload)
+    assert slice_model.date == "2026-12-11"
+    for event in slice_model.events:
+        assert event.event_uid.startswith(("em-", "pl-"))
+        assert event.starts_at is not None and event.starts_at.tzinfo is not None
+
+    gpv = snapshot.datasets["gpv/today"]
+    assert gpv.payload is not None
+    gpv_model = parse_gpv_slice("gpv/today", gpv.payload)
+    assert len(gpv_model.subqueues) == 12
+    for subqueue in gpv_model.subqueues.values():
+        assert len(subqueue.grid_48) == 48
+
+    assert snapshot.profile is not None
+    profile = parse_profile(snapshot.profile)
+    assert profile.community_id == "UA68040390000011141"
+    assert "UA68040390010084208" in profile.settlements
+
+
+def test_fixture_fetcher_missing_file(tmp_path: Path) -> None:
+    fetcher = FixtureFetcher(tmp_path)
+    with pytest.raises(Exception, match="unreadable"):
+        fetcher.fetch_json("data/manifest.json")
