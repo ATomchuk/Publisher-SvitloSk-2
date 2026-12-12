@@ -39,12 +39,13 @@ class StatusCardSpec:
     """Draft status-card geometry (to be fixed in design.json after approval)."""
 
     width: int = 1280
-    height: int = 360
+    height: int = 400
     inset: int = 28
     card_radius: int = 24
     accent_width: int = 10
-    qr_frame: int = 216
-    qr_code: int = 172
+    qr_frame: int = 232
+    qr_code: int = 188
+    qr_icon_size: int = 42
     qr_label: str = "SvitloSk"
 
 
@@ -63,7 +64,23 @@ def _qr_image(spec: StatusCardSpec) -> Image.Image:
         for x, dark in enumerate(row):
             if dark:
                 pixels[x, y] = 0
-    return small.resize((spec.qr_code, spec.qr_code), Image.Resampling.NEAREST).convert("RGB")
+    code = small.resize((spec.qr_code, spec.qr_code), Image.Resampling.NEAREST).convert("RGB")
+    # Colored bulb icon in the center (same asset family as the GPV QR).
+    icon_path = REPO_ROOT / "design" / "assets" / "icon-cutout-orange.png"
+    if icon_path.exists() and spec.qr_icon_size > 0:
+        icon = (
+            Image.open(icon_path)
+            .convert("RGBA")
+            .resize((spec.qr_icon_size, spec.qr_icon_size), Image.Resampling.LANCZOS)
+        )
+        draw = ImageDraw.Draw(code)
+        cx = spec.qr_code // 2
+        half = spec.qr_icon_size // 2 + 6
+        draw.rounded_rectangle(
+            (cx - half, cx - half, cx + half, cx + half), radius=8, fill=(255, 255, 255)
+        )
+        code.paste(icon, (cx - spec.qr_icon_size // 2, cx - spec.qr_icon_size // 2), icon)
+    return code
 
 
 def render_status_card(
@@ -90,29 +107,29 @@ def render_status_card(
     )
     left_x = bar_x0 + spec.accent_width + 36
 
-    eyebrow_font = _font("OpenSans-Bold.ttf", 21)
-    state_font = _font("Roboto-Bold.ttf", 62)
-    body_font = _font("OpenSans-Regular.ttf", 25)
-    small_font = _font("Roboto-Medium.ttf", 17)
+    eyebrow_font = _font("OpenSans-Bold.ttf", 26)
+    state_font = _font("Roboto-Bold.ttf", 72)
+    body_font = _font("OpenSans-Regular.ttf", 30)
+    small_font = _font("Roboto-Medium.ttf", 19)
 
-    draw.text((left_x, inset + 30), "ЖУРНАЛ ЗНЕСТРУМЛЕНЬ SVITLOSK", font=eyebrow_font, fill=MUTED)
+    draw.text((left_x, inset + 28), "ЖУРНАЛ ЗНЕСТРУМЛЕНЬ SVITLOSK", font=eyebrow_font, fill=MUTED)
 
     dot_color = STATE_DOT_COLORS.get(state_label, GRAPHITE)
-    dot_y = inset + 78
-    draw.ellipse((left_x, dot_y, left_x + 26, dot_y + 26), fill=dot_color)
-    draw.text((left_x + 44, dot_y - 14), state_label, font=state_font, fill=GRAPHITE)
+    dot_y = inset + 76
+    draw.ellipse((left_x, dot_y, left_x + 30, dot_y + 30), fill=dot_color)
+    draw.text((left_x + 48, dot_y - 20), state_label, font=state_font, fill=GRAPHITE)
 
-    y = dot_y + 58
+    y = dot_y + 90
     shown = restrictions[:3]
     for restriction in shown:
         draw.text((left_x, y), f"— {restriction}", font=body_font, fill=BODY)
-        y += 34
+        y += 42
     if len(restrictions) > 3:
         draw.text((left_x, y), "— та інші", font=body_font, fill=BODY)
-        y += 34
+        y += 42
 
     system_id = created_at.strftime("SvitloSk · %d.%m.%Y, %H:%M")
-    draw.text((left_x, spec.height - inset - 34), system_id, font=small_font, fill=MUTED)
+    draw.text((left_x, spec.height - inset - 38), system_id, font=small_font, fill=MUTED)
 
     # QR block on the right: framed code with quiet zone + short label.
     frame = spec.qr_frame
@@ -128,7 +145,7 @@ def render_status_card(
     qr = _qr_image(spec)
     pad = (frame - spec.qr_code) // 2
     image.paste(qr, (frame_x0 + pad, frame_y0 + pad))
-    label_font = _font("Roboto-Bold.ttf", 21)
+    label_font = _font("Roboto-Bold.ttf", 24)
     label_width = draw.textlength(spec.qr_label, font=label_font)
     label_x = frame_x0 + (frame - label_width) / 2
     draw.text((label_x, frame_y0 + frame + 8), spec.qr_label, font=label_font, fill=GRAPHITE)

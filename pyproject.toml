@@ -58,3 +58,8 @@ ignore_missing_imports = true
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["publisher*"]
+
+[dependency-groups]
+dev = [
+    "zxing-cpp>=3.2.2",
+]
