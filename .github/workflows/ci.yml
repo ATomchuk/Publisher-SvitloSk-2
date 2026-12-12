@@ -29,6 +29,9 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen --extra dev
 
+      - name: Install Chromium for graphics rendering
+        run: uv run playwright install --with-deps chromium
+
       # Legacy spec-package scripts (tools/check_docs.py, snapshot/verify
       # scripts) predate typing/formatting and stay outside ruff/mypy scope
       # until they are modernized; the publisher code and terminology

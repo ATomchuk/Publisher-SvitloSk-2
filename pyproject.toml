@@ -18,6 +18,7 @@ dependencies = [
     "jsonschema[format-nongpl]>=4.23",
     "pillow>=10,<12",
     "segno>=1.6,<2",
+    "playwright>=1.45",
 ]
 
 [project.optional-dependencies]
@@ -40,6 +41,11 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Generated HTML/SVG markup lines exceed the line-length limit by nature.
+"src/publisher/graphics/cover.py" = ["E501"]
+"src/publisher/graphics/gpv.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
