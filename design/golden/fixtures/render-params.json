@@ -3,17 +3,20 @@
   "gpv-today.png": {
     "input": "fixtures/gpv-today.json",
     "created_at_local": "04.12.2026, 07:00",
-    "expected_sha256": "3b69467ecaef7d135abf594c8c65bb5e7ab1a9da15103a3f5c0306610988a7c8"
+    "expected_sha256": "6f07b4fe4cda978ee89162c004135c93696fda7f6ef01a15ffc1ebc7ac6acab4",
+    "design_version": "1.3"
   },
   "cover-today.png": {
     "date": "2026-12-06",
     "variant": "today",
-    "expected_sha256": "6b153bd8d948785d021f9188020e8d99b6bafdc6812c7ea1e9c2f04fd1da3614"
+    "expected_sha256": "89bb5c0e9c8e1aaed9c1ad637ab7c5c3f8a847849a1e096b0d4e6171d0596a7e",
+    "design_version": "1.3"
   },
   "cover-tomorrow.png": {
     "date": "2026-12-07",
     "variant": "tomorrow",
-    "expected_sha256": "0e9913948bc92a56bc64ab6482d288e9ea2ead82670c0655288f0a709b30e0c2"
+    "expected_sha256": "888470d2e811160024ad52f8cb12320cdb8405f9db6ebd37b77c1a9e71f078a3",
+    "design_version": "1.3"
   },
   "status-active.png": {
     "design_version": "1.2",
@@ -27,7 +30,10 @@
     "design_version": "1.2",
     "renderer": "publisher.graphics.status_card",
     "state_label": "дані уточнюються",
-    "restrictions": ["ГПВ-графік тимчасово не оновлюється", "дані по округах очікуються"],
+    "restrictions": [
+      "ГПВ-графік тимчасово не оновлюється",
+      "дані по округах очікуються"
+    ],
     "created_at_local": "12.12.2026, 15:00",
     "expected_sha256": "8e4e46201c569dd5dcda86fc1b2fbba031a00ae610ff010d833387599872ca75"
   },
@@ -35,7 +41,11 @@
     "design_version": "1.2",
     "renderer": "publisher.graphics.status_card",
     "state_label": "тимчасово недоступні",
-    "restrictions": ["ГПВ-графік тимчасово не оновлюється", "дані по округах очікуються", "довідник громади тимчасово недоступний"],
+    "restrictions": [
+      "ГПВ-графік тимчасово не оновлюється",
+      "дані по округах очікуються",
+      "довідник громади тимчасово недоступний"
+    ],
     "created_at_local": "12.12.2026, 15:00",
     "expected_sha256": "23aa911ae3f570fa5bea57f01f024cd2a6e8665545182244b794a4aae7d4b2a6"
   }
