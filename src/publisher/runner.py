@@ -8,12 +8,14 @@ flow later.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from publisher.errors import PublisherError, SchemaInvalid, SourceUnavailable
+from publisher.feed import FEED_MATERIAL_KEY, build_daily, read_existing_daily, write_feed
 from publisher.model import (
     AddressSlice,
     GpvSlice,
@@ -56,6 +58,7 @@ class CoreRun:
     gpv_slices: dict[str, GpvSlice] = field(default_factory=dict)
     profile: Profile | None = None
     telegram_outcome: ApplyOutcome | None = None
+    feed_action: str | None = None
     fatal_error: str | None = None
 
 
@@ -104,6 +107,7 @@ def run_core(
     state_store: StateStore | None = None,
     write_state: bool = False,
     telegram_client: TelegramTextClient | None = None,
+    feed_dir: Path | None = None,
     config: dict[str, Any] | None = None,
     finished_at: datetime | None = None,
     months: tuple[str, ...] | None = None,
@@ -271,6 +275,85 @@ def run_core(
             if telegram_outcome is not None and telegram_outcome.unknown and result == "ok":
                 result = "partial"
 
+    feed_counters = empty_counters()
+    feed_frozen: list[str] = []
+    feed_action = None
+    if mode in ("full", "dry-run", "feed-only") and feed_dir is not None:
+        try:
+            existing_daily = read_existing_daily(feed_dir)
+            build = build_daily(
+                snapshot=snapshot,
+                address_slices=address_slices,
+                profile=profile,
+                ctx=ctx,
+                existing_daily=existing_daily,
+                community_id=profile.community_id if profile else "UA68040390000011141",
+                community_name=profile.community_name
+                if profile
+                else "Старокостянтинівська міська територіальна громада",
+            )
+        except PublisherError as exc:
+            feed_counters["skipped"] += 1
+            feed_frozen.append(FEED_MATERIAL_KEY)
+            if fatal_error is None:
+                fatal_error = f"feed: {exc}"
+            if result == "ok":
+                result = "partial"
+        else:
+            feed_action = build.action
+            if build.action == "frozen":
+                feed_counters["skipped"] += 1
+                feed_frozen.append(FEED_MATERIAL_KEY)
+            elif build.action == "unchanged":
+                feed_counters["skipped"] += 1
+            else:
+                feed_counters[build.action] += 1
+                if mode != "dry-run":
+                    write_feed(feed_dir, build)
+                    if state_data is not None and build.daily_bytes is not None:
+                        materials = state_data.setdefault("materials", [])
+                        assert isinstance(materials, list)
+                        event_ids = [
+                            event["id"]
+                            for day in (build.daily or {}).get("days", [])
+                            for locality in day.get("localities", [])
+                            for event in locality.get("events", [])
+                        ]
+                        record = next(
+                            (
+                                m
+                                for m in materials
+                                if isinstance(m, dict)
+                                and m.get("material_key") == FEED_MATERIAL_KEY
+                            ),
+                            None,
+                        )
+                        new_record: dict[str, Any] = {
+                            "material_key": FEED_MATERIAL_KEY,
+                            "channel": "feed",
+                            "target_date": None,
+                            "role": "daily_contract",
+                            "remote_id": None,
+                            "content_hash": hashlib.sha256(build.daily_bytes).hexdigest(),
+                            "source_datasets": [
+                                "emergency/today",
+                                "planned/today",
+                                "emergency/tomorrow",
+                                "planned/tomorrow",
+                            ],
+                            "event_uids": sorted(event_ids),
+                            "first_published_at": (record or {}).get("first_published_at")
+                            or ctx.now.isoformat(),
+                            "last_edited_at": ctx.now.isoformat(),
+                            "op_state": "active",
+                            "last_error": None,
+                            "cleanup_attempts": 0,
+                        }
+                        if record is None:
+                            materials.append(new_record)
+                        else:
+                            record.update(new_record)
+
     if write_state and state_store is not None and state_data is not None and fatal_error is None:
         try:
             usable_keys = [k for k in USED_KEYS if snapshot.datasets[k].usable]
@@ -283,7 +366,7 @@ def run_core(
     outputs = {
         "telegram": telegram_outcome.telegram_counters() if telegram_outcome else empty_counters(),
         "facebook": empty_counters(),
-        "feed": empty_counters(),
+        "feed": feed_counters,
     }
     report = build_report(
         run_id=ctx.run_id(),
@@ -298,6 +381,7 @@ def run_core(
         frozen_materials=list(
             dict.fromkeys(
                 graphics_frozen
+                + feed_frozen
                 + (list(telegram_outcome.frozen) if telegram_outcome else [])
                 + (list(telegram_outcome.warnings) if telegram_outcome else [])
             )
@@ -313,5 +397,6 @@ def run_core(
         gpv_slices=gpv_slices,
         profile=profile,
         telegram_outcome=telegram_outcome,
+        feed_action=feed_action,
         fatal_error=fatal_error,
     )

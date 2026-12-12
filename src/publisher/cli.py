@@ -37,7 +37,7 @@ MODES: tuple[str, ...] = (
 
 DATA_BASE_URL = "https://raw.githubusercontent.com/ATomchuk/Parser-Svitlosk-2/data/"
 MAIN_BASE_URL = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/"
-CORE_MODES = ("full", "dry-run", "telegram-only")
+CORE_MODES = ("full", "dry-run", "telegram-only", "feed-only")
 
 
 def _not_implemented(command: str) -> int:
@@ -54,6 +54,12 @@ def _add_run_options(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--report-out", type=Path, default=None, help="write run-report.json to this path"
+    )
+    parser.add_argument(
+        "--feed-dir",
+        type=Path,
+        default=None,
+        help="directory containing data/ (feed branch checkout)",
     )
     parser.add_argument(
         "--date", type=date.fromisoformat, default=None, help="override today (YYYY-MM-DD)"
@@ -97,7 +103,9 @@ def _run_core(args: argparse.Namespace) -> int:
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
     if bot_token and chat_id and mode in ("full", "telegram-only"):
         telegram_client = RealTelegramClient(bot_token, chat_id)
-    write_state = mode == "full" or (mode == "telegram-only" and telegram_client is not None)
+    write_state = mode in ("full", "feed-only") or (
+        mode == "telegram-only" and telegram_client is not None
+    )
     run = run_core(
         source=source,
         ctx=ctx,
@@ -105,9 +113,11 @@ def _run_core(args: argparse.Namespace) -> int:
         state_store=store,
         write_state=write_state,
         telegram_client=telegram_client,
+        feed_dir=args.feed_dir,
         config={
             "source": "fixtures" if args.fixtures is not None else "raw",
             "telegram": "configured" if telegram_client is not None else "not-configured",
+            "feed": "configured" if args.feed_dir is not None else "not-configured",
         },
     )
     if args.report_out is not None:
@@ -117,6 +127,8 @@ def _run_core(args: argparse.Namespace) -> int:
             encoding="utf-8",
         )
     print(f"publisher {mode}: result={run.result} run_id={run.report['run_id']}")
+    if run.feed_action:
+        print(f"  feed: {run.feed_action}")
     for key in sorted(run.snapshot.datasets):
         item = run.snapshot.datasets[key]
         suffix = f" error={item.error}" if item.error else ""
