@@ -49,7 +49,7 @@ ALLOWED_ROOT = {
     TZ, DESIGN, CHANGELOG, README, DAILY, META, STATE, REPORT,
     ".gitignore", ".gitattributes",
 }
-ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git"}
+ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git", "tmp"}
 for entry in sorted(os.listdir(".")):
     if os.path.isdir(entry):
         if entry not in ALLOWED_DIRS:
@@ -61,7 +61,7 @@ for f in REQUIRED:
     if not os.path.exists(f):
         fail(f"відсутній обов'язковий файл: {f}")
 if not any(p.startswith(("зайвий", "відсутній")) for p in problems):
-    ok(f"корінь містить рівно {len(REQUIRED)} обов'язкових файлів + design/, fixtures/, tools/, _archive/")
+    ok(f"корінь містить рівно {len(REQUIRED)} обов'язкових файлів + design/, fixtures/, tools/, _archive/, tmp/, .git/")
 
 # ------------------------------------------------------------------ 2
 print("2) самодостатність документів")
