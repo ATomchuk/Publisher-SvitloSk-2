@@ -1,0 +1,124 @@
+"""Telegram text building tests (TZ sections 3, 4.1, 5)."""
+
+from datetime import datetime
+from pathlib import Path
+
+from publisher.model import Address, Event, Territory, parse_address_slice, parse_profile
+from publisher.source import FixtureFetcher, SourceClient
+from publisher.telegram_materials import (
+    MONTHS_GENITIVE_FALLBACK,
+    MaterialDraft,
+    SectionDraft,
+    build_telegram_drafts,
+    esc,
+    load_months_genitive,
+    period_label,
+    render_drafts,
+    uk_sort_key,
+    visible_len,
+)
+from publisher.timectx import KYIV, RunContext
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+REPO = Path(__file__).resolve().parents[1]
+CTX = RunContext.fix(now=datetime(2026, 12, 11, 10, 0, tzinfo=KYIV))
+
+
+def _drafts():
+    fetcher = FixtureFetcher(FIXTURES)
+    snapshot = SourceClient(fetcher, fetcher).collect(CTX)
+    slices = {}
+    for key, item in snapshot.datasets.items():
+        if item.usable and item.payload is not None and not key.startswith("gpv/"):
+            slices[key] = parse_address_slice(key, item.payload)
+    profile = parse_profile(snapshot.profile) if snapshot.profile else None
+    months = load_months_genitive(REPO / "design" / "design.json")
+    return snapshot, build_telegram_drafts(
+        snapshot=snapshot, address_slices=slices, profile=profile, ctx=CTX, months=months
+    )
+
+
+def _event(starts: str, ends: str | None) -> Event:
+    return Event(
+        event_uid="em-test",
+        event_id="em-test",
+        kind="emergency",
+        state="active",
+        is_overdue=False,
+        starts_at=datetime.fromisoformat(starts),
+        ends_at=datetime.fromisoformat(ends) if ends else None,
+        resolved_at=None,
+        territory=Territory("UA", "UA1", "м. Місто", "administrative_center", None, None),
+        addresses=(Address("вул. Миру", ("1",), "1", "verified"),),
+        changes=(),
+    )
+
+
+def test_build_fixture_drafts() -> None:
+    _snapshot, drafts = _drafts()
+    keys = [d.base_key for d in drafts]
+    assert any(k.startswith("telegram:summary:2026-12-11") for k in keys)
+    assert any(k.startswith("telegram:city:2026-12-11:planned:") for k in keys)
+    assert not any(k.startswith("telegram:city:2026-12-11:emergency:") for k in keys)
+    assert keys[-1] == "telegram:monitor_status"
+    status = drafts[-1]
+    assert any("Стан моніторингу:</b> активний" in line for line in status.header_lines)
+    forecast = [d for d in drafts if d.target_date == "2026-12-12"]
+    assert forecast
+    for draft in forecast:
+        assert draft.header_lines[0].startswith("<b>ПРОГНОЗ · 12.12.2026</b>")
+        assert draft.trailer_lines[-1] == "Попередні дані, можливі зміни."
+
+    desired = render_drafts(drafts)
+    assert len({d.material_key for d in desired}) == len(desired)
+    for item in desired:
+        assert visible_len(item.text) <= 4096
+        assert item.part is not None and item.material_key.endswith(f":part{item.part}")
+
+
+def test_period_label_five_forms() -> None:
+    target = CTX.today
+    months = MONTHS_GENITIVE_FALLBACK
+    same_day = _event("2026-12-11T09:00:00+02:00", "2026-12-11T17:00:00+02:00")
+    assert period_label(same_day, target, months) == "(09:00–17:00)"
+    crosses = _event("2026-12-10T20:00:00+02:00", "2026-12-11T17:00:00+02:00")
+    assert period_label(crosses, target, months) == "(з 10 грудня 20:00 до 11 грудня 17:00)"
+    open_same = _event("2026-12-11T09:00:00+02:00", None)
+    assert period_label(open_same, target, months) == "(09:00, до відновлення)"
+    open_before = _event("2026-12-10T20:00:00+02:00", None)
+    assert period_label(open_before, target, months) == "(з 10 грудня 20:00, до відновлення)"
+
+
+def test_split_long_material_safely() -> None:
+    lines = tuple(
+        f"- вул. Довга{index}, буд. {index}, {index + 1}, {index + 2}" for index in range(300)
+    )
+    draft = MaterialDraft(
+        base_key="telegram:city:2026-12-11:planned:UA1",
+        role="city",
+        target_date="2026-12-11",
+        header_lines=("<b>м. Місто</b>",),
+        sections=(SectionDraft("<b>ПЛАНОВІ (09:00–17:00)</b>", lines, emergency=True),),
+    )
+    parts = render_drafts([draft])
+    assert len(parts) > 1
+    for index, part in enumerate(parts, start=1):
+        assert visible_len(part.text) <= 4096
+        assert part.material_key.endswith(f":part{index}")
+        assert part.text.count("<blockquote>") == part.text.count("</blockquote>")
+    assert "продовження 1/" in parts[0].text
+    joined = "\n".join(p.text for p in parts)
+    for line in lines[::37]:
+        assert line in joined
+
+
+def test_escaping_and_ukrainian_sort() -> None:
+    assert esc("<b>&") == "&lt;b&gt;&amp;"
+    assert uk_sort_key("Ґанок") < uk_sort_key("Двір")
+    assert uk_sort_key("вул. Миру") < uk_sort_key("вул. Шевченка")
+
+
+def test_months_from_design() -> None:
+    months = load_months_genitive(REPO / "design" / "design.json")
+    assert len(months) == 12
+    assert months[11] == "грудня"

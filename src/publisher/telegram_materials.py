@@ -1,0 +1,603 @@
+"""Telegram text material building and safe splitting (TZ sections 3, 4.1, 5).
+
+Graphics materials (cover/GPV photos) are phase 1 step 3; this module owns
+text drafts only: summary, city, okrug posts (today + forecast) and the
+service status post.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from pathlib import Path
+
+from publisher.model import (
+    AddressSlice,
+    Event,
+    Profile,
+)
+from publisher.source import SourceSnapshot
+from publisher.timectx import KYIV, RunContext
+
+TELEGRAM_TEXT_LIMIT = 4096
+MONTHS_GENITIVE_FALLBACK = (
+    "січня",
+    "лютого",
+    "беремення",
+    "квітня",
+    "травня",
+    "червня",
+    "липня",
+    "серпня",
+    "вересня",
+    "жовтня",
+    "листопада",
+    "грудня",
+)
+UK_ALPHABET = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"
+CATEGORY_TITLES = {
+    "emergency": "АВАРІЙНІ ЗНЕСТРУМЛЕННЯ",
+    "planned": "ПЛАНОВІ ЗНЕСТРУМЛЕННЯ",
+}
+CATEGORY_ORDER = ("emergency", "planned")
+FORECAST_TRAILER = "Попередні дані, можливі зміни."
+_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def load_months_genitive(design_json: Path) -> tuple[str, ...]:
+    """Read month names (genitive) from design.json, with a safe fallback."""
+    try:
+        data = json.loads(design_json.read_text(encoding="utf-8"))
+        months = data.get("texts", {}).get("months_genitive")
+        if (
+            isinstance(months, list)
+            and len(months) == 12
+            and all(isinstance(m, str) for m in months)
+        ):
+            return tuple(months)
+    except (OSError, ValueError, AttributeError):
+        pass
+    return MONTHS_GENITIVE_FALLBACK
+
+
+def uk_sort_key(text: str) -> tuple[tuple[int, int], ...]:
+    """Ukrainian-alphabet collation key ignoring punctuation and spaces."""
+    key: list[tuple[int, int]] = []
+    for char in text.lower():
+        if char in " \t.'’`’":
+            continue
+        index = UK_ALPHABET.find(char)
+        key.append((index, ord(char)) if index >= 0 else (len(UK_ALPHABET), ord(char)))
+    return tuple(key)
+
+
+def esc(text: str) -> str:
+    """Escape user text for Telegram HTML (TZ section 4.1)."""
+    return html.escape(text, quote=False)
+
+
+def visible_len(text: str) -> int:
+    """Length as Telegram counts it: after markup parsing, in UTF-16 units."""
+    visible = html.unescape(_TAG_RE.sub("", text))
+    return len(visible.encode("utf-16-le")) // 2
+
+
+def content_hash(text: str) -> str:
+    """SHA-256 of a material text (state comparison hash)."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _fmt_time(value: datetime) -> str:
+    return value.astimezone(KYIV).strftime("%H:%M")
+
+
+def _day_label(value: datetime, months: tuple[str, ...]) -> str:
+    local = value.astimezone(KYIV)
+    return f"{local.day} {months[local.month - 1]}"
+
+
+def _end_in_day(end: datetime, target: date) -> bool:
+    local = end.astimezone(KYIV)
+    if local.date() == target:
+        return True
+    return (
+        local.date() == target.fromordinal(target.toordinal() + 1)
+        and local.strftime("%H:%M") == "00:00"
+    )
+
+
+def period_label(event: Event, target: date, months: tuple[str, ...]) -> str:
+    """Five TZ period forms (section 4.1): dates only outside the target day."""
+    start = event.starts_at
+    if start is None:
+        return "(час невідомий)"
+    start_local = start.astimezone(KYIV)
+    start_in = start_local.date() == target
+    end = event.ends_at
+    if end is None:
+        if start_in:
+            return f"({_fmt_time(start)}, до відновлення)"
+        return f"(з {_day_label(start, months)} {_fmt_time(start)}, до відновлення)"
+    end_local = end.astimezone(KYIV)
+    if start_in and _end_in_day(end, target):
+        return f"({_fmt_time(start)}–{_fmt_time(end)})"
+    crosses_year = start_local.year != end_local.year
+    start_part = (
+        _fmt_time(start) if start_in else f"з {_day_label(start, months)} {_fmt_time(start)}"
+    )
+    end_year = f" {end_local.year}" if crosses_year else ""
+    end_part = f"до {_day_label(end, months)}{end_year} {_fmt_time(end)}"
+    return f"({start_part} {end_part})"
+
+
+@dataclass(frozen=True)
+class SectionDraft:
+    """One category/interval block inside a text material."""
+
+    heading: str
+    lines: tuple[str, ...]
+    emergency: bool = False
+
+
+@dataclass(frozen=True)
+class MaterialDraft:
+    """Unsplit text material before Telegram length splitting."""
+
+    base_key: str
+    role: str
+    target_date: str | None
+    header_lines: tuple[str, ...]
+    sections: tuple[SectionDraft, ...] = ()
+    trailer_lines: tuple[str, ...] = ()
+    source_datasets: tuple[str, ...] = ()
+    event_uids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class DesiredMaterial:
+    """One sendable text part with a stable state material key."""
+
+    material_key: str
+    role: str
+    target_date: str | None
+    text: str
+    sha256: str
+    part: int | None
+    source_datasets: tuple[str, ...] = ()
+    event_uids: tuple[str, ...] = ()
+
+
+def _render_section_chunk(heading: str, lines: tuple[str, ...], emergency: bool) -> list[str]:
+    body = [heading, *lines]
+    if emergency:
+        return [f"<blockquote>{body[0]}", *body[1:], "</blockquote>"]
+    return body
+
+
+def _split_long_line(line: str, capacity: int) -> list[str]:
+    """Split one over-long line at comma boundaries (never inside a number)."""
+    pieces: list[str] = []
+    current = ""
+    for segment in line.split(", "):
+        candidate = segment if not current else f"{current}, {segment}"
+        if visible_len(candidate) <= capacity or not current:
+            current = candidate
+        else:
+            pieces.append(current)
+            current = segment
+    if current:
+        pieces.append(current)
+    return pieces or [line]
+
+
+def render_drafts(drafts: list[MaterialDraft]) -> list[DesiredMaterial]:
+    """Split drafts into Telegram-sized parts with stable part keys."""
+    desired: list[DesiredMaterial] = []
+    for draft in drafts:
+        parts = _split_draft(draft)
+        for index, text in enumerate(parts, start=1):
+            desired.append(
+                DesiredMaterial(
+                    material_key=f"{draft.base_key}:part{index}",
+                    role=draft.role,
+                    target_date=draft.target_date,
+                    text=text,
+                    sha256=content_hash(text),
+                    part=index,
+                    source_datasets=draft.source_datasets,
+                    event_uids=draft.event_uids,
+                )
+            )
+    return desired
+
+
+def _split_draft(draft: MaterialDraft) -> list[str]:
+    header = list(draft.header_lines)
+    trailer = list(draft.trailer_lines)
+
+    def render(part_chunks: list[tuple[str, tuple[str, ...], bool]], marker: str | None) -> str:
+        lines: list[str] = []
+        lines.extend(header)
+        for heading, chunk_lines, emergency in part_chunks:
+            lines.extend(_render_section_chunk(heading, chunk_lines, emergency))
+        if marker:
+            lines.append(marker)
+        lines.extend(trailer)
+        return "\n".join(lines)
+
+    if not draft.sections:
+        body = list(header)
+        header = []
+        chunks: list[tuple[str, tuple[str, ...], bool]] = [("", tuple(body), False)]
+        return [render(chunks, None)]
+
+    reserve = visible_len("продовження 88/88") + 12
+    overhead = visible_len("\n".join(header)) + visible_len("\n".join(trailer)) + reserve + 2
+    capacity = max(64, TELEGRAM_TEXT_LIMIT - overhead)
+
+    parts: list[list[tuple[str, tuple[str, ...], bool]]] = []
+    current: list[tuple[str, tuple[str, ...], bool]] = []
+    current_len = 0
+
+    def flush() -> None:
+        nonlocal current, current_len
+        if current:
+            parts.append(current)
+        current = []
+        current_len = 0
+
+    for section in draft.sections:
+        lines: list[str] = list(section.lines)
+        index = 0
+        while index < len(lines):
+            line = lines[index]
+            line_len = visible_len(line) + 1
+            if current and current_len + line_len > capacity:
+                flush()
+                continue
+            if not current and line_len > capacity:
+                for piece in _split_long_line(line, capacity):
+                    parts.append([(section.heading, (piece,), section.emergency)])
+                index += 1
+                continue
+            # Append into the trailing chunk of the same section when possible.
+            if (
+                current
+                and current[-1][0] == section.heading
+                and current[-1][2] == section.emergency
+            ):
+                heading0, existing, emergency0 = current[-1]
+                current[-1] = (heading0, existing + (line,), emergency0)
+            else:
+                current.append((section.heading, (line,), section.emergency))
+                current_len += visible_len(section.heading) + 1
+            current_len += line_len
+            index += 1
+    flush()
+    if not parts:
+        parts = [[]]
+    total = len(parts)
+    return [
+        render(part, f"продовження {i}/{total}" if total > 1 else None)
+        for i, part in enumerate(parts, start=1)
+    ]
+
+
+def _address_line(event: Event, street: str, houses_display: str) -> str:
+    del event  # grouping context only; line content is source-verbatim
+    if houses_display:
+        return f"- {esc(street)}, буд. {esc(houses_display)}"
+    return f"- {esc(street)}"
+
+
+def _interval_sections(
+    events: list[Event], target: date, months: tuple[str, ...]
+) -> tuple[tuple[SectionDraft, ...], tuple[str, ...]]:
+    """Group one settlement's events into interval sections; returns uids."""
+    ordered = sorted(
+        events,
+        key=lambda e: (
+            e.starts_at or datetime.max.replace(tzinfo=KYIV),
+            e.ends_at or datetime.max.replace(tzinfo=KYIV),
+        ),
+    )
+    groups: dict[tuple[str, str], list[Event]] = {}
+    for event in ordered:
+        key = (period_label(event, target, months), event.kind)
+        groups.setdefault(key, []).append(event)
+    sections: list[SectionDraft] = []
+    uids: list[str] = []
+    for (label, kind), group in groups.items():
+        seen: set[str] = set()
+        lines: list[str] = []
+        for event in group:
+            uids.append(event.event_uid)
+            for address in event.addresses:
+                line = _address_line(event, address.street, address.houses_display)
+                if line not in seen:
+                    seen.add(line)
+                    lines.append(line)
+        heading = f"<b>{esc(CATEGORY_TITLES.get(kind, kind.upper()))} {esc(label)}</b>"
+        if any(e.is_overdue for e in group):
+            lines.append("Триває понад прогнозований час — відновлення очікується.")
+        sections.append(
+            SectionDraft(heading=heading, lines=tuple(lines), emergency=(kind == "emergency"))
+        )
+    return tuple(sections), tuple(dict.fromkeys(uids))
+
+
+def _settlement_display(
+    profile: Profile | None, settlement_id: str, fallback: str
+) -> tuple[str, str]:
+    """Return (display name with prefix, bare name) for a settlement."""
+    info = profile.settlements.get(settlement_id) if profile else None
+    if info is not None:
+        prefix = f"{info.prefix} " if info.prefix else ""
+        return f"{prefix}{info.name}", info.name
+    bare = re.sub(r"^[^\s.]+\\.\s*", "", fallback)
+    return fallback, bare
+
+
+def build_telegram_drafts(
+    *,
+    snapshot: SourceSnapshot,
+    address_slices: dict[str, AddressSlice],
+    profile: Profile | None,
+    ctx: RunContext,
+    months: tuple[str, ...] = MONTHS_GENITIVE_FALLBACK,
+) -> list[MaterialDraft]:
+    """Build today + forecast text drafts and append the status draft last."""
+    drafts: list[MaterialDraft] = []
+    for is_forecast, target in ((False, ctx.today), (True, ctx.tomorrow)):
+        drafts.extend(
+            _build_day_drafts(snapshot, address_slices, profile, target, is_forecast, months)
+        )
+    drafts.append(_build_status_draft(snapshot, ctx))
+    return drafts
+
+
+def _build_day_drafts(
+    snapshot: SourceSnapshot,
+    address_slices: dict[str, AddressSlice],
+    profile: Profile | None,
+    target: date,
+    is_forecast: bool,
+    months: tuple[str, ...],
+) -> list[MaterialDraft]:
+    drafts: list[MaterialDraft] = []
+    date_iso = target.isoformat()
+    marker_line = f"<b>ПРОГНОЗ · {target.strftime('%d.%m.%Y')}</b>" if is_forecast else None
+    trailer = (FORECAST_TRAILER,) if is_forecast else ()
+
+    def header(title: str) -> tuple[str, ...]:
+        lines = [title]
+        if marker_line:
+            lines.insert(0, marker_line)
+        return tuple(lines)
+
+    suffix = "tomorrow" if is_forecast else "today"
+    slices = {cat: address_slices.get(f"{cat}/{suffix}") for cat in CATEGORY_ORDER}
+
+    # Summary (only when both categories are usable, i.e. models exist).
+    if slices["emergency"] is not None and slices["planned"] is not None:
+        summary_lines: list[str] = []
+        for cat in ("planned", "emergency"):
+            model = slices[cat]
+            assert model is not None
+            names: list[str] = []
+            seen_ids: set[str] = set()
+            for event in model.events:
+                sid = event.territory.settlement_id
+                if sid not in seen_ids:
+                    seen_ids.add(sid)
+                    display, _bare = _settlement_display(profile, sid, event.territory.settlement)
+                    names.append(display)
+            names.sort(key=uk_sort_key)
+            label = "Планові знеструмлення" if cat == "planned" else "Аварійні знеструмлення"
+            value = ", ".join(esc(n) for n in names) if names else "відсутні"
+            summary_lines.append(f"<b>{label}:</b> {value}")
+        drafts.append(
+            MaterialDraft(
+                base_key=f"telegram:summary:{date_iso}",
+                role="summary",
+                target_date=date_iso,
+                header_lines=_with_marker(summary_lines, marker_line),
+                trailer_lines=trailer,
+                source_datasets=(
+                    f"emergency/{'tomorrow' if is_forecast else 'today'}",
+                    f"planned/{'tomorrow' if is_forecast else 'today'}",
+                ),
+            )
+        )
+
+    # City posts (administrative center events).
+    admin_ids = _admin_settlement_ids(address_slices, profile)
+    for cat in CATEGORY_ORDER:
+        model = slices[cat]
+        if model is None:
+            continue
+        events = [e for e in model.events if e.territory.settlement_id in admin_ids]
+        if not events:
+            continue
+        title = "м. Старокостянтинів"
+        sections, uids = _interval_sections(events, target, months)
+        drafts.append(
+            MaterialDraft(
+                base_key=f"telegram:city:{date_iso}:{cat}:{sorted(admin_ids)[0]}",
+                role="city",
+                target_date=date_iso,
+                header_lines=header(f"<b>{esc(title)}</b>"),
+                sections=sections,
+                trailer_lines=trailer,
+                source_datasets=(model.key,),
+                event_uids=uids,
+            )
+        )
+
+    # Okrug posts grouped by okrug.
+    for cat in CATEGORY_ORDER:
+        model = slices[cat]
+        if model is None:
+            continue
+        groups = _okrug_groups(model, profile, exclude_ids=admin_ids)
+        for group in groups:
+            group_sections: list[SectionDraft] = []
+            group_uids: list[str] = []
+            for settlement_id in group.settlement_ids:
+                s_events = group.events_by_settlement[settlement_id]
+                display = group.names[settlement_id]
+                s_sections, s_uids = _interval_sections(s_events, target, months)
+                group_sections.append(
+                    SectionDraft(heading=f"<b>{esc(display)}</b>", lines=(), emergency=False)
+                )
+                group_sections.extend(s_sections)
+                group_uids.extend(s_uids)
+            drafts.append(
+                MaterialDraft(
+                    base_key=f"telegram:okrug:{date_iso}:{cat}:{group.key}",
+                    role="okrug",
+                    target_date=date_iso,
+                    header_lines=header(f"<b>{esc(group.title)}</b>"),
+                    sections=tuple(group_sections),
+                    trailer_lines=trailer,
+                    source_datasets=(model.key,),
+                    event_uids=tuple(dict.fromkeys(group_uids)),
+                )
+            )
+    return drafts
+
+
+def _with_marker(lines: list[str], marker: str | None) -> tuple[str, ...]:
+    return (marker, *lines) if marker else tuple(lines)
+
+
+def _admin_settlement_ids(
+    address_slices: dict[str, AddressSlice], profile: Profile | None
+) -> set[str]:
+    ids: set[str] = set()
+    if profile is not None:
+        for info in profile.settlements.values():
+            if info.okrug_id is None:
+                ids.add(info.settlement_id)
+    for model in address_slices.values():
+        for event in model.events:
+            if event.territory.unit_type == "administrative_center":
+                ids.add(event.territory.settlement_id)
+    return ids
+
+
+@dataclass
+class _OkrugGroup:
+    key: str
+    title: str
+    title_uk: str
+    settlement_ids: list[str] = field(default_factory=list)
+    events_by_settlement: dict[str, list[Event]] = field(default_factory=dict)
+    names: dict[str, str] = field(default_factory=dict)
+    bare: dict[str, str] = field(default_factory=dict)
+
+
+def _okrug_groups(
+    model: AddressSlice, profile: Profile | None, exclude_ids: set[str]
+) -> list[_OkrugGroup]:
+    by_key: dict[str, _OkrugGroup] = {}
+    for event in model.events:
+        sid = event.territory.settlement_id
+        if sid in exclude_ids:
+            continue
+        info = profile.settlements.get(sid) if profile else None
+        okrug_id = (info.okrug_id if info else None) or event.territory.okrug_id
+        okrug_name = (
+            (info.okrug_name if info else None)
+            or event.territory.okrug_name
+            or "Інші населені пункти"
+        )
+        group_key = okrug_id or f"name-{okrug_name}"
+        group = by_key.setdefault(
+            group_key,
+            _OkrugGroup(
+                key=group_key,
+                title_uk=okrug_name,
+                title=f"{okrug_name} старостинський округ"
+                if okrug_name != "Інші населені пункти"
+                else okrug_name,
+            ),
+        )
+        if sid not in group.events_by_settlement:
+            group.settlement_ids.append(sid)
+            group.events_by_settlement[sid] = []
+            display, bare = _settlement_display(profile, sid, event.territory.settlement)
+            group.names[sid] = display
+            group.bare[sid] = bare
+        group.events_by_settlement[sid].append(event)
+    groups = list(by_key.values())
+    for group in groups:
+        group.settlement_ids.sort(key=lambda sid: uk_sort_key(group.bare[sid]))
+    groups.sort(key=lambda g: uk_sort_key(g.title_uk))
+    return groups
+
+
+def status_state(snapshot: SourceSnapshot, ctx: RunContext) -> tuple[str, list[str]]:
+    """Compute the service status text state and restriction lines."""
+    restrictions: list[str] = []
+    today_results = [
+        snapshot.datasets.get("emergency/today"),
+        snapshot.datasets.get("planned/today"),
+    ]
+    gpv_today = snapshot.datasets.get("gpv/today")
+    unavailable = any(
+        r is None
+        or r.error is not None
+        or r.status in {"stale", "error", "canceled", "unavailable"}
+        for r in today_results
+    )
+    waiting = any(r is not None and r.status == "waiting" for r in today_results)
+    if gpv_today is None or gpv_today.error is not None or not gpv_today.usable:
+        restrictions.append("ГПВ-графік тимчасово не оновлюється")
+    if waiting or any(r is not None and r.error is not None for r in today_results):
+        restrictions.append("дані по округах очікуються")
+    if ctx.now.hour >= 12:
+        tomorrow = [
+            snapshot.datasets.get("emergency/tomorrow"),
+            snapshot.datasets.get("planned/tomorrow"),
+        ]
+        if any(r is None or not r.usable for r in tomorrow):
+            restrictions.append("прогнозні дані очікуються")
+    if snapshot.profile_error:
+        restrictions.append("довідник громади тимчасово недоступний")
+    if unavailable:
+        state = "тимчасово недоступні"
+    elif waiting or restrictions:
+        state = "дані уточнюються"
+    else:
+        state = "активний"
+    return state, restrictions
+
+
+def _build_status_draft(snapshot: SourceSnapshot, ctx: RunContext) -> MaterialDraft:
+    state, restrictions = status_state(snapshot, ctx)
+    stamp = ctx.now.strftime("%H:%M, %d.%m.%Y")
+    lines = [
+        f"<b>Останнє оновлення журналу:</b> {stamp}",
+        f"<b>Стан моніторингу:</b> {esc(state)}",
+    ]
+    shown = restrictions[:3]
+    for restriction in shown:
+        lines.append(f"<b>Обмеження:</b> {esc(restriction)}")
+    if len(restrictions) > 3:
+        lines.append("<b>Обмеження:</b> та інші")
+    return MaterialDraft(
+        base_key="telegram:monitor_status",
+        role="monitor_status",
+        target_date=None,
+        header_lines=tuple(lines),
+    )
+
+
+def build_status_draft_for_test(snapshot: SourceSnapshot, ctx: RunContext) -> MaterialDraft:
+    """Public wrapper used by tests."""
+    return _build_status_draft(snapshot, ctx)

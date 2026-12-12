@@ -115,6 +115,7 @@ class SettlementInfo:
     prefix: str
     profile_type: str
     okrug_name: str | None
+    okrug_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -209,7 +210,7 @@ def parse_profile(payload: dict[str, Any]) -> Profile:
     community = _dict(payload, "community")
     settlements: dict[str, SettlementInfo] = {}
 
-    def add(node: dict[str, Any], okrug_name: str | None) -> None:
+    def add(node: dict[str, Any], okrug_name: str | None, okrug_id: str | None) -> None:
         settlement_id = _str(node, "settlement_id")
         if settlement_id:
             settlements[settlement_id] = SettlementInfo(
@@ -218,16 +219,18 @@ def parse_profile(payload: dict[str, Any]) -> Profile:
                 prefix=_str(node, "prefix"),
                 profile_type=_str(node, "type"),
                 okrug_name=okrug_name,
+                okrug_id=okrug_id,
             )
 
-    add(_dict(payload, "administrative_center"), None)
+    add(_dict(payload, "administrative_center"), None, None)
     for okrug in _list(payload, "starostynski_okruhy"):
         if not isinstance(okrug, dict):
             continue
         okrug_name = _opt_str(okrug, "name")
+        okrug_id = _opt_str(okrug, "okrug_id")
         for settlement in _list(okrug, "settlements"):
             if isinstance(settlement, dict):
-                add(settlement, okrug_name)
+                add(settlement, okrug_name, okrug_id)
     return Profile(
         community_id=_str(community, "community_id"),
         community_name=_str(community, "name"),

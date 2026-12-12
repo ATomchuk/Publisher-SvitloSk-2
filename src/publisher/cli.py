@@ -1,8 +1,9 @@
 """Publisher command-line entry point (TZ sections 8 and 9.1).
 
-Core modes ``dry-run`` and ``full`` run source verification, model building
-and reporting (phase 1 step 1); publishing steps extend ``full`` in later
-steps. Other modes stay registered stubs until their phase lands; mode names
+Core modes ``dry-run``, ``full`` and ``telegram-only`` run source verification,
+model building, reporting and (when Telegram env is configured) text
+publishing (phase 1 steps 1-2). Other modes stay registered stubs until
+their phase lands; mode names
 must stay exactly the fixed TZ section 9.1 enumeration.
 """
 
@@ -19,6 +20,7 @@ from publisher.errors import PublisherError
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, RawFetcher, SourceClient
 from publisher.state import FileStateStore
+from publisher.telegram_client import RealTelegramClient, TelegramTextClient
 from publisher.timectx import RunContext
 
 MODES: tuple[str, ...] = (
@@ -35,7 +37,7 @@ MODES: tuple[str, ...] = (
 
 DATA_BASE_URL = "https://raw.githubusercontent.com/ATomchuk/Parser-Svitlosk-2/data/"
 MAIN_BASE_URL = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/"
-CORE_MODES = ("full", "dry-run")
+CORE_MODES = ("full", "dry-run", "telegram-only")
 
 
 def _not_implemented(command: str) -> int:
@@ -89,14 +91,24 @@ def _run_core(args: argparse.Namespace) -> int:
             RawFetcher(os.environ.get("PUBLISHER_SOURCE_DATA_URL", DATA_BASE_URL)),
             RawFetcher(os.environ.get("PUBLISHER_SOURCE_MAIN_URL", MAIN_BASE_URL)),
         )
-    store = FileStateStore(args.state_dir / "state.json") if mode == "full" else None
+    store = FileStateStore(args.state_dir / "state.json")
+    telegram_client: TelegramTextClient | None = None
+    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+    if bot_token and chat_id and mode in ("full", "telegram-only"):
+        telegram_client = RealTelegramClient(bot_token, chat_id)
+    write_state = mode == "full" or (mode == "telegram-only" and telegram_client is not None)
     run = run_core(
         source=source,
         ctx=ctx,
         mode=mode,
         state_store=store,
-        write_state=mode == "full",
-        config={"source": "fixtures" if args.fixtures is not None else "raw"},
+        write_state=write_state,
+        telegram_client=telegram_client,
+        config={
+            "source": "fixtures" if args.fixtures is not None else "raw",
+            "telegram": "configured" if telegram_client is not None else "not-configured",
+        },
     )
     if args.report_out is not None:
         args.report_out.parent.mkdir(parents=True, exist_ok=True)

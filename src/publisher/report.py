@@ -31,6 +31,10 @@ def build_report(
     profile_error: str | None,
     config: dict[str, Any],
     validator: SchemaValidator | None = None,
+    outputs: dict[str, Any] | None = None,
+    frozen_materials: list[str] | None = None,
+    unknown_outcomes: list[str] | None = None,
+    data_quality: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build and schema-validate the run report document (no secrets inside)."""
     datasets: dict[str, Any] = {}
@@ -53,16 +57,19 @@ def build_report(
         "mode": mode,
         "result": result,
         "datasets": datasets,
-        "outputs": {
+        "outputs": outputs
+        or {
             "telegram": empty_counters(),
             "facebook": empty_counters(),
             "feed": empty_counters(),
         },
-        "frozen_materials": [],
-        "unknown_outcomes": [],
+        "frozen_materials": list(frozen_materials or []),
+        "unknown_outcomes": list(unknown_outcomes or []),
         "unknown_datasets": list(snapshot.unknown_datasets),
         "config": config,
     }
+    if data_quality:
+        report["data_quality"] = data_quality
     errors = (validator or SchemaValidator()).validate_own(REPORT_SCHEMA, report)
     if errors:
         raise SchemaInvalid(f"run report schema: {errors[0]}")

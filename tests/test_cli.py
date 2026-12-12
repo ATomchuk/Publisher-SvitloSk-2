@@ -100,5 +100,5 @@ def test_state_dump_empty_and_filled(tmp_path: Path, capsys: pytest.CaptureFixtu
 
 
 def test_future_mode_stub_reports_not_implemented(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["telegram-only"]) == 2
+    assert main(["graphic-only"]) == 2
     assert "not implemented" in capsys.readouterr().err
