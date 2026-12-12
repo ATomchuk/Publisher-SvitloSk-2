@@ -1,5 +1,8 @@
-"""Status card renderer tests (phase 1 step 3, draft samples)."""
+"""Status card renderer tests (phase 1 step 3, design_version 1.2 goldens)."""
 
+import hashlib
+import io
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -33,6 +36,27 @@ def test_status_card_size_mode_and_determinism(tmp_path: Path) -> None:
     )
     with Image.open(saved) as opened:
         assert opened.size == (1280, 400) and opened.mode == "RGB"
+
+
+def test_design_spec_renders_goldens_byte_for_byte() -> None:
+    repo = Path(__file__).resolve().parents[1]
+    params = json.loads(
+        (repo / "design" / "golden" / "fixtures" / "render-params.json").read_text(encoding="utf-8")
+    )
+    for name, meta in params.items():
+        if not name.startswith("status-"):
+            continue
+        created = datetime.strptime(meta["created_at_local"], "%d.%m.%Y, %H:%M").replace(
+            tzinfo=KYIV
+        )
+        image = render_status_card(
+            state_label=meta["state_label"],
+            restrictions=tuple(meta["restrictions"]),
+            created_at=created,
+        )
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        assert hashlib.sha256(buffer.getvalue()).hexdigest() == meta["expected_sha256"], name
 
 
 def test_qr_with_center_icon_decodes_to_url() -> None:

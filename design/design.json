@@ -1,5 +1,5 @@
 {
-  "design_version": "1.1",
+  "design_version": "1.2",
   "document": "DESIGN_PACKAGE_SvitloSk_v1.md",
   "coordinate_convention": {
     "rect": ["x", "y", "width", "height"],
@@ -19,6 +19,13 @@
     "journal_cover": {
       "width": 1280,
       "height": 560,
+      "margin": 28,
+      "color_mode": "RGB",
+      "alpha": false
+    },
+    "status_card": {
+      "width": 1280,
+      "height": 400,
       "margin": 28,
       "color_mode": "RGB",
       "alpha": false
@@ -258,6 +265,24 @@
     "center_icon_max_ratio": 0.25,
     "verify_decodable": true,
     "forbidden_on_covers": true
+  },
+  "status_card": {
+    "note": "Службовий статус-пост Telegram: тимчасова картинка доби, у історію не переходить (ТЗ §4.1). Затверджено власником 12.12.2026, еталони golden/status-*.png.",
+    "card": { "inset": 28, "radius": 24 },
+    "accent_bar": { "width": 10 },
+    "eyebrow": { "text": "ЖУРНАЛ ЗНЕСТРУМЛЕНЬ SVITLOSK", "font": "Open Sans", "weight": 700, "size": 26 },
+    "state": { "font": "Roboto", "weight": 700, "size": 72 },
+    "restrictions": { "font": "Open Sans", "weight": 400, "size": 30, "line_height": 42 },
+    "system_id": { "font": "Roboto", "weight": 500, "size": 19, "template": "SvitloSk · ДД.ММ.РРРР, ГГ:ХХ" },
+    "qr_label": { "text": "SvitloSk", "font": "Roboto", "weight": 700, "size": 24 },
+    "qr_frame": 232,
+    "qr_code": 188,
+    "qr_center_icon": { "file": "assets/icon-cutout-orange.png", "size": 42 },
+    "state_dot_colors": {
+      "активний": "#EE7221",
+      "дані уточнюються": "#64748B",
+      "тимчасово недоступні": "#1E293B"
+    }
   },
   "covers": {
     "card": { "x": 28, "y": 28, "width": 1224, "height": 504 },

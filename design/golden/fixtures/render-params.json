@@ -14,5 +14,29 @@
     "date": "2026-12-07",
     "variant": "tomorrow",
     "expected_sha256": "0e9913948bc92a56bc64ab6482d288e9ea2ead82670c0655288f0a709b30e0c2"
+  },
+  "status-active.png": {
+    "design_version": "1.2",
+    "renderer": "publisher.graphics.status_card",
+    "state_label": "активний",
+    "restrictions": [],
+    "created_at_local": "12.12.2026, 15:00",
+    "expected_sha256": "c40cf76fb11a4db555c2cfd715a0d34ecc44c660d6abc9559f36dc6b04e52264"
+  },
+  "status-clarifying.png": {
+    "design_version": "1.2",
+    "renderer": "publisher.graphics.status_card",
+    "state_label": "дані уточнюються",
+    "restrictions": ["ГПВ-графік тимчасово не оновлюється", "дані по округах очікуються"],
+    "created_at_local": "12.12.2026, 15:00",
+    "expected_sha256": "8e4e46201c569dd5dcda86fc1b2fbba031a00ae610ff010d833387599872ca75"
+  },
+  "status-unavailable.png": {
+    "design_version": "1.2",
+    "renderer": "publisher.graphics.status_card",
+    "state_label": "тимчасово недоступні",
+    "restrictions": ["ГПВ-графік тимчасово не оновлюється", "дані по округах очікуються", "довідник громади тимчасово недоступний"],
+    "created_at_local": "12.12.2026, 15:00",
+    "expected_sha256": "23aa911ae3f570fa5bea57f01f024cd2a6e8665545182244b794a4aae7d4b2a6"
   }
 }

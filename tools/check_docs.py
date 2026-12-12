@@ -116,7 +116,8 @@ for name, meta in params.items():
         fail(f"golden: хеш не збігається для {name}")
         bad += 1
 if not bad:
-    ok("golden: 3/3 еталони збігаються з render-params.json")
+    total_golden = sum(1 for v in params.values() if isinstance(v, dict))
+    ok(f"golden: {total_golden}/{total_golden} еталони збігаються з render-params.json")
 
 try:
     from PIL import Image
