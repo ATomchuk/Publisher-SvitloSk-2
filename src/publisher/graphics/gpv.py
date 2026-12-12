@@ -163,8 +163,8 @@ def _cell_html(
     return f"""
 {warm_inset}
 <svg width="600" height="284" viewBox="0 0 600 284" style="position:absolute;left:{half_x}px;top:{row_y}px;">{_dial_svg(subqueue, palette, dial)}
-<text x="{dial["cx_offset"]}" y="{dial["cy_offset"] + 4}" font-family="Roboto" font-weight="900" font-size="{dial["number_font"]}" fill="{number_color}" text-anchor="middle">{esc(subqueue.queue_id)}</text>
-<text x="{dial["cx_offset"]}" y="{dial["cy_offset"] + 34}" font-family="Open Sans" font-weight="700" font-size="{dial["duration_font"]}" fill="{palette["secondary"]}" text-anchor="middle">{esc(_duration_label(subqueue.grid_48))}</text>
+<text x="{dial["cx_offset"]}" y="{dial["cy_offset"] + 6}" font-family="Roboto" font-weight="900" font-size="{dial["number_font"]}" fill="{number_color}" text-anchor="middle">{esc(subqueue.queue_id)}</text>
+<text x="{dial["cx_offset"]}" y="{dial["cy_offset"] + 40}" font-family="Open Sans" font-weight="700" font-size="{dial["duration_font"]}" fill="{palette["secondary"]}" text-anchor="middle">{esc(_duration_label(subqueue.grid_48))}</text>
 </svg>
 <div style="position:absolute;left:{half_x + stack["x_offset"]}px;top:{stack_top}px;width:{stack["width"]}px;">
 <div style="font-family:'Open Sans',sans-serif;font-weight:700;font-size:{stack["microheader_font"]}px;letter-spacing:1.1px;color:{palette["secondary"]};margin-bottom:8px;">ВІДКЛЮЧЕННЯ</div>
@@ -251,15 +251,15 @@ html,body{{margin:0;padding:0;background:{palette["canvas"]};}}
 <text x="132" y="248" font-family="Open Sans" font-weight="800" font-size="{hero["community_font"]}" fill="{palette["state_off"]}">{esc(texts["community"])}</text>
 <rect x="40" y="{legend["strip"]["y"]}" width="1200" height="{legend["strip"]["height"]}" rx="{legend["rx"]}" fill="#FFFFFF" stroke="{palette["card_border"]}" stroke-width="1.5"/>
 <rect x="78" y="{legend["strip"]["y"] + 20}" width="36" height="16" rx="8" fill="{palette["state_on"]}"/>
-<text x="126" y="{legend["strip"]["y"] + 37}" font-family="Open Sans" font-weight="700" font-size="20" fill="{palette["state_off"]}">{esc(texts["legend_left"][0])}</text>
+<text x="126" y="{legend["strip"]["y"] + 37}" font-family="Open Sans" font-weight="700" font-size="{legend.get("left_font", 20)}" fill="{palette["state_off"]}">{esc(texts["legend_left"][0])}</text>
 <rect x="286" y="{legend["strip"]["y"] + 20}" width="36" height="16" rx="8" fill="{palette["state_off"]}"/>
-<text x="334" y="{legend["strip"]["y"] + 37}" font-family="Open Sans" font-weight="700" font-size="20" fill="{palette["state_off"]}">{esc(texts["legend_left"][1])}</text>
+<text x="334" y="{legend["strip"]["y"] + 37}" font-family="Open Sans" font-weight="700" font-size="{legend.get("left_font", 20)}" fill="{palette["state_off"]}">{esc(texts["legend_left"][1])}</text>
 <text x="1202" y="{legend["strip"]["y"] + 37}" font-family="Open Sans" font-weight="400" font-size="{legend["right_font"]}" fill="{palette["secondary"]}" text-anchor="end">{esc(texts["legend_right"])}</text>
 <rect x="40" y="2184" width="1200" height="240" rx="24" fill="#FFFFFF" stroke="{palette["card_border"]}" stroke-width="1.5"/>
 <rect x="40" y="2210" width="10" height="188" rx="5" fill="{palette["state_on"]}"/>
 <text x="76" y="2258" font-family="Open Sans" font-weight="800" font-size="{gpv["footer"]["heading_font"]}" fill="{palette["state_off"]}">{esc(gpv["footer"]["heading"])}</text>
-<text x="76" y="2300" font-family="Open Sans" font-weight="400" font-size="{gpv["footer"]["description_font"]}" fill="{palette["body_text"]}">{esc(gpv["footer"]["description"][0])}</text>
-<text x="76" y="2332" font-family="Open Sans" font-weight="400" font-size="{gpv["footer"]["description_font"]}" fill="{palette["body_text"]}">{esc(gpv["footer"]["description"][1])}</text>
+<text x="76" y="2304" font-family="Open Sans" font-weight="400" font-size="{gpv["footer"]["description_font"]}" fill="{palette["body_text"]}">{esc(gpv["footer"]["description"][0])}</text>
+<text x="76" y="2338" font-family="Open Sans" font-weight="400" font-size="{gpv["footer"]["description_font"]}" fill="{palette["body_text"]}">{esc(gpv["footer"]["description"][1])}</text>
 <text x="76" y="2398" font-family="Roboto" font-weight="500" font-size="{gpv["footer"]["system_id_font"]}" fill="{palette["secondary"]}">{esc(system_id)}</text>
 <text x="{logo_text_x:.1f}" y="{logo_baseline:.1f}" font-family="Roboto" font-weight="900" font-size="{logo["font_size"]}" letter-spacing="{logo["letter_spacing"]}"><tspan fill="{palette["state_on"]}">Svitlo</tspan><tspan fill="{palette["state_off"]}">Sk</tspan></text>
 </svg>

@@ -1,5 +1,5 @@
 {
-  "design_version": "1.2",
+  "design_version": "1.3",
   "document": "DESIGN_PACKAGE_SvitloSk_v1.md",
   "coordinate_convention": {
     "rect": ["x", "y", "width", "height"],
@@ -132,7 +132,7 @@
     },
     "date_badge": {
       "x": 816, "y": 38, "width": 424, "height": 58, "rx": 16,
-      "date_font": 27.5, "weekday_font": 21.5, "weekday_tracking": 1.8,
+      "date_font": 29, "weekday_font": 23, "weekday_tracking": 1.8,
       "accent_bar": { "width": 7, "height": 36 },
       "background": "#FFFFFF",
       "border": "#E2D9C9",
@@ -145,11 +145,11 @@
       "rx": 24,
       "accent_bar": { "width": 10, "height": 124 },
       "accent_color": "#EE7221",
-      "title_font": 47,
+      "title_font": 54,
       "title_color": "#1E293B",
       "community_plaque": { "x": 76, "y": 210, "width": 1132, "height": 56 },
       "community_rx": 14,
-      "community_font": 27.5,
+      "community_font": 31,
       "community_bg": "#FFF4EB",
       "community_border": "#F6C8A4"
     },
@@ -181,10 +181,10 @@
       "scale_ticks_radius": { "inner": 100, "outer": 106 },
       "scale_label_radius": 119.5,
       "scale_hours": [0, 3, 6, 9, 12, 15, 18, 21],
-      "scale_major_font": 17.5,
-      "scale_minor_font": 15.5,
-      "number_font": 42,
-      "duration_font": 16,
+      "scale_major_font": 20,
+      "scale_minor_font": 18,
+      "number_font": 48,
+      "duration_font": 18,
       "duration_format": "−{hours} год",
       "duration_fraction": { "decimal_separator": ",", "max_fraction_digits": 1, "strip_trailing_zero": true },
       "track_color": "#F4EFE6"
@@ -193,7 +193,7 @@
       "x_offset": 314,
       "width": 252,
       "microheader_text": "ВІДКЛЮЧЕННЯ",
-      "microheader_font": 13.5,
+      "microheader_font": 16,
       "microheader_tracking": 1.1,
       "plate_rx": 13,
       "plate_bg": "#F6F2EA",
@@ -202,12 +202,12 @@
       "dot_color": "#1E293B",
       "available_height": 232,
       "base": [
-        { "periods": 1, "height": 54, "gap": 0, "font": 23 },
-        { "periods": 2, "height": 50, "gap": 12, "font": 22 },
-        { "periods": 3, "height": 46, "gap": 10, "font": 21 },
-        { "periods": 4, "height": 42, "gap": 8, "font": 19.5 },
-        { "periods": 5, "height": 38, "gap": 7, "font": 18 },
-        { "periods": 6, "height": 33, "gap": 5, "font": 16.5 }
+        { "periods": 1, "height": 54, "gap": 0, "font": 25 },
+        { "periods": 2, "height": 50, "gap": 12, "font": 24 },
+        { "periods": 3, "height": 46, "gap": 10, "font": 23 },
+        { "periods": 4, "height": 42, "gap": 8, "font": 21.5 },
+        { "periods": 5, "height": 38, "gap": 7, "font": 20 },
+        { "periods": 6, "height": 33, "gap": 5, "font": 18 }
       ],
       "max_periods": 6,
       "min_font": 16.5,
@@ -230,6 +230,7 @@
       "fill": "#FFFFFF",
       "left": ["Світло є", "Світло відсутнє"],
       "right": "24-годинне коло. 1 капсула = 30 хв.",
+      "left_font": 22,
       "right_font": 18.5,
       "right_color": "#64748B"
     },
@@ -240,12 +241,12 @@
       "border": "#E6DFD3",
       "accent_bar": { "width": 10, "height": 188 },
       "heading": "Актуальні оновлення у вебзастосунку SvitloSk",
-      "heading_font": 31,
+      "heading_font": 34,
       "description": [
         "SvitloSk показує поточний стан енергопостачання для вашої підчерги,",
         "таймер до найближчого перемикання та графік на завтра."
       ],
-      "description_font": 20.5,
+      "description_font": 23,
       "description_color": "#475569",
       "system_id_template": "SvitloSk · ДД.ММ.РРРР, ГГ:ХХ",
       "system_id_font": 16
@@ -294,9 +295,9 @@
     "today": {
       "left_bar": { "x": 28, "y": 64, "width": 11, "height": 432 },
       "logo": { "x": 72, "y": 62 },
-      "date_badge": { "y": 66, "height": 58, "rx": 16, "right_edge": 896, "date_font": 25.5, "weekday_font": 21 },
+      "date_badge": { "y": 66, "height": 58, "rx": 16, "right_edge": 896, "date_font": 28, "weekday_font": 23 },
       "accent_rule": { "rect": { "x": 72, "y": 178, "width": 64, "height": 5 }, "line": { "x1": 150, "x2": 896, "y": 180.5 } },
-      "title": { "x": 72, "baseline": 296, "font": 63, "tracking": -0.9 },
+      "title": { "x": 72, "baseline": 296, "font": 68, "tracking": -0.9 },
       "community_plaque": { "rect": { "x": 72, "y": 398, "width": 824, "height": 68 }, "rx": 16, "pin": { "x": 106, "y": 432, "scale": 1.24 }, "text": { "x": 132, "y": 441.5 }, "font": 25.5 },
       "card_gradient": null
     },
@@ -304,10 +305,10 @@
       "left_bar_top": { "x": 28, "y": 64, "width": 11, "height": 92 },
       "left_bar_bottom": { "x": 28, "y": 168, "width": 11, "height": 328 },
       "logo": { "x": 72, "y": 56 },
-      "date_badge": { "y": 60, "height": 58, "rx": 16, "right_edge": 896, "date_font": 25, "weekday_font": 20 },
-      "status_badge": { "rect": { "x": 72, "y": 146, "width": 326, "height": 48 }, "rx": 14, "clock": { "x": 98, "y": 170, "r": 14.5 }, "text": { "x": 122, "y": 177 }, "font": 18.5, "tracking": 1.6, "line": { "x1": 414, "x2": 896, "y": 170 }, "text_value": "ПРОГНОЗ НА ЗАВТРА" },
-      "title": { "x": 72, "baseline": 270, "font": 59, "tracking": -0.85 },
-      "warning_plaque": { "rect": { "x": 72, "y": 312, "width": 482, "height": 56 }, "rx": 15, "icon": { "x": 102, "y": 340, "r": 15.5 }, "text": { "x": 128, "y": 348 }, "font": 22, "text_value": "Попередні дані · Можливі зміни" },
+      "date_badge": { "y": 60, "height": 58, "rx": 16, "right_edge": 896, "date_font": 27, "weekday_font": 22 },
+      "status_badge": { "rect": { "x": 72, "y": 146, "width": 326, "height": 48 }, "rx": 14, "clock": { "x": 98, "y": 170, "r": 14.5 }, "text": { "x": 122, "y": 177 }, "font": 21, "tracking": 1.6, "line": { "x1": 414, "x2": 896, "y": 170 }, "text_value": "ПРОГНОЗ НА ЗАВТРА" },
+      "title": { "x": 72, "baseline": 270, "font": 68, "tracking": -0.85 },
+      "warning_plaque": { "rect": { "x": 72, "y": 312, "width": 482, "height": 56 }, "rx": 15, "icon": { "x": 102, "y": 340, "r": 15.5 }, "text": { "x": 128, "y": 348 }, "font": 24, "text_value": "Попередні дані · Можливі зміни" },
       "community_plaque": { "rect": { "x": 72, "y": 394, "width": 824, "height": 64 }, "rx": 15, "pin": { "x": 104, "y": 426, "scale": 1.22 }, "text": { "x": 130, "y": 435 }, "font": 25 },
       "card_gradient": ["#EFF3F8", "#E3E9F2"]
     },
