@@ -25,7 +25,7 @@ from publisher.model import (
 from publisher.report import build_report, empty_counters
 from publisher.source import USED_KEYS, SourceClient, SourceSnapshot
 from publisher.state import StateData, StateStore, empty_state, touch_successful_runs
-from publisher.telegram_apply import ApplyOutcome, apply_telegram_texts
+from publisher.telegram_apply import ApplyOutcome, apply_telegram_texts, close_yesterday
 from publisher.telegram_client import TelegramTextClient
 from publisher.telegram_materials import (
     MONTHS_GENITIVE_FALLBACK,
@@ -161,18 +161,27 @@ def run_core(
 
     telegram_outcome: ApplyOutcome | None = None
     if state_data is not None and mode in TEXT_MODES:
-        resolved_months = months or load_months_genitive(REPO_ROOT / "design" / "design.json")
-        drafts = build_telegram_drafts(
-            snapshot=snapshot,
-            address_slices=address_slices,
-            profile=profile,
-            ctx=ctx,
-            months=resolved_months or MONTHS_GENITIVE_FALLBACK,
-        )
-        desired = render_drafts(drafts)
         dry = mode == "dry-run" or telegram_client is None
         if mode == "dry-run" or telegram_client is not None:
-            telegram_outcome = apply_telegram_texts(
+            # Day rollover first: restore yesterday's full journal texts and
+            # freeze them as history before creating today's materials.
+            if state_data.get("last_rotation_date") != ctx.today.isoformat():
+                closing = close_yesterday(
+                    state=state_data, client=telegram_client, ctx=ctx, dry_run=dry
+                )
+                telegram_outcome = closing
+                if not dry and not closing.frozen and not closing.unknown:
+                    state_data["last_rotation_date"] = ctx.today.isoformat()
+            resolved_months = months or load_months_genitive(REPO_ROOT / "design" / "design.json")
+            drafts = build_telegram_drafts(
+                snapshot=snapshot,
+                address_slices=address_slices,
+                profile=profile,
+                ctx=ctx,
+                months=resolved_months or MONTHS_GENITIVE_FALLBACK,
+            )
+            desired = render_drafts(drafts)
+            applied = apply_telegram_texts(
                 desired=desired,
                 state=state_data,
                 client=telegram_client,
@@ -180,6 +189,15 @@ def run_core(
                 profile=profile,
                 dry_run=dry,
             )
+            if telegram_outcome is None:
+                telegram_outcome = applied
+            else:
+                telegram_outcome.created += applied.created
+                telegram_outcome.edited += applied.edited
+                telegram_outcome.deleted += applied.deleted
+                telegram_outcome.skipped += applied.skipped
+                telegram_outcome.frozen.extend(applied.frozen)
+                telegram_outcome.unknown.extend(applied.unknown)
             if telegram_outcome.unknown and result == "ok":
                 result = "partial"
 

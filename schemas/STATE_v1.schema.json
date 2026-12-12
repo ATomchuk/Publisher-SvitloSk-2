@@ -79,7 +79,8 @@
         },
         "op_reason": { "type": ["string", "null"] },
         "cleanup_attempts": { "type": "integer", "minimum": 0 },
-        "last_error": { "type": ["string", "null"], "description": "Текст помилки без токенів і URL із секретами." }
+        "last_error": { "type": ["string", "null"], "description": "Текст помилки без токенів і URL із секретами." },
+        "last_text": { "type": ["string", "null"], "description": "Останній повний (не скорочений до «немає») текст матеріалу без службових додатків; використовується естафетою доби, щоб закрити вчорашній журнал повним набором (ТЗ §5)." }
       }
     }
   }

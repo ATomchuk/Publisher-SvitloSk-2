@@ -10,6 +10,7 @@ deleting them. Photo materials are step 3 and are untouched here.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 from publisher.errors import PublisherError
@@ -82,6 +83,7 @@ def _base_record(
         "part": desired.part,
         "remote_id": remote_id,
         "content_hash": desired.sha256,
+        "last_text": desired.text,
         "source_datasets": list(desired.source_datasets),
         "event_uids": list(desired.event_uids),
         "op_state": "active",
@@ -226,6 +228,7 @@ def _edit(
     record.update(
         {
             "content_hash": item.sha256,
+            "last_text": item.text,
             "source_datasets": list(item.source_datasets),
             "event_uids": list(item.event_uids),
             "last_edited_at": ctx.now.isoformat(),
@@ -269,6 +272,7 @@ def _successor(
             "successor_id": new_remote_id,
             "previous_ids": previous_ids,
             "content_hash": item.sha256,
+            "last_text": item.text,
             "source_datasets": list(item.source_datasets),
             "event_uids": list(item.event_uids),
             "last_edited_at": ctx.now.isoformat(),
@@ -293,6 +297,8 @@ def _handle_orphans(
             continue
         key = str(record.get("material_key", ""))
         if key in desired_keys or record.get("op_state") == "unknown_outcome":
+            continue
+        if record.get("op_reason") == "day archived":
             continue
         if record.get("role") == "monitor_status":
             continue
@@ -342,3 +348,96 @@ def _handle_orphans(
             }
         )
         outcome.edited += 1
+
+
+def close_yesterday(
+    *,
+    state: StateData,
+    client: TelegramTextClient | None,
+    ctx: RunContext,
+    dry_run: bool = False,
+) -> ApplyOutcome:
+    """Day rollover for text posts: restore yesterday's full journal texts.
+
+    Posts shortened to the "no outages" text during yesterday are edited
+    back to their last full text (position in the channel is preserved),
+    then marked archived (``op_state=frozen``, ``op_reason="day archived"``)
+    and never touched again. State records older than yesterday are purged
+    from memory only; the posts themselves stay in the channel forever.
+    No successor posts are created here: a failed restore edit freezes the
+    record for the next run instead of moving history to the channel end.
+    """
+    outcome = ApplyOutcome()
+    if not dry_run and client is None:
+        raise PublisherError("telegram client required when not dry-run")
+    yesterday_iso = date.fromordinal(ctx.today.toordinal() - 1).isoformat()
+    records = _materials(state)
+
+    # Purge state records older than yesterday (posts in channel untouched).
+    materials = state.get("materials")
+    if isinstance(materials, list) and not dry_run:
+        state["materials"] = [
+            m
+            for m in materials
+            if not (
+                isinstance(m, dict)
+                and m.get("channel") == "telegram"
+                and m.get("role") in TEXT_ROLES
+                and isinstance(m.get("target_date"), str)
+                and m["target_date"] < yesterday_iso
+            )
+        ]
+        records = _materials(state)
+
+    for record in records:
+        if record.get("channel") != "telegram" or record.get("role") not in TEXT_ROLES:
+            continue
+        if record.get("target_date") != yesterday_iso or record.get("role") == "monitor_status":
+            continue
+        key = str(record.get("material_key", ""))
+        if record.get("op_state") == "unknown_outcome":
+            outcome.unknown.append(key)
+            outcome.skipped += 1
+            continue
+        last_text = record.get("last_text")
+        remote_id = record.get("remote_id")
+        if not isinstance(last_text, str) or not isinstance(remote_id, str):
+            # Nothing to restore (never had a full version); freeze as history.
+            if not dry_run:
+                record.update({"op_state": "frozen", "op_reason": "day archived"})
+            outcome.skipped += 1
+            continue
+        final_hash = content_hash(last_text)
+        if record.get("content_hash") == final_hash:
+            if not dry_run:
+                record.update({"op_state": "frozen", "op_reason": "day archived"})
+            outcome.skipped += 1
+            continue
+        if dry_run:
+            outcome.edited += 1
+            continue
+        assert client is not None
+        final_text = f"{last_text}\nОновлено: {ctx.now.strftime('%H:%M')}"
+        try:
+            client.edit_message(remote_id, final_text)
+        except TelegramUnknownOutcome as exc:
+            record.update({"op_state": "unknown_outcome", "last_error": str(exc)[:300]})
+            outcome.unknown.append(key)
+            outcome.skipped += 1
+            continue
+        except PublisherError as exc:
+            record.update({"op_state": "frozen", "last_error": str(exc)[:300]})
+            outcome.frozen.append(key)
+            outcome.skipped += 1
+            continue
+        record.update(
+            {
+                "content_hash": final_hash,
+                "last_edited_at": ctx.now.isoformat(),
+                "op_state": "frozen",
+                "op_reason": "day archived",
+                "last_error": None,
+            }
+        )
+        outcome.edited += 1
+    return outcome

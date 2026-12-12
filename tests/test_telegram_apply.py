@@ -10,7 +10,7 @@ import requests
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, SourceClient
 from publisher.state import FileStateStore, empty_state
-from publisher.telegram_apply import apply_telegram_texts
+from publisher.telegram_apply import apply_telegram_texts, close_yesterday
 from publisher.telegram_client import (
     RealTelegramClient,
     TelegramApiError,
@@ -123,6 +123,100 @@ def test_emptied_city_post_becomes_no_outages_text() -> None:
     assert outcome.edited == 1
     last_edit_text = client.calls[-1][2]
     assert "знеструмлень немає" in last_edit_text
+
+
+CTX2 = RunContext.fix(now=datetime(2026, 12, 12, 0, 10, tzinfo=KYIV))
+
+
+def test_close_yesterday_restores_full_text_and_freezes() -> None:
+    state = empty_state()
+    client = FakeClient()
+    apply_telegram_texts(desired=[SUMMARY, CITY], state=state, client=client, ctx=CTX)
+    record = state["materials"][1]
+    assert record["last_text"] == CITY.text
+    # During the day the city outages end: post is shortened.
+    apply_telegram_texts(desired=[SUMMARY], state=state, client=client, ctx=CTX)
+    assert "знеструмлень немає" in client.calls[-1][2]
+    assert record["last_text"] == CITY.text
+
+    calls_before = len(client.calls)
+    outcome = close_yesterday(state=state, client=client, ctx=CTX2)
+    assert outcome.edited == 1 and outcome.frozen == []
+    assert client.calls[-1][0] == "edit"
+    assert client.calls[-1][2].startswith(CITY.text)
+    assert record["op_state"] == "frozen" and record["op_reason"] == "day archived"
+    assert record["content_hash"] == content_hash(CITY.text)
+
+    again = close_yesterday(state=state, client=client, ctx=CTX2)
+    assert again.edited == 0
+    assert len(client.calls) == calls_before + 1
+
+
+def test_close_yesterday_dry_run_mutates_nothing_and_purges_old() -> None:
+    import copy
+
+    state = empty_state()
+    client = FakeClient()
+    apply_telegram_texts(desired=[CITY], state=state, client=client, ctx=CTX)
+    apply_telegram_texts(desired=[SUMMARY], state=state, client=client, ctx=CTX)
+    state["materials"].append(
+        {
+            "material_key": "telegram:city:2026-12-10:planned:X:part1",
+            "channel": "telegram",
+            "role": "city",
+            "target_date": "2026-12-10",
+            "remote_id": "9",
+            "content_hash": "0" * 64,
+            "op_state": "active",
+        }
+    )
+    before = copy.deepcopy(state)
+    calls_before = len(client.calls)
+    planned = close_yesterday(state=state, client=client, ctx=CTX2, dry_run=True)
+    assert planned.edited == 1
+    assert state == before
+    assert len(client.calls) == calls_before
+
+    real = close_yesterday(state=state, client=client, ctx=CTX2)
+    assert real.edited == 1
+    assert all(m.get("target_date") != "2026-12-10" for m in state["materials"])
+
+
+def test_runner_rollover_closes_yesterday(tmp_path: Path) -> None:
+    fetcher = FixtureFetcher(FIXTURES)
+    store = FileStateStore(tmp_path / "state.json")
+    day11_client = FakeClient()
+    run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=day11_client,
+    )
+    # Shorten today's city post (outages ended), as a later run would do.
+    state = store.read()
+    apply_telegram_texts(desired=[SUMMARY], state=state, client=day11_client, ctx=CTX)
+    store.write(state)
+
+    day12_client = FakeClient()
+    run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX2,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=day12_client,
+    )
+    final_state = store.read()
+    assert final_state["last_rotation_date"] == "2026-12-12"
+    city_records = [
+        m
+        for m in final_state["materials"]
+        if m.get("material_key", "").startswith("telegram:city:2026-12-11:")
+    ]
+    assert city_records and all(m.get("op_reason") == "day archived" for m in city_records)
+    assert any(call[0] == "edit" and "Миру" in call[2] for call in day12_client.calls)
 
 
 def test_runner_dry_run_plans_without_calls_or_state() -> None:
