@@ -75,7 +75,7 @@
         },
         "op_state": {
           "enum": ["active", "pending_replace", "cleanup_pending", "unknown_outcome", "frozen", "abandoned"],
-          "description": "active — опубліковано й чинне; pending_replace — нове медіа надіслано, чекає видалення старого; cleanup_pending — не вдалося видалити; unknown_outcome — результат створення невідомий, сліпий повтор заборонений; frozen — залежність у freeze; abandoned — повторів більше не буде (після 72 год)."
+          "description": "active — опубліковано й чинне; pending_replace — нове медіа надіслано, чекає видалення старого; cleanup_pending — не вдалося видалити; unknown_outcome — результат створення невідомий, сліпий повтор заборонений; frozen — залежність у заморожуванні; abandoned — повторів більше не буде (після 72 год)."
         },
         "op_reason": { "type": ["string", "null"] },
         "cleanup_attempts": { "type": "integer", "minimum": 0 },
