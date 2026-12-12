@@ -1,0 +1,182 @@
+name: Publisher
+
+# Triggers (TZ section 8): parser repository_dispatch is primary,
+# hourly GitHub schedule is the safety fallback, manual dispatch for ops.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run mode"
+        type: choice
+        default: auto
+        options:
+          - auto
+          - dry-run
+          - full
+          - feed-only
+          - telegram-only
+      force:
+        description: "Skip the manifest fingerprint gate"
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [svitlosk-data-changed]
+  schedule:
+    - cron: "25 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publisher-main
+  cancel-in-progress: false
+
+jobs:
+  publisher:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check publisher branches exist
+        id: branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git ls-remote --exit-code --heads "https://github.com/${{ github.repository }}.git" feed >/dev/null 2>&1; then
+            echo "feed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "feed=false" >> "$GITHUB_OUTPUT"
+          fi
+          if git ls-remote --exit-code --heads "https://github.com/${{ github.repository }}.git" state >/dev/null 2>&1; then
+            echo "state=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "state=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout publisher code (main)
+        uses: actions/checkout@v4
+        with:
+          path: publisher
+
+      - name: Checkout feed branch
+        if: steps.branches.outputs.feed == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: feed
+          path: feed_branch
+          fetch-depth: 1
+
+      - name: Checkout state branch
+        if: steps.branches.outputs.state == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: state
+          path: state_branch
+          fetch-depth: 1
+
+      - name: Manifest fingerprint gate
+        id: fingerprint
+        if: steps.branches.outputs.feed == 'true' || steps.branches.outputs.state == 'true'
+        env:
+          PUBLISHER_FORCE: ${{ inputs.force == true || inputs.mode == 'dry-run' }}
+        run: |
+          PREV=""
+          if [ -f state_branch/run-report.json ]; then PREV="--previous-report state_branch/run-report.json"; fi
+          python3 publisher/tools/feed_fingerprint.py $PREV | tee /tmp/fingerprint.out
+          cat /tmp/fingerprint.out >> "$GITHUB_OUTPUT"
+
+      - name: Nothing changed, skipping heavy run
+        if: steps.branches.outputs.feed != 'true' && steps.branches.outputs.state != 'true'
+        run: echo "::warning::feed/state branches do not exist yet (launch preparation pending); heavy run skipped."
+      - name: No dataset changes, skipping heavy run
+        if: steps.fingerprint.outputs.changed == 'false'
+        run: echo "Datasets unchanged since previous run (${{ steps.fingerprint.outputs.reason }}); skipping."
+
+      - name: Set up uv and Python 3.12
+        if: steps.fingerprint.outputs.changed == 'true'
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Cache Chromium for Playwright
+        if: steps.fingerprint.outputs.changed == 'true'
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('publisher/uv.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Sync dependencies and install Chromium
+        if: steps.fingerprint.outputs.changed == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: publisher
+        run: |
+          uv sync --frozen
+          uv run playwright install --with-deps chromium
+      - name: Sync dependencies (Chromium cache hit)
+        if: steps.fingerprint.outputs.changed == 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
+        working-directory: publisher
+        run: uv sync --frozen
+
+      - name: Run publisher
+        if: steps.fingerprint.outputs.changed == 'true'
+        working-directory: publisher
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          MODE_INPUT: ${{ inputs.mode }}
+        run: |
+          MODE="${MODE_INPUT:-auto}"
+          if [ -z "$MODE" ] || [ "$MODE" = "auto" ]; then MODE=full; fi
+          mkdir -p ../feed_branch ../state_branch
+          if [ "$MODE" = "dry-run" ]; then
+            REPORT="../dry-run-report.json"
+          else
+            REPORT="../state_branch/run-report.json"
+          fi
+          uv run python -m publisher.cli "$MODE" \
+            --state-dir ../state_branch \
+            --feed-dir ../feed_branch \
+            --report-out "$REPORT"
+
+      - name: Commit feed branch
+        if: steps.fingerprint.outputs.changed == 'true' && steps.branches.outputs.feed == 'true' && inputs.mode != 'dry-run'
+        working-directory: feed_branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/daily.json data/meta.json
+          if git diff --cached --quiet; then
+            echo "No feed changes to commit."
+            exit 0
+          fi
+          RUN_DATE="$(TZ=Europe/Kyiv date +%Y-%m-%d)"
+          git commit -m "data: daily feed ${RUN_DATE}"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin feed && git push origin feed; then
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          exit 1
+
+      - name: Commit state branch
+        if: steps.fingerprint.outputs.changed == 'true' && steps.branches.outputs.state == 'true' && inputs.mode != 'dry-run'
+        working-directory: state_branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json run-report.json
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+            exit 0
+          fi
+          git commit -m "state: publisher run ${{ github.run_id }}"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin state && git push origin state; then
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          exit 1
