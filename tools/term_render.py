@@ -82,7 +82,7 @@ def render_markdown(registry: dict[str, Any]) -> str:
         "- `post_id` — саме ідентифікатор поста Facebook, не id об'єкта фото;",
         "- режим запуску `rollover` (`enum.run.mode`) і процес "
         "`process.rollover` (естафета доби) — різні концепти з однаковим рядком;",
-        "- `schema_version` парсера — рядок `\"1.0\"`, каналу даних паблішера — "
+        '- `schema_version` парсера — рядок `"1.0"`, каналу даних паблішера — '
         "ціле число `1`; типи свідомо різні.",
         "",
         "---",
@@ -113,7 +113,8 @@ def render_markdown(registry: dict[str, Any]) -> str:
 
     for fld in fields:
         lines.append(
-            f"| {_id_cell(fld)}{_shared_mark(fld)} | {fld['uk']} | {fld['en']} | {fld['definition_uk']} |"
+            f"| {_id_cell(fld)}{_shared_mark(fld)} | {fld['uk']} | {fld['en']} | "
+            f"{fld['definition_uk']} |"
         )
 
     if deprecated_fields:
@@ -149,7 +150,10 @@ def render_markdown(registry: dict[str, Any]) -> str:
         lines.extend(
             [
                 "",
-                f"### {_id_cell(enum_item)}{_shared_mark(enum_item)} — {enum_item['uk']} / {enum_item['en']}",
+                (
+                    f"### {_id_cell(enum_item)}{_shared_mark(enum_item)} — "
+                    f"{enum_item['uk']} / {enum_item['en']}"
+                ),
                 "",
                 str(enum_item["definition_uk"]),
                 "",
@@ -254,7 +258,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Render or check docs/terminology.md")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true", help="Write docs/terminology.md")
-    mode.add_argument("--check", action="store_true", help="Verify docs/terminology.md is up to date")
+    mode.add_argument(
+        "--check", action="store_true", help="Verify docs/terminology.md is up to date"
+    )
     args = parser.parse_args()
 
     registry = yaml.safe_load(TERMS_PATH.read_text(encoding="utf-8"))

@@ -47,9 +47,9 @@ REPORT = "RUN_REPORT_v1.schema.json"
 print("1) склад пакета")
 ALLOWED_ROOT = {
     TZ, DESIGN, CHANGELOG, README, DAILY, META, STATE, REPORT,
-    ".gitignore", ".gitattributes",
+    ".gitignore", ".gitattributes", "pyproject.toml", "uv.lock", ".python-version",
 }
-ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git", "tmp", "terminology", "docs", ".venv", "venv", ".opencode"}
+ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git", "tmp", "terminology", "docs", ".venv", "venv", ".opencode", "src", "tests", "schemas", ".github", ".ruff_cache", ".mypy_cache", ".pytest_cache"}
 for entry in sorted(os.listdir(".")):
     if os.path.isdir(entry):
         if entry not in ALLOWED_DIRS:
@@ -183,6 +183,20 @@ else:
         fail(f"термінологія: не валідний JSON схеми реєстру — {exc}")
 if not any(p.startswith("термінологія") for p in problems):
     ok(f"термінологія: {len(TERMINOLOGY_FILES)}/{len(TERMINOLOGY_FILES)} файлів реєстру й інструментів на місці")
+
+copies_bad = False
+for name in (DAILY, META, STATE, REPORT):
+    copy_path = os.path.join("schemas", name)
+    if not os.path.exists(copy_path):
+        fail(f"схема {name}: відсутня копія в schemas/")
+        copies_bad = True
+    elif hashlib.sha256(io.open(name, "rb").read()).digest() != hashlib.sha256(
+        io.open(copy_path, "rb").read()
+    ).digest():
+        fail(f"схема {name}: копія в schemas/ відрізняється від пакетної байт-в-байт")
+        copies_bad = True
+if not copies_bad:
+    ok("схеми: копії в schemas/ ідентичні пакетним (ТЗ §10.4)")
 
 # ------------------------------------------------------------------ 6
 print("6) фікстури")

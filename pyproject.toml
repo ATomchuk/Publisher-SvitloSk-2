@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "publisher-svitlosk2"
+version = "0.0.0" # технічне поле PEP 621 (робоча ітерація без релізних версій)
+description = "Publisher for SvitloSk outage publications (Telegram, Facebook, data feed) for Starokostiantyniv UTC"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "requests>=2.32,<3",
+    "PyYAML>=6.0,<7",
+    "tzdata>=2024.2",
+    # Runtime schema validation is required by the TZ (input datasets §2.3,
+    # own outputs/state/report schemas §6.2, §9.1) — unlike the parser, where
+    # jsonschema is a dev-only tool dependency.
+    "jsonschema[format-nongpl]>=4.23",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.115",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-PyYAML",
+    "types-requests",
+]
+
+[project.scripts]
+publisher = "publisher.cli:main"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["jsonschema.*"]
+ignore_missing_imports = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["publisher*"]

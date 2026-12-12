@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen --extra dev
+
+      # Legacy spec-package scripts (tools/check_docs.py, snapshot/verify
+      # scripts) predate typing/formatting and stay outside ruff/mypy scope
+      # until they are modernized; the publisher code and terminology
+      # tools are held to the full standard, mirroring Parser-SvitloSk-2.
+      - name: Lint with ruff
+        run: uv run ruff check src tests tools/term_lint.py tools/term_render.py
+
+      - name: Check formatting with ruff
+        run: uv run ruff format --check src tests tools/term_lint.py tools/term_render.py
+
+      - name: Type-check with mypy
+        run: uv run mypy src
+
+      - name: Run pytest
+        run: uv run pytest
+
+      - name: Check specification package integrity
+        run: uv run python tools/check_docs.py
+
+      - name: Lint terminology
+        run: uv run python tools/term_lint.py
+
+      - name: Check rendered terminology guide
+        run: uv run python tools/term_render.py --check

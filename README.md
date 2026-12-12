@@ -35,6 +35,23 @@
 | Фікстури | `fixtures/` | знімок живих даних парсера й синтетичні крайні випадки для тестів |
 | Історія редакцій | [CHANGELOG.md](CHANGELOG.md) | ненормативна довідка |
 
+## Структура репозиторію
+
+```text
+src/publisher/   код паблішера (етапи за ТЗ §12)
+tests/           автоматичні тести (ТЗ §11.1)
+schemas/         копії чотирьох схем пакета, байт-в-байт (ТЗ §10.4)
+design/          нормативний дизайн-пакет: design.json, assets/, fonts/, golden/
+fixtures/        знімок даних парсера для тестів
+terminology/     реєстр термінів uk/en + правила найменування
+docs/            генерований довідник термінів
+tools/           check_docs.py, term_lint.py, term_render.py, snapshot/verify scripts
+.opencode/       скіл робочого процесу для агентів у цьому репозиторії
+```
+
+Середовище проєкту — `uv` (як у Parser-SvitloSk-2): `uv sync --frozen --extra dev`,
+далі `uv run python tools/check_docs.py`, `uv run pytest`.
+
 ## Термінологія
 
 Канонічний двомовний реєстр термінів — [`terminology/terms.yaml`](terminology/README.md):

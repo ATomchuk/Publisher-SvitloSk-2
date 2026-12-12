@@ -34,24 +34,68 @@ SKIP_DOC_NAMES = {"terminology.md", "CHANGELOG.md"}
 
 # (enum id, schema file, JSON pointer into the schema document)
 LOCAL_ENUM_CHECKS: list[tuple[str, str, list[str]]] = [
-    ("enum.output.channel", "STATE_v1.schema.json", ["$defs", "material", "properties", "channel", "enum"]),
-    ("enum.material.role", "STATE_v1.schema.json", ["$defs", "material", "properties", "role", "enum"]),
-    ("enum.material.state", "STATE_v1.schema.json", ["$defs", "material", "properties", "op_state", "enum"]),
-    ("enum.run.mode", "RUN_REPORT_v1.schema.json", ["properties", "mode", "enum"]),
-    ("enum.run.result", "RUN_REPORT_v1.schema.json", ["properties", "result", "enum"]),
-    ("enum.feed.status", "DATA_FEED_DAILY_v1.schema.json", ["properties", "status", "enum"]),
-    ("enum.feed.today_status", "DATA_FEED_DAILY_v1.schema.json", ["$defs", "today", "properties", "status", "enum"]),
-    ("enum.feed.tomorrow_status", "DATA_FEED_DAILY_v1.schema.json", ["$defs", "tomorrow", "properties", "status", "enum"]),
-    ("enum.settlement.unit_type", "DATA_FEED_DAILY_v1.schema.json", ["$defs", "locality", "properties", "type", "enum"]),
-    ("enum.event.kind", "DATA_FEED_DAILY_v1.schema.json", ["$defs", "event", "properties", "type", "enum"]),
-    ("enum.event.state", "DATA_FEED_DAILY_v1.schema.json", ["$defs", "event", "properties", "state", "enum"]),
-    ("enum.feed.time_status", "DATA_FEED_DAILY_v1.schema.json", ["$defs", "event", "properties", "time_status", "enum"]),
+    (
+        "enum.output.channel",
+        "schemas/STATE_v1.schema.json",
+        ["$defs", "material", "properties", "channel", "enum"],
+    ),
+    (
+        "enum.material.role",
+        "schemas/STATE_v1.schema.json",
+        ["$defs", "material", "properties", "role", "enum"],
+    ),
+    (
+        "enum.material.state",
+        "schemas/STATE_v1.schema.json",
+        ["$defs", "material", "properties", "op_state", "enum"],
+    ),
+    ("enum.run.mode", "schemas/RUN_REPORT_v1.schema.json", ["properties", "mode", "enum"]),
+    ("enum.run.result", "schemas/RUN_REPORT_v1.schema.json", ["properties", "result", "enum"]),
+    (
+        "enum.feed.status",
+        "schemas/DATA_FEED_DAILY_v1.schema.json",
+        ["properties", "status", "enum"],
+    ),
+    (
+        "enum.feed.today_status",
+        "schemas/DATA_FEED_DAILY_v1.schema.json",
+        ["$defs", "today", "properties", "status", "enum"],
+    ),
+    (
+        "enum.feed.tomorrow_status",
+        "schemas/DATA_FEED_DAILY_v1.schema.json",
+        ["$defs", "tomorrow", "properties", "status", "enum"],
+    ),
+    (
+        "enum.settlement.unit_type",
+        "schemas/DATA_FEED_DAILY_v1.schema.json",
+        ["$defs", "locality", "properties", "type", "enum"],
+    ),
+    (
+        "enum.event.kind",
+        "schemas/DATA_FEED_DAILY_v1.schema.json",
+        ["$defs", "event", "properties", "type", "enum"],
+    ),
+    (
+        "enum.event.state",
+        "schemas/DATA_FEED_DAILY_v1.schema.json",
+        ["$defs", "event", "properties", "state", "enum"],
+    ),
+    (
+        "enum.feed.time_status",
+        "schemas/DATA_FEED_DAILY_v1.schema.json",
+        ["$defs", "event", "properties", "time_status", "enum"],
+    ),
 ]
 
 # (enum id, parser schema path, JSON pointer) — checked only with --check-upstream.
 UPSTREAM_ENUM_CHECKS: list[tuple[str, str, list[str]]] = [
     ("enum.slice.status", "schemas/address-slice.schema.json", ["$defs", "sliceStatus", "enum"]),
-    ("enum.address_status", "schemas/address-slice.schema.json", ["$defs", "addressStatus", "enum"]),
+    (
+        "enum.address_status",
+        "schemas/address-slice.schema.json",
+        ["$defs", "addressStatus", "enum"],
+    ),
     ("enum.change_type", "schemas/address-slice.schema.json", ["$defs", "changeType", "enum"]),
     ("enum.gpv.status", "schemas/gpv-slice.schema.json", ["properties", "status", "enum"]),
     ("enum.contour.status", "schemas/status.schema.json", ["properties", "status", "enum"]),
@@ -135,7 +179,9 @@ def main() -> int:
         if term.get("status") == "deprecated":
             rep = term.get("replaced_by")
             if not rep or rep not in by_id:
-                errors.append(f"Deprecated term {term['id']} has missing/unknown replaced_by={rep!r}")
+                errors.append(
+                    f"Deprecated term {term['id']} has missing/unknown replaced_by={rep!r}"
+                )
             deprecated_tokens.append(str(term["id"]).split(".", 1)[-1])
 
     enum_map: dict[str, set[str]] = {
@@ -152,7 +198,9 @@ def main() -> int:
         try:
             schema_vals = {str(v) for v in nested(schema_cache[schema_name], pointer)}
         except (KeyError, TypeError) as exc:
-            errors.append(f"{enum_id}: cannot read enum at {'/'.join(pointer)} in {schema_name}: {exc}")
+            errors.append(
+                f"{enum_id}: cannot read enum at {'/'.join(pointer)} in {schema_name}: {exc}"
+            )
             continue
         if enum_id not in enum_map:
             errors.append(f"Missing {enum_id} in terminology/terms.yaml")
@@ -186,7 +234,9 @@ def main() -> int:
             text = md_path.read_text(encoding="utf-8")
             for token in deprecated_tokens:
                 if re.search(rf"\b{re.escape(token)}\b", text):
-                    errors.append(f"Deprecated identifier {token!r} used in {md_path.relative_to(ROOT)}")
+                    errors.append(
+                        f"Deprecated identifier {token!r} used in {md_path.relative_to(ROOT)}"
+                    )
 
     # Future src/: mode/result/status/state literals must belong to a known enum set.
     src_dir = ROOT / "src"
@@ -244,7 +294,9 @@ def main() -> int:
                 up_schema = json.loads(fetch_text(PARSER_RAW + schema_path))
                 schema_vals = {str(v) for v in nested(up_schema, pointer) if v is not None}
             except Exception as exc:
-                errors.append(f"{enum_id}: upstream schema fetch/read failed ({schema_path}): {exc}")
+                errors.append(
+                    f"{enum_id}: upstream schema fetch/read failed ({schema_path}): {exc}"
+                )
                 continue
             if enum_id not in enum_map:
                 errors.append(f"Missing {enum_id} in terminology/terms.yaml")
@@ -261,7 +313,9 @@ def main() -> int:
 
     src_note = "src literals synced" if src_checked else "src literals skipped (no src/ yet)"
     upstream_note = (
-        f"upstream shared terms synced ({upstream_checked})" if args.check_upstream else "upstream check skipped"
+        f"upstream shared terms synced ({upstream_checked})"
+        if args.check_upstream
+        else "upstream check skipped"
     )
     print(
         f"OK: term_lint passed ({len(terms)} unique terms, "
