@@ -8,8 +8,8 @@ compatibility_date = "2024-11-01"
 #   TELEGRAM_CHANNEL_ID  e.g. -1001234567890 (optional; type check is a fallback)
 #   STATE_URL            optional override of the publisher state.json URL
 [vars]
-DISCUSSION_GROUP_ID = ""
-TELEGRAM_CHANNEL_ID = ""
+DISCUSSION_GROUP_ID = "-1004365969004"
+TELEGRAM_CHANNEL_ID = "-1004394558011"
 
 # Secrets (never commit real values):
 #   TELEGRAM_BOT_TOKEN
