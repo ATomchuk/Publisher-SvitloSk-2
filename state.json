@@ -2,11 +2,11 @@
   "cover_published_date": null,
   "last_rotation_date": "2026-12-13",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-13T19:30:00.290446+02:00",
-    "source:emergency/tomorrow": "2026-12-13T19:30:00.290446+02:00",
-    "source:gpv/today": "2026-12-13T19:30:00.290446+02:00",
-    "source:planned/today": "2026-12-13T19:30:00.290446+02:00",
-    "source:planned/tomorrow": "2026-12-13T19:30:00.290446+02:00"
+    "source:emergency/today": "2026-12-13T20:17:55.890701+02:00",
+    "source:emergency/tomorrow": "2026-12-13T20:17:55.890701+02:00",
+    "source:gpv/today": "2026-12-13T20:17:55.890701+02:00",
+    "source:planned/today": "2026-12-13T20:17:55.890701+02:00",
+    "source:planned/tomorrow": "2026-12-13T20:17:55.890701+02:00"
   },
   "materials": [
     {
@@ -75,21 +75,21 @@
       "target_date": "2026-12-13"
     },
     {
-      "caption_hash": "af8a87e87d1550525f858dd2ed5b15941777c669dc9e19ddf7b0d6b69ec23786",
+      "caption_hash": "b7c13eed0154c2cbbba972cccedf19382bf7acede71afabd1d9272b6c7ca1d4c",
       "channel": "telegram",
       "cleanup_attempts": 0,
-      "content_hash": "5dd34ec8610816e490d79b5f45f685410f0a98766e99c110edd0a63999680669",
-      "design_version": "1.3",
+      "content_hash": "8ce66e6d7c2dea33222c969e7ae6f86fb3f96315742e011521555cbdaed3949c",
+      "design_version": "1.4",
       "event_uids": [],
       "first_published_at": "2026-12-13T18:31:31.137613+02:00",
-      "last_edited_at": "2026-12-13T19:30:00.290446+02:00",
+      "last_edited_at": "2026-12-13T20:17:55.890701+02:00",
       "last_error": null,
       "material_key": "telegram:monitor_status:2026-12-13",
       "op_reason": "pinned",
       "op_state": "active",
       "part": null,
-      "remote_id": "1346",
-      "render_created_at": "13.12.2026, 18:31",
+      "remote_id": "1348",
+      "render_created_at": "13.12.2026, 20:17",
       "role": "monitor_status",
       "source_datasets": [],
       "target_date": "2026-12-13"
