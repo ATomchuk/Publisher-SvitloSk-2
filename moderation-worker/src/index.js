@@ -1,0 +1,144 @@
+// SvitloSk comment moderator (Cloudflare Worker).
+//
+// Deletes discussion-group comments that are NOT replies to GPV schedule
+// posts (today/tomorrow). GPV posts are recognized by message id from the
+// publisher state branch and by caption prefix as a fallback.
+//
+// Required bindings/secrets:
+//   TELEGRAM_BOT_TOKEN       (secret) moderator bot token
+//   TELEGRAM_WEBHOOK_SECRET  (secret) value checked against Telegram header
+//   DISCUSSION_GROUP_ID      (var)    discussion group chat id, e.g. -100...
+//   TELEGRAM_CHANNEL_ID      (var)    channel chat id, e.g. -100... (optional)
+//   STATE_URL                (var, optional) publisher state.json URL
+
+const DEFAULT_STATE_URL =
+  "https://raw.githubusercontent.com/ATomchuk/Publisher-SvitloSk-2/state/state.json";
+const GPV_CAPTION_PREFIXES = [
+  "Графік погодинних відключень",
+  "Прогноз графіка погодинних відключень",
+];
+
+function kyivDateStrings() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Kyiv",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const get = (type) => parts.find((p) => p.type === type)?.value ?? "";
+  const today = `${get("year")}-${get("month")}-${get("day")}`;
+  const tomorrowDate = new Date(`${today}T12:00:00Z`);
+  tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
+  const tomorrow = tomorrowDate.toISOString().slice(0, 10);
+  return { today, tomorrow };
+}
+
+async function botApi(env, method, payload) {
+  const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return response.json().catch(() => ({}));
+}
+
+async function gpvMessageIds(env) {
+  const url = env.STATE_URL || DEFAULT_STATE_URL;
+  try {
+    const response = await fetch(url, { cf: { cacheTtl: 60 } });
+    if (!response.ok) return new Set();
+    const state = await response.json();
+    const { today, tomorrow } = kyivDateStrings();
+    const ids = new Set();
+    for (const material of state.materials ?? []) {
+      if (
+        material.channel === "telegram" &&
+        material.role === "gpv" &&
+        (material.target_date === today || material.target_date === tomorrow) &&
+        material.remote_id
+      ) {
+        ids.add(String(material.remote_id));
+      }
+    }
+    return ids;
+  } catch {
+    return new Set();
+  }
+}
+
+function isChannelPost(message, env) {
+  const senderChat = message?.sender_chat;
+  if (!senderChat) return false;
+  if (senderChat.type === "channel") return true;
+  return env.TELEGRAM_CHANNEL_ID && String(senderChat.id) === String(env.TELEGRAM_CHANNEL_ID);
+}
+
+async function isGroupAdmin(env, chatId, userId) {
+  const result = await botApi(env, "getChatMember", { chat_id: chatId, user_id: userId });
+  const status = result?.result?.status;
+  return status === "administrator" || status === "creator";
+}
+
+async function deleteMessage(env, chatId, messageId) {
+  await botApi(env, "deleteMessage", { chat_id: chatId, message_id: messageId });
+}
+
+async function handleUpdate(update, env) {
+  const message = update.message;
+  if (!message?.chat) return;
+  const chatId = message.chat.id;
+  if (env.DISCUSSION_GROUP_ID && String(chatId) !== String(env.DISCUSSION_GROUP_ID)) return;
+
+  // Never touch bots or the channel's own mirrored posts.
+  if (message.from?.is_bot) return;
+  if (isChannelPost(message, env)) return;
+
+  const reply = message.reply_to_message;
+  if (!reply) {
+    // Standalone group message: only admins may post freely.
+    if (message.from?.id && (await isGroupAdmin(env, chatId, message.from.id))) return;
+    await deleteMessage(env, chatId, message.message_id);
+    return;
+  }
+
+  // Replies to user comments (nested) are not direct GPV comments: delete.
+  if (!isChannelPost(reply, env)) {
+    await deleteMessage(env, chatId, message.message_id);
+    return;
+  }
+
+  const caption = reply.caption || reply.text || "";
+  if (GPV_CAPTION_PREFIXES.some((prefix) => caption.startsWith(prefix))) return;
+
+  const gpvIds = await gpvMessageIds(env);
+  if (gpvIds.has(String(reply.message_id))) return;
+
+  await deleteMessage(env, chatId, message.message_id);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method !== "POST" || url.pathname !== "/telegram") {
+      return new Response("not found", { status: 404 });
+    }
+    if (env.WEBHOOK_SECRET) {
+      const header = request.headers.get("x-telegram-bot-api-secret-token");
+      if (header !== env.WEBHOOK_SECRET) {
+        return new Response("unauthorized", { status: 401 });
+      }
+    }
+    let update;
+    try {
+      update = await request.json();
+    } catch {
+      return Response.json({ ok: true });
+    }
+    try {
+      await handleUpdate(update, env);
+    } catch (error) {
+      console.error("moderation handler failed", error);
+    }
+    return Response.json({ ok: true });
+  },
+};

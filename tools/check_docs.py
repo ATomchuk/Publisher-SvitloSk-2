@@ -49,7 +49,7 @@ ALLOWED_ROOT = {
     TZ, DESIGN, CHANGELOG, README, DAILY, META, STATE, REPORT,
     ".gitignore", ".gitattributes", "pyproject.toml", "uv.lock", ".python-version",
 }
-ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git", "tmp", "terminology", "docs", ".venv", "venv", ".opencode", "src", "tests", "schemas", ".github", ".ruff_cache", ".mypy_cache", ".pytest_cache"}
+ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git", "tmp", "terminology", "docs", ".venv", "venv", ".opencode", "src", "tests", "schemas", ".github", ".ruff_cache", ".mypy_cache", ".pytest_cache", "moderation-worker"}
 for entry in sorted(os.listdir(".")):
     if os.path.isdir(entry):
         if entry not in ALLOWED_DIRS:
