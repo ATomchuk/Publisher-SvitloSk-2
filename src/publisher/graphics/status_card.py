@@ -38,22 +38,22 @@ STATE_DOT_COLORS = {
 
 @dataclass(frozen=True)
 class StatusCardSpec:
-    """Status-card geometry; defaults mirror design.json (design_version 1.2)."""
+    """Status-card geometry; defaults mirror design.json (design_version 1.4)."""
 
     width: int = 1280
-    height: int = 400
+    height: int = 560
     inset: int = 28
     card_radius: int = 24
     accent_width: int = 10
-    qr_frame: int = 232
-    qr_code: int = 188
-    qr_icon_size: int = 42
+    qr_frame: int = 252
+    qr_code: int = 204
+    qr_icon_size: int = 48
     qr_label: str = "SvitloSk"
     qr_url: str = QR_URL
     eyebrow_size: int = 26
     state_size: int = 72
     restrictions_size: int = 30
-    restrictions_line_height: int = 42
+    restrictions_line_height: int = 48
     system_size: int = 19
     qr_label_size: int = 24
 
@@ -79,19 +79,19 @@ class StatusCardSpec:
         icon_size = int_of(block.get("qr_center_icon", {}), "size", 42)
         return cls(
             width=int_of(canvas, "width", 1280),
-            height=int_of(canvas, "height", 400),
+            height=int_of(canvas, "height", 560),
             inset=int_of(canvas, "margin", 28),
             card_radius=int_of(block.get("card", {}), "radius", 24),
             accent_width=int_of(block.get("accent_bar", {}), "width", 10),
-            qr_frame=int_of(block, "qr_frame", 232),
-            qr_code=int_of(block, "qr_code", 188),
-            qr_icon_size=icon_size,
+            qr_frame=int_of(block, "qr_frame", 252),
+            qr_code=int_of(block, "qr_code", 204),
+            qr_icon_size=icon_size or 48,
             qr_label=str(block.get("qr_label", {}).get("text", "SvitloSk")),
             qr_url=str(qr_block.get("url", QR_URL)),
             eyebrow_size=size_of("eyebrow", 26),
             state_size=size_of("state", 72),
             restrictions_size=size_of("restrictions", 30),
-            restrictions_line_height=int_of(block.get("restrictions", {}), "line_height", 42),
+            restrictions_line_height=int_of(block.get("restrictions", {}), "line_height", 48),
             system_size=size_of("system_id", 19),
             qr_label_size=size_of("qr_label", 24),
         )
@@ -164,7 +164,7 @@ def render_status_card(
     draw.text((left_x, inset + 28), "ЖУРНАЛ ЗНЕСТРУМЛЕНЬ SVITLOSK", font=eyebrow_font, fill=MUTED)
 
     dot_color = STATE_DOT_COLORS.get(state_label, GRAPHITE)
-    dot_y = inset + 76
+    dot_y = inset + 112
     draw.ellipse((left_x, dot_y, left_x + 30, dot_y + 30), fill=dot_color)
     draw.text((left_x + 48, dot_y - 20), state_label, font=state_font, fill=GRAPHITE)
 
@@ -183,7 +183,7 @@ def render_status_card(
     # QR block on the right: framed code with quiet zone + short label.
     frame = spec.qr_frame
     frame_x0 = spec.width - inset - frame - 36
-    frame_y0 = inset + 28
+    frame_y0 = inset + (spec.height - 2 * inset - frame) // 2
     draw.rounded_rectangle(
         (frame_x0, frame_y0, frame_x0 + frame, frame_y0 + frame),
         radius=18,

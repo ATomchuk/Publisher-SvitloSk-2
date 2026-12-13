@@ -19,15 +19,15 @@
     "design_version": "1.3"
   },
   "status-active.png": {
-    "design_version": "1.2",
+    "design_version": "1.4",
     "renderer": "publisher.graphics.status_card",
     "state_label": "активний",
     "restrictions": [],
     "created_at_local": "12.12.2026, 15:00",
-    "expected_sha256": "c40cf76fb11a4db555c2cfd715a0d34ecc44c660d6abc9559f36dc6b04e52264"
+    "expected_sha256": "14ba58eb77fd30ee6829f1f79b4034ba845e20df4f1ff64e6e19ceb0d7839564"
   },
   "status-clarifying.png": {
-    "design_version": "1.2",
+    "design_version": "1.4",
     "renderer": "publisher.graphics.status_card",
     "state_label": "дані уточнюються",
     "restrictions": [
@@ -35,10 +35,10 @@
       "дані по округах очікуються"
     ],
     "created_at_local": "12.12.2026, 15:00",
-    "expected_sha256": "8e4e46201c569dd5dcda86fc1b2fbba031a00ae610ff010d833387599872ca75"
+    "expected_sha256": "f59a048335a49fa91702d53f8f4efbfce7285d52eb4f2429995ab7cb54ae55bb"
   },
   "status-unavailable.png": {
-    "design_version": "1.2",
+    "design_version": "1.4",
     "renderer": "publisher.graphics.status_card",
     "state_label": "тимчасово недоступні",
     "restrictions": [
@@ -47,6 +47,6 @@
       "довідник громади тимчасово недоступний"
     ],
     "created_at_local": "12.12.2026, 15:00",
-    "expected_sha256": "23aa911ae3f570fa5bea57f01f024cd2a6e8665545182244b794a4aae7d4b2a6"
+    "expected_sha256": "5d6fe111d3336282c75b2c4ac10f497b17fb5b358ba43f00d99b7c295bc4f47c"
   }
 }
