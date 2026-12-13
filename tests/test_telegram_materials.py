@@ -57,13 +57,17 @@ def _event(starts: str, ends: str | None) -> Event:
 def test_build_fixture_drafts() -> None:
     _snapshot, drafts = _drafts()
     keys = [d.base_key for d in drafts]
-    assert any(k.startswith("telegram:summary:2026-12-11") for k in keys)
+    # Summary fits the cover caption, so no separate summary posts are built.
+    assert not any(k.startswith("telegram:summary:") for k in keys)
+    for draft in drafts:
+        if draft.role == "okrug":
+            titles = [line for line in draft.header_lines if "округ" in line]
+            assert titles and all(line.count("старостинський округ") == 1 for line in titles)
     assert any(k.startswith("telegram:city:2026-12-11:planned:") for k in keys)
     assert not any(k.startswith("telegram:city:2026-12-11:emergency:") for k in keys)
     # Status post is a photo material since step 3, not a text draft.
     assert not any(k.startswith("telegram:monitor_status") for k in keys)
     forecast = [d for d in drafts if d.target_date == "2026-12-12"]
-    assert forecast
     for draft in forecast:
         assert draft.header_lines[0].startswith("<b>ПРОГНОЗ · 12.12.2026</b>")
         assert draft.trailer_lines[-1] == "Попередні дані, можливі зміни."

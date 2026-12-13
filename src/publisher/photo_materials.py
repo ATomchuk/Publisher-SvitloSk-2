@@ -21,9 +21,14 @@ from publisher.graphics.cover import render_cover
 from publisher.graphics.design import DESIGN_DIR, GraphicsRefused, load_design
 from publisher.graphics.gpv import render_gpv
 from publisher.graphics.status_card import render_status_card
-from publisher.model import GpvSlice
+from publisher.model import AddressSlice, GpvSlice, Profile
 from publisher.source import SourceSnapshot
-from publisher.telegram_materials import status_caption, status_state
+from publisher.telegram_materials import (
+    cover_caption,
+    status_caption,
+    status_state,
+    summary_lines_for,
+)
 from publisher.timectx import KYIV, RunContext
 
 RecordMap = dict[str, dict[str, Any]]
@@ -89,7 +94,9 @@ def _date_label(target: date) -> str:
 def build_photo_desireds(
     *,
     snapshot: SourceSnapshot,
+    address_slices: dict[str, AddressSlice],
     gpv_slices: dict[str, GpvSlice],
+    profile: Profile | None,
     ctx: RunContext,
     existing_records: RecordMap,
     design_dir: Path = DESIGN_DIR,
@@ -130,25 +137,38 @@ def build_photo_desireds(
 
     today = ctx.today
     tomorrow = ctx.tomorrow
+    today_summary = summary_lines_for(
+        {
+            "emergency": address_slices.get("emergency/today"),
+            "planned": address_slices.get("planned/today"),
+        },
+        profile,
+    )
     add(
         f"telegram:cover:{today.isoformat()}",
         "cover",
         today,
         lambda _created: render_cover("today", today, design_dir=design_dir),
-        f"Журнал знеструмлень на {_date_label(today)}. Старокостянтинівська громада.",
+        cover_caption(today, is_forecast=False, summary_lines=today_summary),
     )
     _add_gpv(
         add, gpv_slices, "gpv/today", today, tomorrow=False, frozen=frozen, design_dir=design_dir
     )
 
     if ctx.now.hour >= 12:
+        tomorrow_summary = summary_lines_for(
+            {
+                "emergency": address_slices.get("emergency/tomorrow"),
+                "planned": address_slices.get("planned/tomorrow"),
+            },
+            profile,
+        )
         add(
             f"telegram:cover:{tomorrow.isoformat()}",
             "cover",
             tomorrow,
             lambda _created: render_cover("tomorrow", tomorrow, design_dir=design_dir),
-            f"Журнал знеструмлень: прогноз на {_date_label(tomorrow)}. "
-            "Старокостянтинівська громада. Попередні дані, можливі зміни.",
+            cover_caption(tomorrow, is_forecast=True, summary_lines=tomorrow_summary),
         )
         _add_gpv(
             add,

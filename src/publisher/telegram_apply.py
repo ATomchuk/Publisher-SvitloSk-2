@@ -135,6 +135,7 @@ def apply_telegram_texts(
     dry_run: bool = False,
     handle_orphans: bool = True,
     all_desired_keys: set[str] | None = None,
+    summary_merged: bool = False,
 ) -> ApplyOutcome:
     """Create/edit text posts to match ``desired``; mutates ``state`` unless dry-run."""
     outcome = ApplyOutcome()
@@ -175,7 +176,7 @@ def apply_telegram_texts(
             _edit(item, state, client, ctx, published_text, outcome, record, str(remote_id))
 
     if handle_orphans:
-        _handle_orphans(desired_keys, state, client, ctx, profile, outcome, dry_run)
+        _handle_orphans(desired_keys, state, client, ctx, profile, outcome, dry_run, summary_merged)
     return outcome
 
 
@@ -302,6 +303,7 @@ def _handle_orphans(
     profile: Profile | None,
     outcome: ApplyOutcome,
     dry_run: bool,
+    summary_merged: bool = False,
 ) -> None:
     for record in list(_materials(state)):
         if record.get("channel") != "telegram" or record.get("role") not in TEXT_ROLES:
@@ -310,6 +312,33 @@ def _handle_orphans(
         if key in desired_keys or record.get("op_state") == "unknown_outcome":
             continue
         if record.get("op_reason") == "day archived":
+            continue
+        if summary_merged and record.get("role") == "summary":
+            # Summary now lives in the cover caption: delete the separate post.
+            if dry_run:
+                outcome.deleted += 1
+                continue
+            assert client is not None
+            remote_id = record.get("remote_id")
+            if not isinstance(remote_id, str):
+                outcome.skipped += 1
+                continue
+            try:
+                client.delete_message(remote_id)
+            except TelegramUnknownOutcome as exc:
+                record.update({"op_state": "unknown_outcome", "last_error": str(exc)[:300]})
+                outcome.unknown.append(key)
+                outcome.skipped += 1
+                continue
+            except PublisherError as exc:
+                record.update({"op_state": "frozen", "last_error": str(exc)[:300]})
+                outcome.frozen.append(key)
+                outcome.skipped += 1
+                continue
+            materials_list = state.get("materials")
+            if isinstance(materials_list, list) and record in materials_list:
+                materials_list.remove(record)
+            outcome.deleted += 1
             continue
         if record.get("role") == "monitor_status":
             continue

@@ -206,7 +206,9 @@ def run_core(
             }
             photos_all, graphics_frozen = build_photo_desireds(
                 snapshot=snapshot,
+                address_slices=address_slices,
                 gpv_slices=gpv_slices,
+                profile=profile,
                 ctx=ctx,
                 existing_records=existing_records,
             )
@@ -266,6 +268,15 @@ def run_core(
                 )
             )
             merge(
+                apply_telegram_photos(
+                    desired=forecast_photos,
+                    state=state_data,
+                    client=telegram_client,
+                    ctx=ctx,
+                    dry_run=dry,
+                )
+            )
+            merge(
                 apply_telegram_texts(
                     desired=tomorrow_texts,
                     state=state_data,
@@ -274,15 +285,7 @@ def run_core(
                     profile=profile,
                     dry_run=dry,
                     all_desired_keys={d.material_key for d in desired},
-                )
-            )
-            merge(
-                apply_telegram_photos(
-                    desired=forecast_photos,
-                    state=state_data,
-                    client=telegram_client,
-                    ctx=ctx,
-                    dry_run=dry,
+                    summary_merged=True,
                 )
             )
             forecast_created = any(

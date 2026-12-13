@@ -360,6 +360,54 @@ def build_telegram_drafts(
     return drafts
 
 
+def summary_lines_for(
+    slices: dict[str, AddressSlice | None], profile: Profile | None
+) -> list[str] | None:
+    """Summary lines (planned/emergency settlement lists), or None if not both usable."""
+    if slices.get("emergency") is None or slices.get("planned") is None:
+        return None
+    lines: list[str] = []
+    for cat in ("planned", "emergency"):
+        model = slices[cat]
+        assert model is not None
+        names: list[str] = []
+        seen_ids: set[str] = set()
+        for event in model.events:
+            sid = event.territory.settlement_id
+            if sid not in seen_ids:
+                seen_ids.add(sid)
+                display, _bare = _settlement_display(profile, sid, event.territory.settlement)
+                names.append(display)
+        names.sort(key=uk_sort_key)
+        label = "Планові знеструмлення" if cat == "planned" else "Аварійні знеструмлення"
+        value = ", ".join(esc(n) for n in names) if names else "відсутні"
+        lines.append(f"<b>{label}:</b> {value}")
+    return lines
+
+
+def cover_caption(target: date, *, is_forecast: bool, summary_lines: list[str] | None) -> str:
+    """Cover photo caption (merged summary when it fits the 1024 limit)."""
+    parts: list[str] = []
+    if is_forecast:
+        parts.append(f"<b>ПРОГНОЗ · {target.strftime('%d.%m.%Y')}</b>")
+        parts.append(f"Журнал: прогноз на {target.strftime('%d.%m.%Y')}.")
+    else:
+        parts.append(f"Журнал на {target.strftime('%d.%m.%Y')}.")
+    if summary_lines:
+        parts.extend(summary_lines)
+    if is_forecast:
+        parts.append(FORECAST_TRAILER)
+    return "\n".join(parts)
+
+
+def summary_fits_caption(target: date, *, is_forecast: bool, summary_lines: list[str]) -> bool:
+    """True when the merged summary fits the Telegram photo caption limit."""
+    return (
+        visible_len(cover_caption(target, is_forecast=is_forecast, summary_lines=summary_lines))
+        <= 1024
+    )
+
+
 def _build_day_drafts(
     snapshot: SourceSnapshot,
     address_slices: dict[str, AddressSlice],
@@ -382,24 +430,12 @@ def _build_day_drafts(
     suffix = "tomorrow" if is_forecast else "today"
     slices = {cat: address_slices.get(f"{cat}/{suffix}") for cat in CATEGORY_ORDER}
 
-    # Summary (only when both categories are usable, i.e. models exist).
-    if slices["emergency"] is not None and slices["planned"] is not None:
-        summary_lines: list[str] = []
-        for cat in ("planned", "emergency"):
-            model = slices[cat]
-            assert model is not None
-            names: list[str] = []
-            seen_ids: set[str] = set()
-            for event in model.events:
-                sid = event.territory.settlement_id
-                if sid not in seen_ids:
-                    seen_ids.add(sid)
-                    display, _bare = _settlement_display(profile, sid, event.territory.settlement)
-                    names.append(display)
-            names.sort(key=uk_sort_key)
-            label = "Планові знеструмлення" if cat == "planned" else "Аварійні знеструмлення"
-            value = ", ".join(esc(n) for n in names) if names else "відсутні"
-            summary_lines.append(f"<b>{label}:</b> {value}")
+    # Summary lives in the cover caption when it fits (one post, not two);
+    # a separate summary text post is built only when it would overflow.
+    summary_lines = summary_lines_for(slices, profile)
+    if summary_lines is not None and not summary_fits_caption(
+        target, is_forecast=is_forecast, summary_lines=summary_lines
+    ):
         drafts.append(
             MaterialDraft(
                 base_key=f"telegram:summary:{date_iso}",
@@ -408,8 +444,8 @@ def _build_day_drafts(
                 header_lines=_with_marker(summary_lines, marker_line),
                 trailer_lines=trailer,
                 source_datasets=(
-                    f"emergency/{'tomorrow' if is_forecast else 'today'}",
-                    f"planned/{'tomorrow' if is_forecast else 'today'}",
+                    f"emergency/{suffix}",
+                    f"planned/{suffix}",
                 ),
             )
         )
@@ -522,9 +558,10 @@ def _okrug_groups(
             _OkrugGroup(
                 key=group_key,
                 title_uk=okrug_name,
-                title=f"{okrug_name} старостинський округ"
-                if okrug_name != "Інші населені пункти"
-                else okrug_name,
+                title=okrug_name
+                if okrug_name == "Інші населені пункти"
+                or "старостинський округ" in okrug_name.lower()
+                else f"{okrug_name} старостинський округ",
             ),
         )
         if sid not in group.events_by_settlement:

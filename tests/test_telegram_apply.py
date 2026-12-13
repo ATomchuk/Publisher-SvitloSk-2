@@ -238,6 +238,20 @@ def test_runner_rollover_closes_yesterday(tmp_path: Path) -> None:
     assert any(call[0] == "edit" and "Миру" in call[2] for call in day12_client.calls)
 
 
+def test_merged_summary_post_is_deleted() -> None:
+    state = empty_state()
+    client = FakeClient()
+    apply_telegram_texts(desired=[SUMMARY], state=state, client=client, ctx=CTX)
+    assert len(state["materials"]) == 1
+    client.calls.clear()
+    outcome = apply_telegram_texts(
+        desired=[], state=state, client=client, ctx=CTX, summary_merged=True
+    )
+    assert outcome.deleted == 1
+    assert client.calls[0][0] == "delete"
+    assert state["materials"] == []
+
+
 def test_runner_dry_run_plans_without_calls_or_state() -> None:
     fetcher = FixtureFetcher(FIXTURES)
     client = FakeClient()
@@ -269,7 +283,12 @@ def test_runner_full_publishes_texts_once(tmp_path: Path) -> None:
     assert ops[0] == "send_photo"  # cover is the first post of the day
     assert "send" in ops and "send_photo" in ops  # texts and photos published
     photo_captions = [call[2] for call in client.calls if call[0] == "send_photo"]
-    assert photo_captions[0].startswith("Журнал знеструмлень на 11.12.2026")
+    assert photo_captions[0].startswith("Журнал на 11.12.2026.")
+    assert "Старокостянтинівська громада" not in photo_captions[0]
+    assert "знеструмлення:</b>" in photo_captions[0]  # merged summary lines
+    assert not any(
+        c[2].startswith("<b>Планові знеструмлення:</b>") for c in client.calls if c[0] == "send"
+    )
     assert photo_captions[1].startswith("Графік погодинних відключень на 11.12.2026")
     assert photo_captions[-1].startswith("<b>Останнє оновлення журналу:</b>")
     gpv_index = ops.index("send_photo", 1)
