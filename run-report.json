@@ -1,0 +1,77 @@
+{
+  "config": {
+    "feed": "configured",
+    "source": "raw",
+    "telegram": "not-configured"
+  },
+  "datasets": {
+    "emergency/today": {
+      "error": null,
+      "sha256": "44a01350f7854543dd36c9e61366fcdaf3932b2e68aafbb7707e920ffbb4ef82",
+      "status": "ok"
+    },
+    "emergency/tomorrow": {
+      "error": null,
+      "sha256": "c7d796aeb366e7e63b07f8e645f13a98e19760bbfdc0d95fd5971e6397f6a735",
+      "status": "ok"
+    },
+    "gpv/today": {
+      "error": null,
+      "sha256": "67e5e594a93fd869462b3f41c5063e390579813d3a0e56708a02d1e46c142953",
+      "status": "updated",
+      "unparsed_notice": null
+    },
+    "gpv/tomorrow": {
+      "error": null,
+      "sha256": "3eefa5fba4ac5ab317b39024fe7e8fb6a4223ff424ebb762e3cef7ded805c7d1",
+      "status": "waiting",
+      "unparsed_notice": null
+    },
+    "planned/today": {
+      "error": null,
+      "sha256": "b0de99bfd7f11762c8dfb8b1684b5d27268574e163875ef811149d5f82957793",
+      "status": "ok"
+    },
+    "planned/tomorrow": {
+      "error": null,
+      "sha256": "a2ed7bf9b78bc9ee43ec42145803c68ab7aeb03018ceb28f96c07bf3a8652709",
+      "status": "ok"
+    }
+  },
+  "duration_ms": 0,
+  "finished_at": "2026-12-13T15:51:11.325087+02:00",
+  "frozen_materials": [],
+  "mode": "feed-only",
+  "outputs": {
+    "facebook": {
+      "created": 0,
+      "deleted": 0,
+      "edited": 0,
+      "skipped": 0
+    },
+    "feed": {
+      "created": 1,
+      "deleted": 0,
+      "edited": 0,
+      "skipped": 0
+    },
+    "telegram": {
+      "created": 0,
+      "deleted": 0,
+      "edited": 0,
+      "skipped": 0
+    }
+  },
+  "result": "ok",
+  "run_id": "20261213T135111Z-10db50b8",
+  "started_at": "2026-12-13T15:51:11.324943+02:00",
+  "unknown_datasets": [
+    "planned/upcoming",
+    "stats/daily",
+    "stats/weekly",
+    "subqueues/changes",
+    "subqueues/registry",
+    "subqueues/tree"
+  ],
+  "unknown_outcomes": []
+}
