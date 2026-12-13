@@ -132,7 +132,7 @@ def _cell_html(
     plate_h = float(params["height"])
     plate_gap = float(params["gap"])
     plate_font = params["font"]
-    header_h = 26.0
+    header_h = 30.0
     if no_outage:
         plates_h = 54.0
         chips = (
@@ -258,8 +258,8 @@ html,body{{margin:0;padding:0;background:{palette["canvas"]};}}
 <rect x="40" y="2184" width="1200" height="240" rx="24" fill="#FFFFFF" stroke="{palette["card_border"]}" stroke-width="1.5"/>
 <rect x="40" y="2210" width="10" height="188" rx="5" fill="{palette["state_on"]}"/>
 <text x="76" y="2258" font-family="Open Sans" font-weight="800" font-size="{gpv["footer"]["heading_font"]}" fill="{palette["state_off"]}">{esc(gpv["footer"]["heading"])}</text>
-<text x="76" y="2304" font-family="Open Sans" font-weight="400" font-size="{gpv["footer"]["description_font"]}" fill="{palette["body_text"]}">{esc(gpv["footer"]["description"][0])}</text>
-<text x="76" y="2338" font-family="Open Sans" font-weight="400" font-size="{gpv["footer"]["description_font"]}" fill="{palette["body_text"]}">{esc(gpv["footer"]["description"][1])}</text>
+<text x="76" y="2308" font-family="Open Sans" font-weight="400" font-size="{gpv["footer"]["description_font"]}" fill="{palette["body_text"]}">{esc(gpv["footer"]["description"][0])}</text>
+<text x="76" y="2344" font-family="Open Sans" font-weight="400" font-size="{gpv["footer"]["description_font"]}" fill="{palette["body_text"]}">{esc(gpv["footer"]["description"][1])}</text>
 <text x="76" y="2398" font-family="Roboto" font-weight="500" font-size="{gpv["footer"]["system_id_font"]}" fill="{palette["secondary"]}">{esc(system_id)}</text>
 <text x="{logo_text_x:.1f}" y="{logo_baseline:.1f}" font-family="Roboto" font-weight="900" font-size="{logo["font_size"]}" letter-spacing="{logo["letter_spacing"]}"><tspan fill="{palette["state_on"]}">Svitlo</tspan><tspan fill="{palette["state_off"]}">Sk</tspan></text>
 </svg>

@@ -97,7 +97,7 @@ def build_cover_html(
     icon_size = covers["logo_icon_size"]
     visible = icon_size * 0.902
     logo_text_x = logo["x"] + icon_size + visible * 0.19 - icon_size * 0.0488
-    logo_baseline = logo["y"] + icon_size / 2 + 45.99 / 2
+    logo_baseline = logo["y"] + icon_size / 2 + (covers["logo_font_size"] * 0.711) / 2
     title = spec["title"]
     plaque = spec["community_plaque"]
     pin = plaque["pin"]

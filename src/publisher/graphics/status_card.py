@@ -50,12 +50,12 @@ class StatusCardSpec:
     qr_icon_size: int = 48
     qr_label: str = "SvitloSk"
     qr_url: str = QR_URL
-    eyebrow_size: int = 26
-    state_size: int = 72
-    restrictions_size: int = 30
-    restrictions_line_height: int = 48
-    system_size: int = 19
-    qr_label_size: int = 24
+    eyebrow_size: int = 30
+    state_size: int = 74
+    restrictions_size: int = 34
+    restrictions_line_height: int = 52
+    system_size: int = 21
+    qr_label_size: int = 27
 
     @classmethod
     def from_design(cls, path: Path | None = None) -> StatusCardSpec:
@@ -88,12 +88,12 @@ class StatusCardSpec:
             qr_icon_size=icon_size or 48,
             qr_label=str(block.get("qr_label", {}).get("text", "SvitloSk")),
             qr_url=str(qr_block.get("url", QR_URL)),
-            eyebrow_size=size_of("eyebrow", 26),
-            state_size=size_of("state", 72),
-            restrictions_size=size_of("restrictions", 30),
-            restrictions_line_height=int_of(block.get("restrictions", {}), "line_height", 48),
-            system_size=size_of("system_id", 19),
-            qr_label_size=size_of("qr_label", 24),
+            eyebrow_size=size_of("eyebrow", 30),
+            state_size=size_of("state", 74),
+            restrictions_size=size_of("restrictions", 34),
+            restrictions_line_height=int_of(block.get("restrictions", {}), "line_height", 52),
+            system_size=size_of("system_id", 21),
+            qr_label_size=size_of("qr_label", 27),
         )
 
 

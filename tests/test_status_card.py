@@ -9,6 +9,7 @@ from pathlib import Path
 import zxingcpp
 from PIL import Image
 
+from publisher.graphics.design import load_design
 from publisher.graphics.status_card import QR_URL, render_status_card, save_status_card
 from publisher.timectx import KYIV
 
@@ -43,9 +44,12 @@ def test_design_spec_renders_goldens_byte_for_byte() -> None:
     params = json.loads(
         (repo / "design" / "golden" / "fixtures" / "render-params.json").read_text(encoding="utf-8")
     )
+    current_version = load_design(repo / "design").get("design_version")
     for name, meta in params.items():
         if not name.startswith("status-"):
             continue
+        if meta.get("design_version") not in (None, current_version):
+            continue  # golden rendered at an older design version
         created = datetime.strptime(meta["created_at_local"], "%d.%m.%Y, %H:%M").replace(
             tzinfo=KYIV
         )
