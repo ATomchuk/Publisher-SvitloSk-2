@@ -23,6 +23,10 @@ on:
         description: "Delete and recreate tomorrow's forecast block in correct order"
         type: boolean
         default: false
+      rebuild_day:
+        description: "Delete and recreate today's and tomorrow's whole set in correct order"
+        type: boolean
+        default: false
   repository_dispatch:
     types: [svitlosk-data-changed]
   schedule:
@@ -134,6 +138,7 @@ jobs:
           MODE="${MODE_INPUT:-auto}"
           if [ -z "$MODE" ] || [ "$MODE" = "auto" ]; then MODE=full; fi
           REBUILD_ARG=""
+          if [ "${{ inputs.rebuild_day }}" = "true" ]; then REBUILD_ARG="--rebuild-day"; fi
           if [ "${{ inputs.rebuild_forecast }}" = "true" ]; then REBUILD_ARG="--rebuild-forecast"; fi
           mkdir -p ../feed_branch ../state_branch
           if [ "$MODE" = "dry-run" ]; then

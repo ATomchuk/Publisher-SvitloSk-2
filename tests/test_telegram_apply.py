@@ -300,6 +300,47 @@ def test_runner_rebuild_forecast_recreates_block(tmp_path: Path) -> None:
             assert tomorrow_after[key] != old_remote
 
 
+def test_runner_rebuild_day_recreates_set_in_order(tmp_path: Path) -> None:
+    fetcher = FixtureFetcher(FIXTURES)
+    store = FileStateStore(tmp_path / "state.json")
+    first_client = FakeClient()
+    run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=first_client,
+    )
+    before = store.read()
+    cover_before = next(
+        m for m in before["materials"] if m.get("material_key") == "telegram:cover:2026-12-11"
+    )
+
+    second_client = FakeClient()
+    second_client.next_id = 500
+    run = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=second_client,
+        rebuild_day=True,
+    )
+    assert run.result == "ok"
+    assert any(c[0] == "delete" for c in second_client.calls)
+    photo_captions = [c[2] for c in second_client.calls if c[0] == "send_photo"]
+    assert photo_captions[0].startswith("Журнал знеструмлень на 11.12.2026.")
+    assert photo_captions[-1].startswith("<b>Останнє оновлення журналу:</b>")
+    assert not any(c[2].startswith("<b>ОНОВЛЕНО</b>") for c in second_client.calls)
+    after = store.read()
+    cover_after = next(
+        m for m in after["materials"] if m.get("material_key") == "telegram:cover:2026-12-11"
+    )
+    assert cover_after["remote_id"] != cover_before["remote_id"]
+
+
 def test_runner_dry_run_plans_without_calls_or_state() -> None:
     fetcher = FixtureFetcher(FIXTURES)
     client = FakeClient()

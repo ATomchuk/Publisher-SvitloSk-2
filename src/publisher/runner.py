@@ -109,6 +109,7 @@ def run_core(
     telegram_client: TelegramTextClient | None = None,
     feed_dir: Path | None = None,
     rebuild_forecast: bool = False,
+    rebuild_day: bool = False,
     config: dict[str, Any] | None = None,
     finished_at: datetime | None = None,
     months: tuple[str, ...] | None = None,
@@ -199,6 +200,40 @@ def run_core(
                 merge(closing)
                 if not dry and not closing.frozen and not closing.unknown:
                     state_data["last_rotation_date"] = ctx.today.isoformat()
+
+            if rebuild_day:
+                # Manual full-day rebuild: delete today's and tomorrow's
+                # materials so the normal apply recreates the whole set
+                # fresh in the correct chronological order (cover first).
+                rebuilt_day = ApplyOutcome()
+                materials_list = state_data.get("materials")
+                if isinstance(materials_list, list):
+                    keep_day: list[Any] = []
+                    for record in list(materials_list):
+                        if not (
+                            isinstance(record, dict)
+                            and record.get("channel") == "telegram"
+                            and isinstance(record.get("target_date"), str)
+                            and record["target_date"] >= ctx.today.isoformat()
+                        ):
+                            keep_day.append(record)
+                            continue
+                        remote_id = record.get("remote_id")
+                        if dry:
+                            rebuilt_day.deleted += 1
+                            keep_day.append(record)
+                            continue
+                        if isinstance(remote_id, str):
+                            assert telegram_client is not None
+                            try:
+                                telegram_client.delete_message(remote_id)
+                                rebuilt_day.deleted += 1
+                            except PublisherError:
+                                rebuilt_day.frozen.append(str(record.get("material_key", "")))
+                                keep_day.append(record)
+                    if not dry:
+                        state_data["materials"] = keep_day
+                merge(rebuilt_day)
 
             if rebuild_forecast:
                 # Manual one-off: delete tomorrow's materials so the normal

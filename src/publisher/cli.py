@@ -67,6 +67,11 @@ def _add_run_options(parser: argparse.ArgumentParser) -> None:
         help="delete tomorrow's materials and recreate them in correct order",
     )
     parser.add_argument(
+        "--rebuild-day",
+        action="store_true",
+        help="delete today's and tomorrow's materials and recreate the whole set in correct order",
+    )
+    parser.add_argument(
         "--date", type=date.fromisoformat, default=None, help="override today (YYYY-MM-DD)"
     )
 
@@ -120,6 +125,7 @@ def _run_core(args: argparse.Namespace) -> int:
         telegram_client=telegram_client,
         feed_dir=args.feed_dir,
         rebuild_forecast=args.rebuild_forecast,
+        rebuild_day=args.rebuild_day,
         config={
             "source": "fixtures" if args.fixtures is not None else "raw",
             "telegram": "configured" if telegram_client is not None else "not-configured",
