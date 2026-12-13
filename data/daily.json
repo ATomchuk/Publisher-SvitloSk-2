@@ -1,0 +1,119 @@
+{
+  "community": {
+    "id": "UA68040390000011141",
+    "name": "Старокостянтинівська міська територіальна громада"
+  },
+  "days": [
+    {
+      "date": "2026-12-13",
+      "label": "today",
+      "localities": [],
+      "status": "ready"
+    },
+    {
+      "date": "2026-12-14",
+      "label": "tomorrow",
+      "localities": [
+        {
+          "events": [
+            {
+              "end_time": "16:18",
+              "ends_after_day": false,
+              "ends_at": "2026-12-14T16:18:00+02:00",
+              "id": "pl-UA68040390010084208-20261214T0818-5a74c9",
+              "start_time": "08:18",
+              "starts_at": "2026-12-14T08:18:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Болбочана",
+                "вул. Миру"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            },
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-14T17:00:00+02:00",
+              "id": "pl-UA68040390010084208-20261214T1000-301ac8",
+              "start_time": "10:00",
+              "starts_at": "2026-12-14T10:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Коліщенська",
+                "вул. Миру",
+                "вул. Наливайка",
+                "вул. Острозького",
+                "вул. Рудяка",
+                "вул. Сірка",
+                "вул. Смотрицьких"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            }
+          ],
+          "id": "UA68040390010084208",
+          "name": "м. Старокостянтинів",
+          "type": "administrative_center"
+        },
+        {
+          "events": [
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-14T17:00:00+02:00",
+              "id": "pl-UA68040390190072798-20261214T0900-185956",
+              "start_time": "09:00",
+              "starts_at": "2026-12-14T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Леніна",
+                "вул. Мирна",
+                "вул. Сагайдачного",
+                "вул. Урожайна",
+                "пров. Кленовий",
+                "пров. Травневий"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            }
+          ],
+          "id": "UA68040390190072798",
+          "name": "с. Демківці",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-14T17:00:00+02:00",
+              "id": "pl-UA68040390540018842-20261214T0900-53b444",
+              "start_time": "09:00",
+              "starts_at": "2026-12-14T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            }
+          ],
+          "id": "UA68040390540018842",
+          "name": "с. Попівці",
+          "type": "starostynskyi_okrug"
+        }
+      ],
+      "status": "ready"
+    }
+  ],
+  "kind": "svitlosk.daily",
+  "schema_version": 1,
+  "status": "ok",
+  "timezone": "Europe/Kyiv",
+  "updated_at": "2026-12-13T15:51:11.324943+02:00"
+}
