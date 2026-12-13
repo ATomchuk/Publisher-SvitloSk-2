@@ -45,17 +45,17 @@ class StatusCardSpec:
     inset: int = 28
     card_radius: int = 24
     accent_width: int = 10
-    qr_frame: int = 252
-    qr_code: int = 204
-    qr_icon_size: int = 48
+    qr_frame: int = 300
+    qr_code: int = 244
+    qr_icon_size: int = 56
     qr_label: str = "SvitloSk"
     qr_url: str = QR_URL
     eyebrow_size: int = 30
-    state_size: int = 74
+    state_size: int = 80
     restrictions_size: int = 34
     restrictions_line_height: int = 52
     system_size: int = 21
-    qr_label_size: int = 27
+    qr_label_size: int = 44
 
     @classmethod
     def from_design(cls, path: Path | None = None) -> StatusCardSpec:
@@ -83,17 +83,17 @@ class StatusCardSpec:
             inset=int_of(canvas, "margin", 28),
             card_radius=int_of(block.get("card", {}), "radius", 24),
             accent_width=int_of(block.get("accent_bar", {}), "width", 10),
-            qr_frame=int_of(block, "qr_frame", 252),
-            qr_code=int_of(block, "qr_code", 204),
+            qr_frame=int_of(block, "qr_frame", 300),
+            qr_code=int_of(block, "qr_code", 244),
             qr_icon_size=icon_size or 48,
             qr_label=str(block.get("qr_label", {}).get("text", "SvitloSk")),
             qr_url=str(qr_block.get("url", QR_URL)),
             eyebrow_size=size_of("eyebrow", 30),
-            state_size=size_of("state", 74),
+            state_size=size_of("state", 80),
             restrictions_size=size_of("restrictions", 34),
             restrictions_line_height=int_of(block.get("restrictions", {}), "line_height", 52),
             system_size=size_of("system_id", 21),
-            qr_label_size=size_of("qr_label", 27),
+            qr_label_size=size_of("qr_label", 44),
         )
 
 
@@ -158,17 +158,24 @@ def render_status_card(
 
     eyebrow_font = _font("OpenSans-Bold.ttf", spec.eyebrow_size)
     state_font = _font("Roboto-Bold.ttf", spec.state_size)
+    # Shrink the state label if it would collide with the QR frame.
+    qr_frame_x0 = spec.width - inset - spec.qr_frame - 36
+    state_avail = qr_frame_x0 - (left_x + 48) - 24
+    state_width = draw.textlength(state_label, font=state_font)
+    if state_width > state_avail and state_width > 0:
+        shrunk = max(40, int(spec.state_size * state_avail / state_width))
+        state_font = _font("Roboto-Bold.ttf", shrunk)
     body_font = _font("OpenSans-Regular.ttf", spec.restrictions_size)
     small_font = _font("Roboto-Medium.ttf", spec.system_size)
 
     draw.text((left_x, inset + 28), "ЖУРНАЛ ЗНЕСТРУМЛЕНЬ SVITLOSK", font=eyebrow_font, fill=MUTED)
 
     dot_color = STATE_DOT_COLORS.get(state_label, GRAPHITE)
-    dot_y = inset + 112
+    dot_y = inset + 132
     draw.ellipse((left_x, dot_y, left_x + 30, dot_y + 30), fill=dot_color)
     draw.text((left_x + 48, dot_y - 20), state_label, font=state_font, fill=GRAPHITE)
 
-    y = dot_y + 90
+    y = dot_y + 96
     shown = restrictions[:3]
     for restriction in shown:
         draw.text((left_x, y), f"— {restriction}", font=body_font, fill=BODY)
@@ -194,10 +201,18 @@ def render_status_card(
     qr = _qr_image(spec)
     pad = (frame - spec.qr_code) // 2
     image.paste(qr, (frame_x0 + pad, frame_y0 + pad))
-    label_font = _font("Roboto-Bold.ttf", spec.qr_label_size)
-    label_width = draw.textlength(spec.qr_label, font=label_font)
+    label_font = _font("Roboto-Black.ttf", spec.qr_label_size)
+    label_parts = (
+        [("Svitlo", ORANGE), ("Sk", GRAPHITE)]
+        if spec.qr_label == "SvitloSk"
+        else [(spec.qr_label, GRAPHITE)]
+    )
+    label_width = sum(draw.textlength(part, font=label_font) for part, _color in label_parts)
     label_x = frame_x0 + (frame - label_width) / 2
-    draw.text((label_x, frame_y0 + frame + 8), spec.qr_label, font=label_font, fill=GRAPHITE)
+    part_x = label_x
+    for part, color in label_parts:
+        draw.text((part_x, frame_y0 + frame + 10), part, font=label_font, fill=color)
+        part_x += draw.textlength(part, font=label_font)
     return image
 
 
