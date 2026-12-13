@@ -1,19 +1,19 @@
 {
   "cover_published_date": null,
-  "last_rotation_date": "2026-12-13",
+  "last_rotation_date": "2026-12-14",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-13T23:01:26.781346+02:00",
-    "source:emergency/tomorrow": "2026-12-13T23:01:26.781346+02:00",
-    "source:gpv/today": "2026-12-13T23:01:26.781346+02:00",
+    "source:emergency/today": "2026-12-14T00:03:46.293275+02:00",
+    "source:emergency/tomorrow": "2026-12-14T00:03:46.293275+02:00",
+    "source:gpv/today": "2026-12-14T00:03:46.293275+02:00",
     "source:gpv/tomorrow": "2026-12-13T23:01:26.781346+02:00",
-    "source:planned/today": "2026-12-13T23:01:26.781346+02:00",
+    "source:planned/today": "2026-12-14T00:03:46.293275+02:00",
     "source:planned/tomorrow": "2026-12-13T23:01:26.781346+02:00"
   },
   "materials": [
     {
       "channel": "feed",
       "cleanup_attempts": 0,
-      "content_hash": "39e2b5ebb64f44d8d13e4e91f647770eef19a4dfa8d950a265131af597c2f1b6",
+      "content_hash": "d5b955519ed1b5a75b6ba4bbb9fd4af3bf56699a29d01ca018dae139409ba57e",
       "event_uids": [
         "pl-UA68040390010084208-20261214T0818-5a74c9",
         "pl-UA68040390010084208-20261214T1000-301ac8",
@@ -21,7 +21,7 @@
         "pl-UA68040390540018842-20261214T0900-53b444"
       ],
       "first_published_at": "2026-12-13T15:51:11.324943+02:00",
-      "last_edited_at": "2026-12-13T15:51:11.324943+02:00",
+      "last_edited_at": "2026-12-14T00:03:46.293275+02:00",
       "last_error": null,
       "material_key": "feed:daily_contract",
       "op_state": "active",
@@ -76,128 +76,128 @@
       "target_date": "2026-12-13"
     },
     {
-      "caption_hash": "9431dcfa9c55989c30741310aea24fcec0d7e6c18d1c50448a5ec907cdc5fe69",
+      "caption_hash": "db94944c35673c39b7941ed3685926f8d6d33edfe4e044499c997cac08b96cd3",
       "channel": "telegram",
       "cleanup_attempts": 0,
-      "content_hash": "b3035caef87bfb59e78856cf4b98e486644371b0b40326b89af26995371b01c2",
+      "content_hash": "f9286eadb4387cb162d709183ff19557387f9ffe746d86ceed74b4ebd9860bc9",
       "design_version": "1.5",
       "event_uids": [],
-      "first_published_at": "2026-12-13T23:01:26.781346+02:00",
-      "last_edited_at": "2026-12-13T23:01:26.781346+02:00",
+      "first_published_at": "2026-12-14T00:03:46.293275+02:00",
+      "last_edited_at": "2026-12-14T00:03:46.293275+02:00",
       "last_error": null,
       "material_key": "telegram:cover:2026-12-14",
       "op_state": "active",
       "part": null,
-      "remote_id": "1373",
-      "render_created_at": "13.12.2026, 23:01",
+      "remote_id": "1383",
+      "render_created_at": "14.12.2026, 00:03",
       "role": "cover",
       "source_datasets": [],
       "target_date": "2026-12-14"
     },
     {
-      "caption_hash": "2598589e2973c05a54c24da5e8f80b8f771d2223bc9a18d025a5f6fb7b7f2fb7",
       "channel": "telegram",
       "cleanup_attempts": 0,
-      "content_hash": "8e8cbfcd71eb76b530df9d58e450820952b5814863f6f3fbbefa1a916e8cc8c1",
-      "design_version": "1.5",
-      "event_uids": [],
-      "first_published_at": "2026-12-13T23:01:26.781346+02:00",
-      "last_edited_at": "2026-12-13T23:01:26.781346+02:00",
-      "last_error": null,
-      "material_key": "telegram:gpv:2026-12-14",
-      "op_state": "active",
-      "part": null,
-      "remote_id": "1374",
-      "render_created_at": "13.12.2026, 23:01",
-      "role": "gpv",
-      "source_datasets": [
-        "gpv/tomorrow"
-      ],
-      "target_date": "2026-12-14"
-    },
-    {
-      "channel": "telegram",
-      "cleanup_attempts": 0,
-      "content_hash": "ed0f333e0bfde002148a658430d57e6ae095932fd4f593ad6f8cc7e65b5ab62d",
+      "content_hash": "79ffad065330e7a5e8420a513f0ba99c3e0e6597fb3da998935d55e7da0e3eda",
       "event_uids": [
         "pl-UA68040390010084208-20261214T0818-5a74c9",
         "pl-UA68040390010084208-20261214T1000-301ac8"
       ],
-      "first_published_at": "2026-12-13T23:01:26.781346+02:00",
-      "last_edited_at": "2026-12-13T23:01:26.781346+02:00",
+      "first_published_at": "2026-12-14T00:03:46.293275+02:00",
+      "last_edited_at": "2026-12-14T00:03:46.293275+02:00",
       "last_error": null,
-      "last_text": "<b>ПРОГНОЗ · 14.12.2026</b>\n<b>м. Старокостянтинів</b>\n<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (08:18–16:18)</b>\n- вул. Болбочана, буд. 1/1 блок А, 1/6\n- вул. Миру, буд. 1/3 кв.2, 1/29, 1/30, 1/31, 1/32, 1/33, 1/33 блок 1, 1/43, 1/44, 1/81, 1/108, 1/132, 1/133, 1/134, 1/137, 1/137 блок 1, 1/137 блок 2, 1/138, 1/140, 1/141, 1/142, 1/143, 1/144, 1/200, 36, 44/3\n<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (10:00–17:00)</b>\n- вул. Коліщенська, буд. 1, 2, 3, 4, 5, 6, 6А, 7, 7/1, 7/2, 8, 9\n- вул. Миру, буд. 11 бокс 31\n- вул. Наливайка, буд. 22/1, 24, 26, 28, 29, 30, 31, 31/1, 32, 34, 36\n- вул. Острозького, буд. 13, 13 бокс 3, 13/8, 15, 15 блок 1, 17, 17 блок 1, 17/2, 17/4, 17/5, 20, 22, 22/5, 24, 24/1, 24/2, 24/4, 26, 26/1, 28, 28/5, б.1\n- вул. Рудяка, буд. 12, 14, 31, 33, 37, 39, 41, 45, 47, 49, 49/2, 51\n- вул. Смотрицьких, буд. 1, 1/1, 2, 4, 6, 8, 10, 10/1, 12\n- вул. Сірка, буд. 1, 1/1, 2/3, 3, 4, 5, 5/1, 6, 7/2, 8, 9/1, 10, 10/1, 11, 12/1, 14, 18, 20, 22, 24, 24/2, 26, 28/1, 30\nПопередні дані, можливі зміни.",
+      "last_text": "<b>м. Старокостянтинів</b>\n<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (08:18–16:18)</b>\n- вул. Болбочана, буд. 1/1 блок А, 1/6\n- вул. Миру, буд. 1/3 кв.2, 1/29, 1/30, 1/31, 1/32, 1/33, 1/33 блок 1, 1/43, 1/44, 1/81, 1/108, 1/132, 1/133, 1/134, 1/137, 1/137 блок 1, 1/137 блок 2, 1/138, 1/140, 1/141, 1/142, 1/143, 1/144, 1/200, 36, 44/3\n<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (10:00–17:00)</b>\n- вул. Коліщенська, буд. 1, 2, 3, 4, 5, 6, 6А, 7, 7/1, 7/2, 8, 9\n- вул. Миру, буд. 11 бокс 31\n- вул. Наливайка, буд. 22/1, 24, 26, 28, 29, 30, 31, 31/1, 32, 34, 36\n- вул. Острозького, буд. 13, 13 бокс 3, 13/8, 15, 15 блок 1, 17, 17 блок 1, 17/2, 17/4, 17/5, 20, 22, 22/5, 24, 24/1, 24/2, 24/4, 26, 26/1, 28, 28/5, б.1\n- вул. Рудяка, буд. 12, 14, 31, 33, 37, 39, 41, 45, 47, 49, 49/2, 51\n- вул. Смотрицьких, буд. 1, 1/1, 2, 4, 6, 8, 10, 10/1, 12\n- вул. Сірка, буд. 1, 1/1, 2/3, 3, 4, 5, 5/1, 6, 7/2, 8, 9/1, 10, 10/1, 11, 12/1, 14, 18, 20, 22, 24, 24/2, 26, 28/1, 30",
       "material_key": "telegram:city:2026-12-14:planned:UA68040390010084208:part1",
       "op_state": "active",
       "part": 1,
-      "remote_id": "1375",
+      "remote_id": "1384",
       "role": "city",
       "source_datasets": [
-        "planned/tomorrow"
+        "planned/today"
       ],
       "target_date": "2026-12-14"
     },
     {
       "channel": "telegram",
       "cleanup_attempts": 0,
-      "content_hash": "444c02b4a42954e393ff405a34507dd3a42ba5f6ac8e79e0de713177d1232a47",
+      "content_hash": "b088d2ce90443d3c18216b66cfe84947340f720c0e9f04d1e6daaf6cd08d0c56",
       "event_uids": [
         "pl-UA68040390540018842-20261214T0900-53b444"
       ],
-      "first_published_at": "2026-12-13T23:01:26.781346+02:00",
-      "last_edited_at": "2026-12-13T23:01:26.781346+02:00",
+      "first_published_at": "2026-12-14T00:03:46.293275+02:00",
+      "last_edited_at": "2026-12-14T00:03:46.293275+02:00",
       "last_error": null,
-      "last_text": "<b>ПРОГНОЗ · 14.12.2026</b>\n<b>Пашковецький старостинський округ</b>\n<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–17:00)</b>\n- вул. Центральна, буд. 1, 25, 68, 70\nПопередні дані, можливі зміни.",
+      "last_text": "<b>Пашковецький старостинський округ</b>\n<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–17:00)</b>\n- вул. Центральна, буд. 1, 25, 68, 70",
       "material_key": "telegram:okrug:2026-12-14:planned:pashkovetskyi:part1",
       "op_state": "active",
       "part": 1,
-      "remote_id": "1376",
+      "remote_id": "1385",
       "role": "okrug",
       "source_datasets": [
-        "planned/tomorrow"
+        "planned/today"
       ],
       "target_date": "2026-12-14"
     },
     {
       "channel": "telegram",
       "cleanup_attempts": 0,
-      "content_hash": "c716911be7f2353b7d0b5e52c18901943db78afd18fd52ca687ee28df6231e93",
+      "content_hash": "6f25596ad95f1b107070215408f07c1f37899b9f00090dae5fbfb94cc7175bd6",
       "event_uids": [
         "pl-UA68040390190072798-20261214T0900-185956"
       ],
-      "first_published_at": "2026-12-13T23:01:26.781346+02:00",
-      "last_edited_at": "2026-12-13T23:01:26.781346+02:00",
+      "first_published_at": "2026-12-14T00:03:46.293275+02:00",
+      "last_edited_at": "2026-12-14T00:03:46.293275+02:00",
       "last_error": null,
-      "last_text": "<b>ПРОГНОЗ · 14.12.2026</b>\n<b>Радковецький старостинський округ</b>\n<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–17:00)</b>\n- вул. Леніна, буд. 21, 25, 29, 42\n- вул. Мирна, буд. 2, 3, 4, 5, 6, 7, 17, 19\n- вул. Сагайдачного, буд. 9, 15, 16, 17, 18, 20, 22, 23, 24, 26, 27, 28, 30, 32, 33, 34, 35, 36\n- вул. Урожайна, буд. 1, 2, 3, 5, 7, 8, 9, 10, 11, 15, 17\n- пров. Кленовий, буд. 2, 3, 5, 7\n- пров. Травневий, буд. 3\nПопередні дані, можливі зміни.",
+      "last_text": "<b>Радковецький старостинський округ</b>\n<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–17:00)</b>\n- вул. Леніна, буд. 21, 25, 29, 42\n- вул. Мирна, буд. 2, 3, 4, 5, 6, 7, 17, 19\n- вул. Сагайдачного, буд. 9, 15, 16, 17, 18, 20, 22, 23, 24, 26, 27, 28, 30, 32, 33, 34, 35, 36\n- вул. Урожайна, буд. 1, 2, 3, 5, 7, 8, 9, 10, 11, 15, 17\n- пров. Кленовий, буд. 2, 3, 5, 7\n- пров. Травневий, буд. 3",
       "material_key": "telegram:okrug:2026-12-14:planned:radkovetskyi:part1",
       "op_state": "active",
       "part": 1,
-      "remote_id": "1377",
+      "remote_id": "1386",
       "role": "okrug",
       "source_datasets": [
-        "planned/tomorrow"
+        "planned/today"
       ],
       "target_date": "2026-12-14"
     },
     {
-      "caption_hash": "0c05bdab4699a47097ae9054562c60877436040040549f6e58f62ce7f24a4000",
+      "caption_hash": "da6397f916c4da322960c82802eee0006c76c6a399ac05e30bf3abd49a1266a5",
       "channel": "telegram",
       "cleanup_attempts": 0,
-      "content_hash": "dc3b70197f9d58d57f7ed3fb84fa9a094e2d4c65456c5e3c2b883aa6fafe3b5a",
+      "content_hash": "00d533764c08616e1d0ffc2e68c63005d70fb5ef5e905117494d4a09e8b91116",
       "design_version": "1.5",
       "event_uids": [],
-      "first_published_at": "2026-12-13T23:01:26.781346+02:00",
-      "last_edited_at": "2026-12-13T23:01:26.781346+02:00",
+      "first_published_at": "2026-12-14T00:03:46.293275+02:00",
+      "last_edited_at": "2026-12-14T00:03:46.293275+02:00",
       "last_error": null,
-      "material_key": "telegram:monitor_status:2026-12-13",
+      "material_key": "telegram:gpv:2026-12-14",
+      "op_state": "active",
+      "part": null,
+      "remote_id": "1387",
+      "render_created_at": "14.12.2026, 00:03",
+      "role": "gpv",
+      "source_datasets": [
+        "gpv/today"
+      ],
+      "target_date": "2026-12-14"
+    },
+    {
+      "caption_hash": "526ef8f0bcbaa6206f42570dd7bcd7385c61ddccb638201c6ede64866f5c103c",
+      "channel": "telegram",
+      "cleanup_attempts": 0,
+      "content_hash": "14d3f1643ddb97b5a473f962a8fea2fc7cad7ab98f5801d93a9e1c265202d551",
+      "design_version": "1.5",
+      "event_uids": [],
+      "first_published_at": "2026-12-14T00:03:46.293275+02:00",
+      "last_edited_at": "2026-12-14T00:03:46.293275+02:00",
+      "last_error": null,
+      "material_key": "telegram:monitor_status:2026-12-14",
       "op_reason": "pinned",
       "op_state": "active",
       "part": null,
-      "remote_id": "1378",
-      "render_created_at": "13.12.2026, 23:01",
+      "remote_id": "1388",
+      "render_created_at": "14.12.2026, 00:03",
       "role": "monitor_status",
       "source_datasets": [],
-      "target_date": "2026-12-13"
+      "target_date": "2026-12-14"
     }
   ],
   "schema_version": 1
