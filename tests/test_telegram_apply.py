@@ -287,7 +287,7 @@ def test_runner_rebuild_forecast_recreates_block(tmp_path: Path) -> None:
     assert any(c[0] == "delete" for c in second_client.calls)
     forecast_cover = [c for c in second_client.calls if c[0] == "send_photo" and "ПРОГНОЗ" in c[2]]
     assert forecast_cover
-    assert forecast_cover[0][2].startswith("<b>ПРОГНОЗ · 12.12.2026</b>\nЖурнал знеструмлень\n")
+    assert forecast_cover[0][2].startswith("Журнал знеструмлень на 12.12.2026 ПРОГНОЗ\n")
     assert not any(c[2].startswith("<b>ОНОВЛЕНО</b>") for c in second_client.calls)
     after = store.read()
     tomorrow_after = {

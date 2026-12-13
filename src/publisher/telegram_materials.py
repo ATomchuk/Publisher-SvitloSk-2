@@ -391,8 +391,7 @@ def cover_caption(target: date, *, is_forecast: bool, summary_lines: list[str] |
     """Cover photo caption (merged summary when it fits the 1024 limit)."""
     parts: list[str] = []
     if is_forecast:
-        parts.append(f"<b>ПРОГНОЗ · {target.strftime('%d.%m.%Y')}</b>")
-        parts.append("Журнал знеструмлень")
+        parts.append(f"Журнал знеструмлень на {target.strftime('%d.%m.%Y')} ПРОГНОЗ")
     else:
         parts.append(f"Журнал знеструмлень на {target.strftime('%d.%m.%Y')}.")
     if summary_lines:
