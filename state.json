@@ -2,11 +2,11 @@
   "cover_published_date": null,
   "last_rotation_date": null,
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-13T15:51:11.324943+02:00",
-    "source:emergency/tomorrow": "2026-12-13T15:51:11.324943+02:00",
-    "source:gpv/today": "2026-12-13T15:51:11.324943+02:00",
-    "source:planned/today": "2026-12-13T15:51:11.324943+02:00",
-    "source:planned/tomorrow": "2026-12-13T15:51:11.324943+02:00"
+    "source:emergency/today": "2026-12-13T16:21:05.666492+02:00",
+    "source:emergency/tomorrow": "2026-12-13T16:21:05.666492+02:00",
+    "source:gpv/today": "2026-12-13T16:21:05.666492+02:00",
+    "source:planned/today": "2026-12-13T16:21:05.666492+02:00",
+    "source:planned/tomorrow": "2026-12-13T16:21:05.666492+02:00"
   },
   "materials": [
     {
