@@ -62,6 +62,19 @@ class CoreRun:
     fatal_error: str | None = None
 
 
+def _is_misordered(state: StateData, ordered_keys: list[str]) -> bool:
+    """True when existing post ids violate the desired chronological order."""
+    records = {
+        str(m.get("material_key")): m for m in state.get("materials", []) if isinstance(m, dict)
+    }
+    remote_ids: list[int] = []
+    for key in ordered_keys:
+        remote = records.get(key, {}).get("remote_id")
+        if isinstance(remote, str) and remote.isdigit():
+            remote_ids.append(int(remote))
+    return any(a >= b for a, b in zip(remote_ids, remote_ids[1:], strict=False))
+
+
 def _data_quality(
     address_slices: dict[str, AddressSlice], profile: Profile | None
 ) -> dict[str, Any] | None:
@@ -270,109 +283,153 @@ def run_core(
                         state_data["materials"] = keep
                 merge(rebuilt)
 
-            existing_records = {
-                str(m.get("material_key")): m
-                for m in state_data.get("materials", [])
-                if isinstance(m, dict)
-            }
-            photos_all, graphics_frozen = build_photo_desireds(
-                snapshot=snapshot,
-                address_slices=address_slices,
-                gpv_slices=gpv_slices,
-                profile=profile,
-                ctx=ctx,
-                existing_records=existing_records,
-            )
-            cover_today_key = f"telegram:cover:{ctx.today.isoformat()}"
-            cover_today = [p for p in photos_all if p.material_key == cover_today_key]
-            rest_photos = [
-                p
-                for p in photos_all
-                if p.material_key != cover_today_key and p.role != "monitor_status"
-            ]
-            status_photos = [p for p in photos_all if p.role == "monitor_status"]
+            def apply_once() -> list[str]:
+                existing_records = {
+                    str(m.get("material_key")): m
+                    for m in state_data.get("materials", [])
+                    if isinstance(m, dict)
+                }
+                photos_all, graphics_frozen = build_photo_desireds(
+                    snapshot=snapshot,
+                    address_slices=address_slices,
+                    gpv_slices=gpv_slices,
+                    profile=profile,
+                    ctx=ctx,
+                    existing_records=existing_records,
+                )
+                cover_today_key = f"telegram:cover:{ctx.today.isoformat()}"
+                cover_today = [p for p in photos_all if p.material_key == cover_today_key]
+                rest_photos = [
+                    p
+                    for p in photos_all
+                    if p.material_key != cover_today_key and p.role != "monitor_status"
+                ]
+                status_photos = [p for p in photos_all if p.role == "monitor_status"]
 
-            # Channel order: cover, today's texts, today's GPV, forecast
-            # texts/photos, status photo last (recreated after forecasts).
-            merge(
-                apply_telegram_photos(
-                    desired=cover_today,
-                    state=state_data,
-                    client=telegram_client,
-                    ctx=ctx,
-                    dry_run=dry,
+                resolved_months = months or load_months_genitive(
+                    REPO_ROOT / "design" / "design.json"
                 )
-            )
-            resolved_months = months or load_months_genitive(REPO_ROOT / "design" / "design.json")
-            drafts = build_telegram_drafts(
-                snapshot=snapshot,
-                address_slices=address_slices,
-                profile=profile,
-                ctx=ctx,
-                months=resolved_months or MONTHS_GENITIVE_FALLBACK,
-            )
-            desired = render_drafts(drafts)
-            today_texts = [d for d in desired if d.target_date == ctx.today.isoformat()]
-            tomorrow_texts = [d for d in desired if d.target_date == ctx.tomorrow.isoformat()]
-            gpv_today_photos = [
-                p for p in rest_photos if p.role == "gpv" and p.target_date == ctx.today.isoformat()
-            ]
-            forecast_photos = [p for p in rest_photos if p not in gpv_today_photos]
-            merge(
-                apply_telegram_texts(
-                    desired=today_texts,
-                    state=state_data,
-                    client=telegram_client,
-                    ctx=ctx,
+                drafts = build_telegram_drafts(
+                    snapshot=snapshot,
+                    address_slices=address_slices,
                     profile=profile,
-                    dry_run=dry,
-                    handle_orphans=False,
-                )
-            )
-            merge(
-                apply_telegram_photos(
-                    desired=gpv_today_photos,
-                    state=state_data,
-                    client=telegram_client,
                     ctx=ctx,
-                    dry_run=dry,
+                    months=resolved_months or MONTHS_GENITIVE_FALLBACK,
                 )
-            )
-            merge(
-                apply_telegram_photos(
-                    desired=forecast_photos,
-                    state=state_data,
-                    client=telegram_client,
-                    ctx=ctx,
-                    dry_run=dry,
+                desired = render_drafts(drafts)
+                today_texts = [d for d in desired if d.target_date == ctx.today.isoformat()]
+                tomorrow_texts = [d for d in desired if d.target_date == ctx.tomorrow.isoformat()]
+                gpv_today_photos = [
+                    p
+                    for p in rest_photos
+                    if p.role == "gpv" and p.target_date == ctx.today.isoformat()
+                ]
+                forecast_photos = [p for p in rest_photos if p not in gpv_today_photos]
+                ordered_keys = (
+                    [cover_today_key]
+                    + [d.material_key for d in today_texts]
+                    + [p.material_key for p in gpv_today_photos]
+                    + [p.material_key for p in forecast_photos]
+                    + [d.material_key for d in tomorrow_texts]
+                    + [p.material_key for p in status_photos]
                 )
-            )
-            merge(
-                apply_telegram_texts(
-                    desired=tomorrow_texts,
-                    state=state_data,
-                    client=telegram_client,
-                    ctx=ctx,
-                    profile=profile,
-                    dry_run=dry,
-                    all_desired_keys={d.material_key for d in desired},
-                    summary_merged=True,
+                # Channel order: cover, today's texts, today's GPV, forecast
+                # texts/photos, status photo last (recreated after forecasts).
+                merge(
+                    apply_telegram_photos(
+                        desired=cover_today,
+                        state=state_data,
+                        client=telegram_client,
+                        ctx=ctx,
+                        dry_run=dry,
+                    )
                 )
-            )
-            forecast_created = any(
-                ctx.tomorrow.isoformat() in key
-                for key in (telegram_outcome.created_keys if telegram_outcome else [])
-            )
-            merge(
-                apply_telegram_photos(
-                    desired=status_photos,
-                    state=state_data,
-                    client=telegram_client,
-                    ctx=ctx,
-                    dry_run=dry,
-                    move_status_to_end=forecast_created,
+                merge(
+                    apply_telegram_texts(
+                        desired=today_texts,
+                        state=state_data,
+                        client=telegram_client,
+                        ctx=ctx,
+                        profile=profile,
+                        dry_run=dry,
+                        handle_orphans=False,
+                    )
                 )
-            )
+                merge(
+                    apply_telegram_photos(
+                        desired=gpv_today_photos,
+                        state=state_data,
+                        client=telegram_client,
+                        ctx=ctx,
+                        dry_run=dry,
+                    )
+                )
+                merge(
+                    apply_telegram_photos(
+                        desired=forecast_photos,
+                        state=state_data,
+                        client=telegram_client,
+                        ctx=ctx,
+                        dry_run=dry,
+                    )
+                )
+                merge(
+                    apply_telegram_texts(
+                        desired=tomorrow_texts,
+                        state=state_data,
+                        client=telegram_client,
+                        ctx=ctx,
+                        profile=profile,
+                        dry_run=dry,
+                        all_desired_keys={d.material_key for d in desired},
+                        summary_merged=True,
+                    )
+                )
+                forecast_created = any(
+                    ctx.tomorrow.isoformat() in key
+                    for key in (telegram_outcome.created_keys if telegram_outcome else [])
+                )
+                merge(
+                    apply_telegram_photos(
+                        desired=status_photos,
+                        state=state_data,
+                        client=telegram_client,
+                        ctx=ctx,
+                        dry_run=dry,
+                        move_status_to_end=forecast_created,
+                    )
+                )
+                return ordered_keys
+
+            ordered_keys = apply_once()
+            if not dry and telegram_client is not None and _is_misordered(state_data, ordered_keys):
+                # Replacements/new posts broke the chronological order;
+                # Telegram cannot move posts, so delete the whole set and
+                # recreate it fresh in order — as often as changes require.
+                rebuilt_auto = ApplyOutcome()
+                materials_list = state_data.get("materials")
+                if isinstance(materials_list, list):
+                    keep_auto: list[Any] = []
+                    for record in list(materials_list):
+                        key = (
+                            str(record.get("material_key", "")) if isinstance(record, dict) else ""
+                        )
+                        if key not in ordered_keys:
+                            keep_auto.append(record)
+                            continue
+                        remote_id = record.get("remote_id") if isinstance(record, dict) else None
+                        if isinstance(remote_id, str):
+                            try:
+                                telegram_client.delete_message(remote_id)
+                                rebuilt_auto.deleted += 1
+                            except PublisherError:
+                                rebuilt_auto.frozen.append(key)
+                                keep_auto.append(record)
+                    state_data["materials"] = keep_auto
+                merge(rebuilt_auto)
+                if not rebuilt_auto.frozen:
+                    apply_once()
+
             if telegram_outcome is not None and telegram_outcome.unknown and result == "ok":
                 result = "partial"
 

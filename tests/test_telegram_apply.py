@@ -341,6 +341,75 @@ def test_runner_rebuild_day_recreates_set_in_order(tmp_path: Path) -> None:
     assert cover_after["remote_id"] != cover_before["remote_id"]
 
 
+def test_is_misordered_unit() -> None:
+    from publisher.runner import _is_misordered
+
+    state_ok = {
+        "materials": [
+            {"material_key": "a", "remote_id": "10"},
+            {"material_key": "b", "remote_id": "20"},
+        ]
+    }
+    state_bad = {
+        "materials": [
+            {"material_key": "a", "remote_id": "20"},
+            {"material_key": "b", "remote_id": "10"},
+        ]
+    }
+    assert not _is_misordered(state_ok, ["a", "b"])
+    assert _is_misordered(state_bad, ["a", "b"])
+    assert _is_misordered(state_bad, ["a", "missing", "b"])
+
+
+def test_runner_auto_rebuilds_when_order_broken(tmp_path: Path) -> None:
+    fetcher = FixtureFetcher(FIXTURES)
+    store = FileStateStore(tmp_path / "state.json")
+    first_client = FakeClient()
+    run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=first_client,
+    )
+    # Simulate a cover replacement later in the day (moved to the end).
+    state = store.read()
+    for record in state["materials"]:
+        if record.get("material_key") == "telegram:cover:2026-12-11":
+            record["remote_id"] = "9999"
+    store.write(state)
+
+    second_client = FakeClient()
+    second_client.next_id = 500
+    run = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=second_client,
+    )
+    assert run.result == "ok"
+    assert any(c[0] == "delete" for c in second_client.calls)
+    after = store.read()
+    by_key = {m["material_key"]: m for m in after["materials"]}
+    cover = by_key["telegram:cover:2026-12-11"]
+    assert int(cover["remote_id"]) < int(by_key["telegram:monitor_status:2026-12-11"]["remote_id"])
+
+    third_client = FakeClient()
+    third_client.next_id = 900
+    run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=third_client,
+    )
+    assert not any(c[0] == "delete" for c in third_client.calls)
+
+
 def test_runner_dry_run_plans_without_calls_or_state() -> None:
     fetcher = FixtureFetcher(FIXTURES)
     client = FakeClient()
