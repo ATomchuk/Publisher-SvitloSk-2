@@ -108,6 +108,7 @@ def run_core(
     write_state: bool = False,
     telegram_client: TelegramTextClient | None = None,
     feed_dir: Path | None = None,
+    rebuild_forecast: bool = False,
     config: dict[str, Any] | None = None,
     finished_at: datetime | None = None,
     months: tuple[str, ...] | None = None,
@@ -198,6 +199,41 @@ def run_core(
                 merge(closing)
                 if not dry and not closing.frozen and not closing.unknown:
                     state_data["last_rotation_date"] = ctx.today.isoformat()
+
+            if rebuild_forecast:
+                # Manual one-off: delete tomorrow's materials so the normal
+                # apply below recreates them fresh in the correct order
+                # (forecast cover before forecast texts), no successor marks.
+                rebuilt = ApplyOutcome()
+                materials_list = state_data.get("materials")
+                if isinstance(materials_list, list):
+                    keep: list[Any] = []
+                    for record in list(materials_list):
+                        if not (
+                            isinstance(record, dict)
+                            and record.get("channel") == "telegram"
+                            and record.get("target_date") == ctx.tomorrow.isoformat()
+                            and record.get("role") in {"summary", "city", "okrug", "cover", "gpv"}
+                        ):
+                            keep.append(record)
+                            continue
+                        key = str(record.get("material_key", ""))
+                        remote_id = record.get("remote_id")
+                        if dry:
+                            rebuilt.deleted += 1
+                            keep.append(record)
+                            continue
+                        if isinstance(remote_id, str):
+                            assert telegram_client is not None
+                            try:
+                                telegram_client.delete_message(remote_id)
+                                rebuilt.deleted += 1
+                            except PublisherError:
+                                rebuilt.frozen.append(key)
+                                keep.append(record)
+                    if not dry:
+                        state_data["materials"] = keep
+                merge(rebuilt)
 
             existing_records = {
                 str(m.get("material_key")): m

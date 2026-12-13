@@ -353,6 +353,8 @@ def build_telegram_drafts(
     """Build today + forecast text drafts and append the status draft last."""
     drafts: list[MaterialDraft] = []
     for is_forecast, target in ((False, ctx.today), (True, ctx.tomorrow)):
+        if is_forecast and ctx.now.hour < 12:
+            continue  # forecast materials only after 12:00 Europe/Kyiv (TZ section 5)
         drafts.extend(
             _build_day_drafts(snapshot, address_slices, profile, target, is_forecast, months)
         )
@@ -379,7 +381,7 @@ def summary_lines_for(
                 display, _bare = _settlement_display(profile, sid, event.territory.settlement)
                 names.append(display)
         names.sort(key=uk_sort_key)
-        label = "Планові знеструмлення" if cat == "planned" else "Аварійні знеструмлення"
+        label = "Планові" if cat == "planned" else "Аварійні"
         value = ", ".join(esc(n) for n in names) if names else "відсутні"
         lines.append(f"<b>{label}:</b> {value}")
     return lines
@@ -390,9 +392,9 @@ def cover_caption(target: date, *, is_forecast: bool, summary_lines: list[str] |
     parts: list[str] = []
     if is_forecast:
         parts.append(f"<b>ПРОГНОЗ · {target.strftime('%d.%m.%Y')}</b>")
-        parts.append(f"Журнал: прогноз на {target.strftime('%d.%m.%Y')}.")
+        parts.append("Журнал знеструмлень")
     else:
-        parts.append(f"Журнал на {target.strftime('%d.%m.%Y')}.")
+        parts.append(f"Журнал знеструмлень на {target.strftime('%d.%m.%Y')}.")
     if summary_lines:
         parts.extend(summary_lines)
     if is_forecast:

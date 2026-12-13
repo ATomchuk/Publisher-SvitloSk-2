@@ -19,6 +19,10 @@ on:
         description: "Skip the manifest fingerprint gate"
         type: boolean
         default: false
+      rebuild_forecast:
+        description: "Delete and recreate tomorrow's forecast block in correct order"
+        type: boolean
+        default: false
   repository_dispatch:
     types: [svitlosk-data-changed]
   schedule:
@@ -129,6 +133,8 @@ jobs:
         run: |
           MODE="${MODE_INPUT:-auto}"
           if [ -z "$MODE" ] || [ "$MODE" = "auto" ]; then MODE=full; fi
+          REBUILD_ARG=""
+          if [ "${{ inputs.rebuild_forecast }}" = "true" ]; then REBUILD_ARG="--rebuild-forecast"; fi
           mkdir -p ../feed_branch ../state_branch
           if [ "$MODE" = "dry-run" ]; then
             REPORT="../dry-run-report.json"
@@ -138,7 +144,8 @@ jobs:
           uv run python -m publisher.cli "$MODE" \
             --state-dir ../state_branch \
             --feed-dir ../feed_branch \
-            --report-out "$REPORT"
+            --report-out "$REPORT" \
+            $REBUILD_ARG
 
       - name: Commit feed branch
         if: steps.fingerprint.outputs.changed == 'true' && steps.branches.outputs.feed == 'true' && inputs.mode != 'dry-run'

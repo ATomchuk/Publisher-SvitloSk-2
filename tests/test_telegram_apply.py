@@ -252,6 +252,54 @@ def test_merged_summary_post_is_deleted() -> None:
     assert state["materials"] == []
 
 
+def test_runner_rebuild_forecast_recreates_block(tmp_path: Path) -> None:
+    fetcher = FixtureFetcher(FIXTURES)
+    store = FileStateStore(tmp_path / "state.json")
+    ctx_pm = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+    first_client = FakeClient()
+    run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=ctx_pm,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=first_client,
+    )
+    before = store.read()
+    tomorrow_before = {
+        m["material_key"]: m.get("remote_id")
+        for m in before["materials"]
+        if m.get("target_date") == "2026-12-12"
+    }
+    assert tomorrow_before  # forecast cover at least
+
+    second_client = FakeClient()
+    run = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=ctx_pm,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=second_client,
+        rebuild_forecast=True,
+    )
+    assert run.result == "ok"
+    assert any(c[0] == "delete" for c in second_client.calls)
+    forecast_cover = [c for c in second_client.calls if c[0] == "send_photo" and "ПРОГНОЗ" in c[2]]
+    assert forecast_cover
+    assert forecast_cover[0][2].startswith("<b>ПРОГНОЗ · 12.12.2026</b>\nЖурнал знеструмлень\n")
+    assert not any(c[2].startswith("<b>ОНОВЛЕНО</b>") for c in second_client.calls)
+    after = store.read()
+    tomorrow_after = {
+        m["material_key"]: m.get("remote_id")
+        for m in after["materials"]
+        if m.get("target_date") == "2026-12-12"
+    }
+    for key, old_remote in tomorrow_before.items():
+        if key in tomorrow_after:
+            assert tomorrow_after[key] != old_remote
+
+
 def test_runner_dry_run_plans_without_calls_or_state() -> None:
     fetcher = FixtureFetcher(FIXTURES)
     client = FakeClient()
@@ -283,9 +331,9 @@ def test_runner_full_publishes_texts_once(tmp_path: Path) -> None:
     assert ops[0] == "send_photo"  # cover is the first post of the day
     assert "send" in ops and "send_photo" in ops  # texts and photos published
     photo_captions = [call[2] for call in client.calls if call[0] == "send_photo"]
-    assert photo_captions[0].startswith("Журнал на 11.12.2026.")
+    assert photo_captions[0].startswith("Журнал знеструмлень на 11.12.2026.")
     assert "Старокостянтинівська громада" not in photo_captions[0]
-    assert "знеструмлення:</b>" in photo_captions[0]  # merged summary lines
+    assert "Планові:</b>" in photo_captions[0] and "Аварійні:</b>" in photo_captions[0]
     assert not any(
         c[2].startswith("<b>Планові знеструмлення:</b>") for c in client.calls if c[0] == "send"
     )
