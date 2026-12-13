@@ -268,6 +268,12 @@ def test_runner_full_publishes_texts_once(tmp_path: Path) -> None:
     ops = [call[0] for call in client.calls]
     assert ops[0] == "send_photo"  # cover is the first post of the day
     assert "send" in ops and "send_photo" in ops  # texts and photos published
+    photo_captions = [call[2] for call in client.calls if call[0] == "send_photo"]
+    assert photo_captions[0].startswith("Журнал знеструмлень на 11.12.2026")
+    assert photo_captions[1].startswith("Графік погодинних відключень на 11.12.2026")
+    assert photo_captions[-1].startswith("<b>Останнє оновлення журналу:</b>")
+    gpv_index = ops.index("send_photo", 1)
+    assert "send" in ops[:gpv_index]  # today's texts precede today's GPV photo
     assert ("pin", client.calls[-1][1], "") in client.calls or any(
         c[0] == "pin" for c in client.calls
     )

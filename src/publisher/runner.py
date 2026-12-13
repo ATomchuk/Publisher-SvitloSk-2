@@ -219,8 +219,8 @@ def run_core(
             ]
             status_photos = [p for p in photos_all if p.role == "monitor_status"]
 
-            # Channel order: cover first, then texts, then GPV/forecast
-            # photos, status photo last (recreated after forecasts appear).
+            # Channel order: cover, today's texts, today's GPV, forecast
+            # texts/photos, status photo last (recreated after forecasts).
             merge(
                 apply_telegram_photos(
                     desired=cover_today,
@@ -239,19 +239,46 @@ def run_core(
                 months=resolved_months or MONTHS_GENITIVE_FALLBACK,
             )
             desired = render_drafts(drafts)
+            today_texts = [d for d in desired if d.target_date == ctx.today.isoformat()]
+            tomorrow_texts = [d for d in desired if d.target_date == ctx.tomorrow.isoformat()]
+            gpv_today_photos = [
+                p for p in rest_photos if p.role == "gpv" and p.target_date == ctx.today.isoformat()
+            ]
+            forecast_photos = [p for p in rest_photos if p not in gpv_today_photos]
             merge(
                 apply_telegram_texts(
-                    desired=desired,
+                    desired=today_texts,
                     state=state_data,
                     client=telegram_client,
                     ctx=ctx,
                     profile=profile,
                     dry_run=dry,
+                    handle_orphans=False,
                 )
             )
             merge(
                 apply_telegram_photos(
-                    desired=rest_photos,
+                    desired=gpv_today_photos,
+                    state=state_data,
+                    client=telegram_client,
+                    ctx=ctx,
+                    dry_run=dry,
+                )
+            )
+            merge(
+                apply_telegram_texts(
+                    desired=tomorrow_texts,
+                    state=state_data,
+                    client=telegram_client,
+                    ctx=ctx,
+                    profile=profile,
+                    dry_run=dry,
+                    all_desired_keys={d.material_key for d in desired},
+                )
+            )
+            merge(
+                apply_telegram_photos(
+                    desired=forecast_photos,
                     state=state_data,
                     client=telegram_client,
                     ctx=ctx,

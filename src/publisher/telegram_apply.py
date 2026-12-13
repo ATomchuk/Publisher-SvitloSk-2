@@ -133,13 +133,17 @@ def apply_telegram_texts(
     ctx: RunContext,
     profile: Profile | None = None,
     dry_run: bool = False,
+    handle_orphans: bool = True,
+    all_desired_keys: set[str] | None = None,
 ) -> ApplyOutcome:
     """Create/edit text posts to match ``desired``; mutates ``state`` unless dry-run."""
     outcome = ApplyOutcome()
     if not dry_run and client is None:
         raise PublisherError("telegram client required when not dry-run")
 
-    desired_keys = {d.material_key for d in desired}
+    desired_keys = (
+        all_desired_keys if all_desired_keys is not None else {d.material_key for d in desired}
+    )
 
     for item in desired:
         record = _find(state, item.material_key)
@@ -170,7 +174,8 @@ def apply_telegram_texts(
         else:
             _edit(item, state, client, ctx, published_text, outcome, record, str(remote_id))
 
-    _handle_orphans(desired_keys, state, client, ctx, profile, outcome, dry_run)
+    if handle_orphans:
+        _handle_orphans(desired_keys, state, client, ctx, profile, outcome, dry_run)
     return outcome
 
 
