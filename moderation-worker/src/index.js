@@ -80,39 +80,83 @@ async function isGroupAdmin(env, chatId, userId) {
 }
 
 async function deleteMessage(env, chatId, messageId) {
-  await botApi(env, "deleteMessage", { chat_id: chatId, message_id: messageId });
+  const result = await botApi(env, "deleteMessage", { chat_id: chatId, message_id: messageId });
+  if (!result.ok) {
+    console.error("deleteMessage failed", JSON.stringify({
+      chat_id: chatId,
+      message_id: messageId,
+      error_code: result.error_code ?? null,
+      description: result.description ?? null,
+    }));
+  }
+  return result;
+}
+
+function logDecision(decision, fields = {}) {
+  console.log("moderation", JSON.stringify({ decision, ...fields }));
 }
 
 async function handleUpdate(update, env) {
   const message = update.message;
   if (!message?.chat) return;
   const chatId = message.chat.id;
-  if (env.DISCUSSION_GROUP_ID && String(chatId) !== String(env.DISCUSSION_GROUP_ID)) return;
+  if (env.DISCUSSION_GROUP_ID && String(chatId) !== String(env.DISCUSSION_GROUP_ID)) {
+    logDecision("ignored_wrong_group", { chat_id: chatId, message_id: message.message_id });
+    return;
+  }
 
   // Never touch bots or the channel's own mirrored posts.
-  if (message.from?.is_bot) return;
-  if (isChannelPost(message, env)) return;
+  if (message.from?.is_bot) {
+    logDecision("ignored_bot_sender", { chat_id: chatId, message_id: message.message_id });
+    return;
+  }
+  if (isChannelPost(message, env)) {
+    logDecision("ignored_channel_post", { chat_id: chatId, message_id: message.message_id });
+    return;
+  }
 
   const reply = message.reply_to_message;
   if (!reply) {
     // Standalone group message: only admins may post freely.
-    if (message.from?.id && (await isGroupAdmin(env, chatId, message.from.id))) return;
+    if (message.from?.id && (await isGroupAdmin(env, chatId, message.from.id))) {
+      logDecision("standalone_admin_keep", { chat_id: chatId, message_id: message.message_id });
+      return;
+    }
+    logDecision("standalone_delete", { chat_id: chatId, message_id: message.message_id });
     await deleteMessage(env, chatId, message.message_id);
     return;
   }
 
   // Replies to user comments (nested) are not direct GPV comments: delete.
   if (!isChannelPost(reply, env)) {
+    logDecision("nested_delete", {
+      chat_id: chatId,
+      message_id: message.message_id,
+      reply_message_id: reply.message_id ?? null,
+      reply_sender_chat_type: reply.sender_chat?.type ?? null,
+    });
     await deleteMessage(env, chatId, message.message_id);
     return;
   }
 
   const caption = reply.caption || reply.text || "";
-  if (GPV_CAPTION_PREFIXES.some((prefix) => caption.startsWith(prefix))) return;
+  if (GPV_CAPTION_PREFIXES.some((prefix) => caption.startsWith(prefix))) {
+    logDecision("gpv_caption_keep", { chat_id: chatId, message_id: message.message_id, reply_message_id: reply.message_id });
+    return;
+  }
 
   const gpvIds = await gpvMessageIds(env);
-  if (gpvIds.has(String(reply.message_id))) return;
+  if (gpvIds.has(String(reply.message_id))) {
+    logDecision("gpv_id_keep", { chat_id: chatId, message_id: message.message_id, reply_message_id: reply.message_id });
+    return;
+  }
 
+  logDecision("non_gpv_delete", {
+    chat_id: chatId,
+    message_id: message.message_id,
+    reply_message_id: reply.message_id,
+    caption_prefix: caption.slice(0, 40),
+  });
   await deleteMessage(env, chatId, message.message_id);
 }
 
