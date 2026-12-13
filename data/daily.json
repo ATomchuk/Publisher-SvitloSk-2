@@ -5,14 +5,8 @@
   },
   "days": [
     {
-      "date": "2026-12-13",
-      "label": "today",
-      "localities": [],
-      "status": "ready"
-    },
-    {
       "date": "2026-12-14",
-      "label": "tomorrow",
+      "label": "today",
       "localities": [
         {
           "events": [
@@ -109,11 +103,17 @@
         }
       ],
       "status": "ready"
+    },
+    {
+      "date": "2026-12-15",
+      "label": "tomorrow",
+      "localities": [],
+      "status": "waiting"
     }
   ],
   "kind": "svitlosk.daily",
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-13T15:51:11.324943+02:00"
+  "updated_at": "2026-12-14T00:03:46.293275+02:00"
 }
