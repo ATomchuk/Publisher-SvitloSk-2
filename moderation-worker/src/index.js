@@ -105,18 +105,19 @@ async function handleUpdate(update, env) {
     return;
   }
 
-  // Never touch bots or the channel's own mirrored posts.
-  if (message.from?.is_bot) {
-    logDecision("ignored_bot_sender", { chat_id: chatId, message_id: message.message_id });
-    return;
-  }
-  if (isChannelPost(message, env)) {
-    logDecision("ignored_channel_post", { chat_id: chatId, message_id: message.message_id });
-    return;
-  }
-
   const reply = message.reply_to_message;
   if (!reply) {
+    // Never touch bots or the channel's own mirrored posts (standalone only;
+    // replies are moderated below regardless of sender, because Telegram
+    // marks admin comments sent on behalf of the channel as bot senders).
+    if (message.from?.is_bot) {
+      logDecision("ignored_bot_sender", { chat_id: chatId, message_id: message.message_id });
+      return;
+    }
+    if (isChannelPost(message, env)) {
+      logDecision("ignored_channel_post", { chat_id: chatId, message_id: message.message_id });
+      return;
+    }
     // Standalone group message: only admins may post freely.
     if (message.from?.id && (await isGroupAdmin(env, chatId, message.from.id))) {
       logDecision("standalone_admin_keep", { chat_id: chatId, message_id: message.message_id });
