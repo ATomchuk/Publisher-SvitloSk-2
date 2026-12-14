@@ -1,5 +1,6 @@
 """Telegram apply tests with a fake client (TZ sections 4.1, 6.4)."""
 
+import json
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -8,6 +9,7 @@ from typing import Any
 import pytest
 import requests
 
+from publisher.canonical import sha256_of_dataset
 from publisher.photo_materials import DesiredPhoto
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, SourceClient
@@ -438,6 +440,47 @@ def test_runner_report_lists_missing_tomorrow_gpv_as_frozen(tmp_path: Path) -> N
     fetcher = FixtureFetcher(root)
     ctx_pm = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
     run = run_core(source=SourceClient(fetcher, fetcher), ctx=ctx_pm, mode="dry-run")
+    assert "telegram:gpv:2026-12-12" in run.report["frozen_materials"]
+
+
+def _fixtures_with_waiting_tomorrow_gpv(tmp_path: Path) -> Path:
+    root = tmp_path / "fixtures-waiting"
+    shutil.copytree(FIXTURES, root)
+    payload = json.loads((root / "synthetic-gpv-waiting.json").read_text(encoding="utf-8"))
+    payload["slice"] = "tomorrow"
+    payload["date"] = "2026-12-12"
+    (root / "gpv-tomorrow.json").write_text(
+        json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+    )
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    manifest["datasets"]["gpv/tomorrow"]["sha256"] = sha256_of_dataset(payload)
+    manifest["datasets"]["gpv/tomorrow"]["status"] = "waiting"
+    manifest["datasets"]["gpv/tomorrow"]["date"] = "2026-12-12"
+    (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    return root
+
+
+def test_waiting_tomorrow_gpv_before_evening_is_not_frozen(tmp_path: Path) -> None:
+    """Tomorrow GPV appears only in the evening: daytime waiting is expected.
+
+    Before the evening threshold the forecast set goes out without the
+    GPV photo and the report must not list it as frozen (no alert).
+    """
+    root = _fixtures_with_waiting_tomorrow_gpv(tmp_path)
+    fetcher = FixtureFetcher(root)
+    ctx_day = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+    run = run_core(source=SourceClient(fetcher, fetcher), ctx=ctx_day, mode="dry-run")
+    assert "telegram:gpv:2026-12-12" not in run.report["frozen_materials"]
+    assert run.telegram_outcome is not None
+    assert "telegram:gpv:2026-12-12" not in run.telegram_outcome.created_keys
+
+
+def test_waiting_tomorrow_gpv_after_evening_is_frozen(tmp_path: Path) -> None:
+    """After the evening threshold a still-waiting tomorrow GPV is a freeze."""
+    root = _fixtures_with_waiting_tomorrow_gpv(tmp_path)
+    fetcher = FixtureFetcher(root)
+    ctx_eve = RunContext.fix(now=datetime(2026, 12, 11, 21, 0, tzinfo=KYIV))
+    run = run_core(source=SourceClient(fetcher, fetcher), ctx=ctx_eve, mode="dry-run")
     assert "telegram:gpv:2026-12-12" in run.report["frozen_materials"]
 
 

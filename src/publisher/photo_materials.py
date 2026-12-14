@@ -33,6 +33,12 @@ from publisher.timectx import KYIV, RunContext
 
 RecordMap = dict[str, dict[str, Any]]
 
+# The oblenergo publishes tomorrow's GPV only in the evening, so a
+# ``waiting`` gpv/tomorrow before this hour is expected: the forecast set
+# (cover + address posts) goes out without the GPV photo and that is not
+# a freeze. From this hour on, a still-waiting tomorrow GPV is frozen.
+GPV_TOMORROW_EXPECTED_HOUR = 20
+
 
 @dataclass(frozen=True)
 class DesiredPhoto:
@@ -170,15 +176,22 @@ def build_photo_desireds(
             lambda _created: render_cover("tomorrow", tomorrow, design_dir=design_dir),
             cover_caption(tomorrow, is_forecast=True, summary_lines=tomorrow_summary),
         )
-        _add_gpv(
-            add,
-            gpv_slices,
-            "gpv/tomorrow",
-            tomorrow,
-            tomorrow=True,
-            frozen=frozen,
-            design_dir=design_dir,
+        gpv_tomorrow = snapshot.datasets.get("gpv/tomorrow")
+        waiting_for_evening = (
+            gpv_tomorrow is not None
+            and gpv_tomorrow.status == "waiting"
+            and ctx.now.hour < GPV_TOMORROW_EXPECTED_HOUR
         )
+        if not waiting_for_evening:
+            _add_gpv(
+                add,
+                gpv_slices,
+                "gpv/tomorrow",
+                tomorrow,
+                tomorrow=True,
+                frozen=frozen,
+                design_dir=design_dir,
+            )
 
     state_label, restrictions = status_state(snapshot, ctx)
     caption, _restrictions = status_caption(snapshot, ctx)
