@@ -12,7 +12,7 @@ from publisher.graphics.facebook_carousel import (
     build_carousel_htmls,
     render_facebook_carousel,
 )
-from publisher.graphics.facebook_cover import render_facebook_cover
+from publisher.graphics.facebook_cover import build_facebook_cover_html, render_facebook_cover
 from publisher.model import parse_gpv_slice
 from publisher.source import FixtureFetcher, SourceClient
 from publisher.timectx import KYIV, RunContext
@@ -41,6 +41,16 @@ def test_facebook_cover_size_mode_and_determinism() -> None:
         assert first.size == (1200, 630)
         assert first.mode == "RGB"
         assert _png_bytes(first) == _png_bytes(second)
+
+
+def test_facebook_cover_uses_carousel_bulb_motif() -> None:
+    design = load_design()
+    assert "bulb_motif" in design["facebook_cover"]
+    assert "background" not in design["facebook_cover"]
+    for variant, target in (("today", date(2026, 12, 11)), ("tomorrow", date(2026, 12, 12))):
+        html_doc = build_facebook_cover_html(design, variant, target)
+        assert 'id="bulbToday"' in html_doc
+        assert 'stroke-opacity=".82"' in html_doc  # PCB traces of the carousel motif
 
 
 def test_carousel_renders_four_cards_deterministically() -> None:
@@ -86,6 +96,12 @@ def test_carousel_html_normative_texts() -> None:
     assert "Світла немає" not in joined
     assert "11 грудня 2026" in docs[0]
     assert "року" not in docs[0]
+    # Date badges unified with the cover: uppercase weekday, measured segments.
+    assert "П’ЯТНИЦЯ" in docs[0]
+    assert "П’ЯТНИЦЯ" in docs[1]
+    assert "11.12.2026" in docs[1]
+    # Queue pill in the top-right corner stays legible at phone widths.
+    assert design["facebook_carousel"]["page"]["group_pill"]["font"] >= 24
     # Queue groups per page, in order, without repetition across pages.
     assert "1.1, 1.2, 2.1, 2.2" in docs[1]
     assert "3.1, 3.2, 4.1, 4.2" in docs[2]

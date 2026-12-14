@@ -24,6 +24,7 @@ from typing import Any
 import segno
 from PIL import Image, ImageDraw
 
+from publisher.graphics.cover import _text_width
 from publisher.graphics.design import (
     DESIGN_DIR,
     GraphicsRefused,
@@ -125,25 +126,29 @@ def _date_badge(
     height: int,
     date_font: int,
     weekday_font: int,
+    weekday_tracking: float,
     date_x_offset: int,
-    divider_ratio: float,
-    weekday_x_ratio: float,
+    segment_padding: int,
+    date_width: float,
     forecast: bool,
     palette: dict[str, Any],
 ) -> str:
+    """Date badge mirroring the Facebook cover: measured segments, centred lines."""
     border = palette["tomorrow_card_border"] if forecast else "#E2D9C9"
-    divider_x = x + int(width * divider_ratio)
+    divider_x = x + date_x_offset + date_width + segment_padding
+    weekday_center = (divider_x + 12 + x + width - 16) / 2
+    center_y = y + height / 2
     return (
         f'<g><rect x="{x}" y="{y}" width="{width}" height="{height}" rx="20" fill="#FFFFFF" '
         f'stroke="{border}" stroke-width="2"/>'
         f'<rect x="{x}" y="{y + 12}" width="9" height="{height - 24}" rx="4.5" fill="{palette["state_on"]}"/>'
-        f'<text x="{x + date_x_offset}" y="{y + height * 0.65:.1f}" font-family="Roboto" '
+        f'<text x="{x + date_x_offset}" y="{center_y:.1f}" dominant-baseline="central" font-family="Roboto" '
         f'font-size="{date_font}" font-weight="900" fill="{palette["state_off"]}">{esc(date_text)}</text>'
-        f'<line x1="{divider_x}" y1="{y + 18}" x2="{divider_x}" y2="{y + height - 18}" '
+        f'<line x1="{divider_x:.1f}" y1="{y + 18}" x2="{divider_x:.1f}" y2="{y + height - 18}" '
         f'stroke="#E2D9C9" stroke-width="2"/>'
-        f'<text x="{x + width * weekday_x_ratio:.1f}" y="{y + height * 0.64:.1f}" text-anchor="middle" '
+        f'<text x="{weekday_center:.1f}" y="{center_y:.1f}" dominant-baseline="central" text-anchor="middle" '
         f'font-family="Open Sans" font-size="{weekday_font}" font-weight="800" '
-        f'fill="{palette["state_on"]}">{esc(weekday)}</text></g>'
+        f'letter-spacing="{weekday_tracking}" fill="{palette["state_on"]}">{esc(weekday)}</text></g>'
     )
 
 
@@ -163,22 +168,37 @@ def _defs(palette: dict[str, Any]) -> str:
 </defs>"""
 
 
-def _bulb_motif(path_d: str, forecast: bool, cfg: dict[str, Any], palette: dict[str, Any]) -> str:
-    """Bulb with calibration bezel and PCB traces (prototype artwork, brief §4)."""
+def _bulb_motif(
+    path_d: str,
+    forecast: bool,
+    cfg: dict[str, Any],
+    palette: dict[str, Any],
+    canvas_fill: str | None = None,
+) -> str:
+    """Bulb with calibration bezel and PCB traces (prototype artwork, brief §4).
+
+    Coordinates are authored around the prototype origin (1080, 705);
+    ``cx``/``cy`` place the motif and ``motif_scale`` scales the whole
+    artwork (the ``scale`` key only sizes the bulb silhouette itself).
+    """
     cx, cy, scale = int(cfg["cx"]), int(cfg["cy"]), float(cfg["scale"])
+    origin_x, origin_y = int(cfg.get("origin_cx", 1080)), int(cfg.get("origin_cy", 705))
+    motif_scale = float(cfg.get("motif_scale", 1.0))
     bulb_fill = "bulbForecast" if forecast else "bulbToday"
     structural = palette["secondary"] if forecast else palette["state_off"]
     accent = palette["secondary"] if forecast else palette["state_on"]
-    canvas = palette["cover_tomorrow_gradient"][0] if forecast else palette["canvas"]
+    canvas = canvas_fill or (
+        palette["cover_tomorrow_gradient"][0] if forecast else palette["canvas"]
+    )
     ring_cy = int(cfg["ring_cy_offset"])
     ring_radius = int(cfg["ring_radius"])
     secondary_radius = int(cfg["secondary_radius"])
     occupied_angles = (22, 45, 135, 149, 168, 208, 233, 252, 291, 318, 341, 352)
     trace_round = 'stroke-linecap="round" stroke-linejoin="round"'
-    parts = [f'<g transform="translate({cx},{cy})"><g aria-hidden="true">']
+    parts = [f'<g transform="translate({cx},{cy}) scale({motif_scale})"><g aria-hidden="true">']
 
     def sprawl_run(points: list[tuple[float, float]]) -> str:
-        d = "M " + " L ".join(f"{x - cx:.1f} {y - cy:.1f}" for x, y in points)
+        d = "M " + " L ".join(f"{x - origin_x:.1f} {y - origin_y:.1f}" for x, y in points)
         return (
             f'<path d="{d}" fill="none" stroke="{structural}" stroke-opacity=".5" '
             f'stroke-width="2.5" {trace_round}/>'
@@ -186,13 +206,13 @@ def _bulb_motif(path_d: str, forecast: bool, cfg: dict[str, Any], palette: dict[
 
     def sprawl_via(x: float, y: float, r: float) -> str:
         return (
-            f'<circle cx="{x - cx:.1f}" cy="{y - cy:.1f}" r="{r}" fill="{canvas}" '
+            f'<circle cx="{x - origin_x:.1f}" cy="{y - origin_y:.1f}" r="{r}" fill="{canvas}" '
             f'stroke="{structural}" stroke-width="{2 if r >= 6 else 1.7}"/>'
-            f'<circle cx="{x - cx:.1f}" cy="{y - cy:.1f}" r="{1.5 if r < 6 else 2.4}" fill="{accent}"/>'
+            f'<circle cx="{x - origin_x:.1f}" cy="{y - origin_y:.1f}" r="{1.5 if r < 6 else 2.4}" fill="{accent}"/>'
         )
 
     def sprawl_dot(x: float, y: float) -> str:
-        return f'<circle cx="{x - cx:.1f}" cy="{y - cy:.1f}" r="2.2" fill="{accent}"/>'
+        return f'<circle cx="{x - origin_x:.1f}" cy="{y - origin_y:.1f}" r="2.2" fill="{accent}"/>'
 
     parts.append(
         "".join(
@@ -530,7 +550,7 @@ def _cover_html(
     cfg = design["facebook_carousel"]["cover"]
     qr_cfg = design["qr"]
     month_name = texts["months_genitive"][target.month - 1]
-    weekday = texts["weekdays_upper"][target.weekday()].lower()
+    weekday = texts["weekdays_upper"][target.weekday()]
     date_words = f"{target.day} {month_name} {target.year}"
     badge = cfg["date_badge"]
     icon_uri = asset_uri("assets/icon-dark.png", design_dir)
@@ -554,9 +574,12 @@ def _cover_html(
             height=int(badge["height"]),
             date_font=int(badge["date_font"]),
             weekday_font=int(badge["weekday_font"]),
+            weekday_tracking=float(badge["weekday_tracking"]),
             date_x_offset=int(badge["date_x_offset"]),
-            divider_ratio=float(badge["divider_ratio"]),
-            weekday_x_ratio=float(badge["weekday_x_ratio"]),
+            segment_padding=int(badge["segment_padding"]),
+            date_width=_text_width(
+                date_words, "Roboto-Black.ttf", float(badge["date_font"]), design_dir
+            ),
             forecast=forecast,
             palette=palette,
         ),
@@ -657,7 +680,7 @@ def _page_html(
     texts = design["texts"]
     cfg = design["facebook_carousel"]["page"]
     badge = cfg["date_badge"]
-    weekday = texts["weekdays_upper"][target.weekday()].lower()
+    weekday = texts["weekdays_upper"][target.weekday()]
     icon_uri = asset_uri("assets/icon-cutout-graphite.png", design_dir)
     bg_fill = "url(#pageGrad)" if forecast else palette["canvas"]
     queues = CARD_GROUPS[page_index]
@@ -686,9 +709,15 @@ def _page_html(
             height=int(badge["height"]),
             date_font=int(badge["date_font"]),
             weekday_font=int(badge["weekday_font"]),
+            weekday_tracking=float(badge["weekday_tracking"]),
             date_x_offset=int(badge["date_x_offset"]),
-            divider_ratio=float(badge["divider_ratio"]),
-            weekday_x_ratio=float(badge["weekday_x_ratio"]),
+            segment_padding=int(badge["segment_padding"]),
+            date_width=_text_width(
+                target.strftime("%d.%m.%Y"),
+                "Roboto-Black.ttf",
+                float(badge["date_font"]),
+                design_dir,
+            ),
             forecast=forecast,
             palette=palette,
         ),
