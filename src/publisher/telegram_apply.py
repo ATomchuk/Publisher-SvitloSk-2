@@ -549,23 +549,6 @@ def _photo_record(item: DesiredPhoto, remote_id: str | None, ctx: RunContext) ->
     }
 
 
-def _maybe_pin(
-    record: dict[str, Any], client: TelegramTextClient, outcome: ApplyOutcome, key: str
-) -> None:
-    if record.get("op_reason") == "pinned":
-        return
-    remote_id = record.get("remote_id")
-    if not isinstance(remote_id, str):
-        return
-    try:
-        client.pin_message(remote_id)
-    except (TelegramApiError, PublisherError) as exc:
-        record["op_reason"] = f"pin_failed: {exc}"[:300]
-        outcome.warnings.append(f"{key} pin failed: {exc}")
-        return
-    record["op_reason"] = "pinned"
-
-
 def _send_photo(
     item: DesiredPhoto,
     state: StateData,
@@ -620,13 +603,9 @@ def _send_photo(
             new_record["op_state"] = "cleanup_pending"
     if previous:
         new_record["previous_ids"] = previous
-    saved = _upsert(state, new_record)
+    _upsert(state, new_record)
     outcome.created += 1
     outcome.created_keys.append(item.material_key)
-    if item.role == "monitor_status":
-        if replace_old_remote:
-            saved["op_reason"] = None  # new post must be pinned anew
-        _maybe_pin(saved, client, outcome, item.material_key)
     return True
 
 
@@ -690,9 +669,6 @@ def apply_telegram_photos(
         caption_same = record is not None and record.get("caption_hash") == item.caption_sha256
         if isinstance(remote_id, str) and remote_id and image_same and caption_same:
             outcome.skipped += 1
-            if item.role == "monitor_status" and not dry_run:
-                assert client is not None and record is not None
-                _maybe_pin(record, client, outcome, item.material_key)
             continue
         if dry_run:
             if not isinstance(remote_id, str) or not remote_id:

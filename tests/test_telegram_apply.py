@@ -451,9 +451,7 @@ def test_runner_full_publishes_texts_once(tmp_path: Path) -> None:
     assert photo_captions[-1].startswith("QR-код веде у вебзастосунок SvitloSk.")
     gpv_index = ops.index("send_photo", 1)
     assert "send" in ops[:gpv_index]  # today's texts precede today's GPV photo
-    assert ("pin", client.calls[-1][1], "") in client.calls or any(
-        c[0] == "pin" for c in client.calls
-    )
+    assert not any(c[0] == "pin" for c in client.calls)
     assert store.path.exists()
 
     repeat_client = FakeClient()
@@ -588,7 +586,7 @@ def test_status_recreated_to_end_and_deleted_at_rollover() -> None:
     )
     apply_telegram_photos(desired=[status], state=state, client=client, ctx=CTX)
     record = state["materials"][0]
-    assert record["op_reason"] == "pinned"
+    assert record.get("op_reason") != "pinned"
     old_remote = record["remote_id"]
 
     client.calls.clear()
@@ -596,7 +594,7 @@ def test_status_recreated_to_end_and_deleted_at_rollover() -> None:
         desired=[status], state=state, client=client, ctx=CTX, move_status_to_end=True
     )
     assert moved.created == 1 and moved.deleted == 1
-    assert [c[0] for c in client.calls] == ["send_photo", "delete", "pin"]
+    assert [c[0] for c in client.calls] == ["send_photo", "delete"]
     assert record["remote_id"] != old_remote
 
     client.calls.clear()
