@@ -1,6 +1,8 @@
 """Facebook graphics tests (TZ section 4.3; design 1.8 candidate)."""
 
+import hashlib
 import io
+import json
 from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
@@ -107,3 +109,38 @@ def test_carousel_html_normative_texts() -> None:
     assert "3.1, 3.2, 4.1, 4.2" in docs[2]
     assert "5.1, 5.2, 6.1, 6.2" in docs[3]
     assert "2/4" in docs[1] and "4/4" in docs[3]
+
+
+def test_facebook_goldens_render_byte_for_byte() -> None:
+    repo = Path(__file__).resolve().parents[1]
+    params = json.loads(
+        (repo / "design" / "golden" / "fixtures" / "render-params.json").read_text(encoding="utf-8")
+    )
+    current_version = load_design(repo / "design").get("design_version")
+    today_model = _fixture_model("gpv/today")
+    carousel_cache: dict[str, list] = {}
+    covered = 0
+    for name, meta in params.items():
+        if not isinstance(meta, dict) or meta.get("design_version") != current_version:
+            continue
+        renderer = meta.get("renderer")
+        if renderer == "publisher.graphics.facebook_cover":
+            image = render_facebook_cover(
+                str(meta["variant"]), date.fromisoformat(str(meta["date"]))
+            )
+        elif renderer == "publisher.graphics.facebook_carousel":
+            variant = str(meta["variant"])
+            if variant not in carousel_cache:
+                model = (
+                    today_model
+                    if variant == "today"
+                    else replace(today_model, key="gpv/tomorrow", date=str(meta["date"]))
+                )
+                carousel_cache[variant] = render_facebook_carousel(model, created_at=CREATED)
+            image = carousel_cache[variant][int(meta["card"])]
+        else:
+            continue
+        covered += 1
+        digest = hashlib.sha256(_png_bytes(image)).hexdigest()
+        assert digest == meta["expected_sha256"], name
+    assert covered == 10  # 2 covers + 2 carousels of 4 cards

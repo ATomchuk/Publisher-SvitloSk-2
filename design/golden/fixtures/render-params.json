@@ -55,5 +55,95 @@
     ],
     "created_at_local": "12.12.2026, 15:00",
     "expected_sha256": "6d5ed9120e36ea7f4482a4781eebded025dd6521d80899f76f358162595ce708"
+  },
+  "cover-facebook-today.png": {
+    "renderer": "publisher.graphics.facebook_cover",
+    "date": "2026-12-11",
+    "variant": "today",
+    "expected_sha256": "b1f62113608ba0d78d45b7e0cc88c7d32d7d389d1e6d15663256389022210982",
+    "design_version": "1.8"
+  },
+  "cover-facebook-tomorrow.png": {
+    "renderer": "publisher.graphics.facebook_cover",
+    "date": "2026-12-12",
+    "variant": "tomorrow",
+    "expected_sha256": "2320ca1b9261a81521aa2400a5a7f8f01ce410231ae2a07fb648bf886a8ac248",
+    "design_version": "1.8"
+  },
+  "carousel-today-01-cover.png": {
+    "renderer": "publisher.graphics.facebook_carousel",
+    "input": "fixtures/gpv-today.json",
+    "variant": "today",
+    "card": 0,
+    "created_at_local": "11.12.2026, 09:00",
+    "expected_sha256": "a36c4d527cec588e5f2be459823486cc8026ba7e6a46fc21549bf05d163205f2",
+    "design_version": "1.8"
+  },
+  "carousel-today-02-queues-1.png": {
+    "renderer": "publisher.graphics.facebook_carousel",
+    "input": "fixtures/gpv-today.json",
+    "variant": "today",
+    "card": 1,
+    "created_at_local": "11.12.2026, 09:00",
+    "expected_sha256": "a2e52f4af9057eca753b5a13dbfc948793a8358e60a2c099518d222f347108b3",
+    "design_version": "1.8"
+  },
+  "carousel-today-03-queues-2.png": {
+    "renderer": "publisher.graphics.facebook_carousel",
+    "input": "fixtures/gpv-today.json",
+    "variant": "today",
+    "card": 2,
+    "created_at_local": "11.12.2026, 09:00",
+    "expected_sha256": "95654c3d3c8d51a5d036f2b1f466fc2c64781d44bfaa972ed9ea265420faa731",
+    "design_version": "1.8"
+  },
+  "carousel-today-04-queues-3.png": {
+    "renderer": "publisher.graphics.facebook_carousel",
+    "input": "fixtures/gpv-today.json",
+    "variant": "today",
+    "card": 3,
+    "created_at_local": "11.12.2026, 09:00",
+    "expected_sha256": "21ac1121786ba3bd34469954dbf8f48367e2bd98df60ca41bd77b3ceacc978e6",
+    "design_version": "1.8"
+  },
+  "carousel-tomorrow-01-cover.png": {
+    "renderer": "publisher.graphics.facebook_carousel",
+    "input": "fixtures/gpv-today.json",
+    "variant": "tomorrow",
+    "card": 0,
+    "created_at_local": "11.12.2026, 09:00",
+    "date": "2026-12-12",
+    "expected_sha256": "8b3c85ac894d317c9b3c560bea3af4672b56572ad2ce31365aa4cb2e26cebe4c",
+    "design_version": "1.8"
+  },
+  "carousel-tomorrow-02-queues-1.png": {
+    "renderer": "publisher.graphics.facebook_carousel",
+    "input": "fixtures/gpv-today.json",
+    "variant": "tomorrow",
+    "card": 1,
+    "created_at_local": "11.12.2026, 09:00",
+    "date": "2026-12-12",
+    "expected_sha256": "643467393ff3428917d320cf72373630e87476d458cbdc2a4ed72754d273a5fd",
+    "design_version": "1.8"
+  },
+  "carousel-tomorrow-03-queues-2.png": {
+    "renderer": "publisher.graphics.facebook_carousel",
+    "input": "fixtures/gpv-today.json",
+    "variant": "tomorrow",
+    "card": 2,
+    "created_at_local": "11.12.2026, 09:00",
+    "date": "2026-12-12",
+    "expected_sha256": "edbee992e9e7c104f20dc5fe43e1245acd48c396e81fb84a4f70fced3b2cd373",
+    "design_version": "1.8"
+  },
+  "carousel-tomorrow-04-queues-3.png": {
+    "renderer": "publisher.graphics.facebook_carousel",
+    "input": "fixtures/gpv-today.json",
+    "variant": "tomorrow",
+    "card": 3,
+    "created_at_local": "11.12.2026, 09:00",
+    "date": "2026-12-12",
+    "expected_sha256": "09bb5f496cb2e135f18dacbd74c623c81e4bcff6b99e72edf1319d461c849ca3",
+    "design_version": "1.8"
   }
 }

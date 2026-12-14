@@ -134,6 +134,16 @@ try:
         ("status-active.png", "status_card"),
         ("status-clarifying.png", "status_card"),
         ("status-unavailable.png", "status_card"),
+        ("cover-facebook-today.png", "facebook_cover"),
+        ("cover-facebook-tomorrow.png", "facebook_cover"),
+        ("carousel-today-01-cover.png", "facebook_carousel_card"),
+        ("carousel-today-02-queues-1.png", "facebook_carousel_card"),
+        ("carousel-today-03-queues-2.png", "facebook_carousel_card"),
+        ("carousel-today-04-queues-3.png", "facebook_carousel_card"),
+        ("carousel-tomorrow-01-cover.png", "facebook_carousel_card"),
+        ("carousel-tomorrow-02-queues-1.png", "facebook_carousel_card"),
+        ("carousel-tomorrow-03-queues-2.png", "facebook_carousel_card"),
+        ("carousel-tomorrow-04-queues-3.png", "facebook_carousel_card"),
     ]
     problems_before = len(problems)
     for name, canvas_key in expectations:
