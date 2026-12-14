@@ -1,8 +1,11 @@
 // SvitloSk comment moderator (Cloudflare Worker).
 //
-// Deletes discussion-group comments that are NOT replies to GPV schedule
-// posts (today/tomorrow). GPV posts are recognized by message id from the
-// publisher state branch and by caption prefix as a fallback.
+// Keeps the discussion group clean and keeps Telegram's "Comment" button
+// only under GPV schedule posts: mirrored channel posts in the group are
+// deleted unless they are GPV posts (today/tomorrow), and comments are
+// deleted unless they reply directly to a GPV post. GPV posts are
+// recognized by message id from the publisher state branch and by caption
+// prefix as a fallback (state may lag behind a just-published post).
 //
 // Required bindings/secrets:
 //   TELEGRAM_BOT_TOKEN       (secret) moderator bot token
@@ -13,9 +16,12 @@
 
 const DEFAULT_STATE_URL =
   "https://raw.githubusercontent.com/ATomchuk/Publisher-SvitloSk-2/state/state.json";
+// Must match the publisher's GPV captions exactly (photo_materials.py):
+// today "Графік погодинних відключень на ...", tomorrow
+// "Прогноз погодинних відключень на ...".
 const GPV_CAPTION_PREFIXES = [
   "Графік погодинних відключень",
-  "Прогноз графіка погодинних відключень",
+  "Прогноз погодинних відключень",
 ];
 
 function kyivDateStrings() {
@@ -97,7 +103,8 @@ function logDecision(decision, fields = {}) {
 }
 
 async function handleUpdate(update, env) {
-  const message = update.message;
+  const message = update.message || update.edited_message;
+  const isEdit = !update.message && Boolean(update.edited_message);
   if (!message?.chat) return;
   const chatId = message.chat.id;
   if (env.DISCUSSION_GROUP_ID && String(chatId) !== String(env.DISCUSSION_GROUP_ID)) {
@@ -107,18 +114,43 @@ async function handleUpdate(update, env) {
 
   const reply = message.reply_to_message;
   if (!reply) {
-    // Never touch bots or the channel's own mirrored posts (standalone only;
-    // replies are moderated below regardless of sender, because Telegram
-    // marks admin comments sent on behalf of the channel as bot senders).
+    // Mirrored channel post (thread root): delete it unless it is a GPV
+    // post, so the channel's Comment button survives only under GPV.
+    // Edits of already-mirrored roots are ignored: the keep/delete call
+    // was made when the post first arrived.
+    if (isChannelPost(message, env)) {
+      if (isEdit) {
+        logDecision("edited_channel_post_ignore", {
+          chat_id: chatId,
+          message_id: message.message_id,
+        });
+        return;
+      }
+      const rootCaption = message.caption || message.text || "";
+      if (GPV_CAPTION_PREFIXES.some((prefix) => rootCaption.startsWith(prefix))) {
+        logDecision("gpv_root_keep", { chat_id: chatId, message_id: message.message_id });
+        return;
+      }
+      const gpvIds = await gpvMessageIds(env);
+      if (gpvIds.has(String(message.message_id))) {
+        logDecision("gpv_id_keep", { chat_id: chatId, message_id: message.message_id });
+        return;
+      }
+      logDecision("non_gpv_root_delete", {
+        chat_id: chatId,
+        message_id: message.message_id,
+        caption_prefix: rootCaption.slice(0, 40),
+      });
+      await deleteMessage(env, chatId, message.message_id);
+      return;
+    }
+    // Standalone group message: bots and admins may post freely. (Replies
+    // are moderated below regardless of sender, because Telegram marks
+    // admin comments sent on behalf of the channel as bot senders.)
     if (message.from?.is_bot) {
       logDecision("ignored_bot_sender", { chat_id: chatId, message_id: message.message_id });
       return;
     }
-    if (isChannelPost(message, env)) {
-      logDecision("ignored_channel_post", { chat_id: chatId, message_id: message.message_id });
-      return;
-    }
-    // Standalone group message: only admins may post freely.
     if (message.from?.id && (await isGroupAdmin(env, chatId, message.from.id))) {
       logDecision("standalone_admin_keep", { chat_id: chatId, message_id: message.message_id });
       return;
