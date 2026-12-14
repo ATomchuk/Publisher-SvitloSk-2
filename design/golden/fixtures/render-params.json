@@ -3,8 +3,8 @@
   "gpv-today.png": {
     "input": "fixtures/gpv-today.json",
     "created_at_local": "04.12.2026, 07:00",
-    "expected_sha256": "35e9dc7d526c2518833a07aab760c8faaeb24b7982e91b6bf597ad9c631fa037",
-    "design_version": "1.5"
+    "expected_sha256": "13ae94181e3ab2bee1c715f869822c903fde9764b78befbaface0b79d11cafa2",
+    "design_version": "1.6"
   },
   "cover-today.png": {
     "date": "2026-12-06",
