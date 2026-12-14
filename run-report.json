@@ -8,39 +8,39 @@
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "200591084ef42c0c651e274371832f4ed232f4a69e0ae30dad2f97d7389e05b3",
+      "sha256": "694a9c261f43e034df576dd7876a44decbe7095a6c8e97c1f679d523500b78ce",
       "status": "ok"
     },
     "emergency/tomorrow": {
       "error": null,
-      "sha256": "fa847e5db3436e33a6dbd8380c7b48a685e41bbe2be39810fa06d2c9906ed8f3",
+      "sha256": "6bbe5bc17c6ca03a9379154e6ce3a964d894369d71b29ab02ea017b0269bfe83",
       "status": "ok"
     },
     "gpv/today": {
       "error": null,
-      "sha256": "bc4714eb46c43176462809d49506754625aacf64a78d8be1c5357502bdc309be",
-      "status": "updated",
+      "sha256": "6c4bdb619142246145c3e02548eccb6e067e11891399c181d92f80c2bac469f5",
+      "status": "initial",
       "unparsed_notice": null
     },
     "gpv/tomorrow": {
       "error": null,
-      "sha256": "5fe2e59df3efc2f80a9fed11af29dbb05a15b1b0bb770dc8148a95bf8d0de69a",
-      "status": "initial",
+      "sha256": "c64ee0a0dac43d8f4756f0597b57c98bd39e934a8338745224f57ccaa6c1dc0c",
+      "status": "waiting",
       "unparsed_notice": null
     },
     "planned/today": {
       "error": null,
-      "sha256": "2432c6e755a08a53fcf4cca6c4dac69fc6cac46a995608fac3b9333b3cf125e3",
+      "sha256": "40aa90c292c1ecd559c1873785b0673f0230957bd8b5bf20ffdf7742baadf7bf",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "15dfb9fe2534c2240503931cb891972ecf4d1c0944a424f0c29b5e5b3e51040a",
-      "status": "ok"
+      "sha256": "777f780cf16844f3bd3f0ebe67ce6396548c0fbfc52f25e9c3e481493ff93cbc",
+      "status": "waiting"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-14T22:01:36.857052+02:00",
+  "finished_at": "2026-12-15T00:03:54.444979+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
@@ -53,19 +53,19 @@
     "feed": {
       "created": 0,
       "deleted": 0,
-      "edited": 0,
-      "skipped": 1
+      "edited": 1,
+      "skipped": 0
     },
     "telegram": {
-      "created": 14,
-      "deleted": 13,
-      "edited": 1,
-      "skipped": 10
+      "created": 10,
+      "deleted": 10,
+      "edited": 4,
+      "skipped": 3
     }
   },
   "result": "ok",
-  "run_id": "20261214T200136Z-92d91ea0",
-  "started_at": "2026-12-14T22:01:36.856882+02:00",
+  "run_id": "20261214T220354Z-91b8856d",
+  "started_at": "2026-12-15T00:03:54.444791+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
