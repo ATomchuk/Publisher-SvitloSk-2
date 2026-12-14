@@ -11,6 +11,23 @@
         {
           "events": [
             {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-14T17:00:00+02:00",
+              "id": "pl-UA68040390010084208-20261214T1600-0d58b1",
+              "start_time": "16:00",
+              "starts_at": "2026-12-14T16:00:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Грушевського",
+                "вул. Слободянська",
+                "вул. Чорновола"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            },
+            {
               "end_time": "16:18",
               "ends_after_day": false,
               "ends_at": "2026-12-14T16:18:00+02:00",
@@ -18,7 +35,7 @@
               "start_time": "08:18",
               "starts_at": "2026-12-14T08:18:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Болбочана",
                 "вул. Миру"
@@ -34,7 +51,7 @@
               "start_time": "10:00",
               "starts_at": "2026-12-14T10:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Коліщенська",
                 "вул. Миру",
@@ -62,7 +79,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-14T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Леніна",
                 "вул. Мирна",
@@ -89,7 +106,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-14T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Центральна"
               ],
@@ -258,5 +275,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-14T12:06:03.630254+02:00"
+  "updated_at": "2026-12-14T16:21:14.822671+02:00"
 }
