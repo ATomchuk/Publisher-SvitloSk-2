@@ -45,6 +45,8 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 # Generated HTML/SVG markup lines exceed the line-length limit by nature.
 "src/publisher/graphics/cover.py" = ["E501"]
+"src/publisher/graphics/facebook_cover.py" = ["E501"]
+"src/publisher/graphics/facebook_carousel.py" = ["E501"]
 "src/publisher/graphics/gpv.py" = ["E501"]
 
 [tool.pytest.ini_options]

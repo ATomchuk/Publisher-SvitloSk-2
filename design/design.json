@@ -1,5 +1,5 @@
 {
-  "design_version": "1.7",
+  "design_version": "1.8",
   "document": "DESIGN_PACKAGE_SvitloSk_v1.md",
   "coordinate_convention": {
     "rect": ["x", "y", "width", "height"],
@@ -27,6 +27,20 @@
       "width": 1280,
       "height": 560,
       "margin": 28,
+      "color_mode": "RGB",
+      "alpha": false
+    },
+    "facebook_cover": {
+      "width": 1200,
+      "height": 630,
+      "margin_x": 40,
+      "color_mode": "RGB",
+      "alpha": false
+    },
+    "facebook_carousel_card": {
+      "width": 1440,
+      "height": 1440,
+      "safe_field": 48,
       "color_mode": "RGB",
       "alpha": false
     }
@@ -312,6 +326,83 @@
       "patterns": {
         "today": "OOSSOOOSSOOOOSSOOOS",
         "tomorrow": "WSWMWSMSWSWMWSMSWSW"
+      }
+    }
+  },
+  "facebook_cover": {
+    "note": "Обкладинка текстових постів Facebook «Сьогодні»/«Прогноз на завтра» (ТЗ §4.3), кандидат редакції 1.8: полотно 1200x630 із карткою-вставкою як у Telegram-обкладинки (логотип, бейдж дати, заголовок, плашка громади, лампочка з капсулами праворуч, кліпнута краєм картки); кроп Telegram-макета не використовується (дизайн-пакет §2.3).",
+    "card": { "x": 40, "y": 40, "width": 1120, "height": 550, "rx": 26 },
+    "logo_icon_size": 78,
+    "logo_font_size": 76,
+    "today": {
+      "left_bar": { "x": 40, "y": 150, "width": 11, "height": 360 },
+      "logo": { "x": 72, "y": 54 },
+      "date_badge": { "y": 58, "height": 58, "rx": 16, "right_edge": 1128, "date_font": 32, "weekday_font": 25, "tracking": 1.8 },
+      "accent_rule": { "rect": { "x": 72, "y": 196, "width": 64, "height": 5 }, "line": { "x1": 150, "x2": 760, "y": 198.5 } },
+      "title": { "x": 72, "baseline": 330, "font": 78, "tracking": -0.9 },
+      "community_plaque": { "rect": { "x": 72, "y": 462, "width": 1028, "height": 68 }, "rx": 16, "pin": { "x": 104, "y": 496, "scale": 1.24 }, "text": { "x": 130, "y": 505 }, "font": 32 }
+    },
+    "tomorrow": {
+      "left_bar_top": { "x": 40, "y": 150, "width": 11, "height": 92 },
+      "left_bar_bottom": { "x": 40, "y": 254, "width": 11, "height": 328 },
+      "logo": { "x": 72, "y": 48 },
+      "date_badge": { "y": 52, "height": 58, "rx": 16, "right_edge": 1128, "date_font": 32, "weekday_font": 25, "tracking": 1.8 },
+      "status_badge": { "rect": { "x": 72, "y": 176, "width": 360, "height": 48 }, "rx": 14, "clock": { "x": 98, "y": 200, "r": 14.5 }, "text": { "x": 122, "y": 207 }, "font": 24, "tracking": 1.6, "line": { "x1": 448, "x2": 760, "y": 200 }, "text_value": "ПРОГНОЗ НА ЗАВТРА" },
+      "title": { "x": 72, "baseline": 340, "font": 78, "tracking": -0.85 },
+      "warning_plaque": { "rect": { "x": 72, "y": 392, "width": 560, "height": 56 }, "rx": 15, "icon": { "x": 102, "y": 420, "r": 15.5 }, "text": { "x": 128, "y": 428 }, "font": 27, "text_value": "Попередні дані · Можливі зміни" },
+      "community_plaque": { "rect": { "x": 72, "y": 482, "width": 1028, "height": 64 }, "rx": 15, "pin": { "x": 102, "y": 514, "scale": 1.22 }, "text": { "x": 128, "y": 523 }, "font": 32 }
+    },
+    "background": {
+      "bulb_center": { "x": 1100, "y": 340 },
+      "bulb_scale": 0.58,
+      "arc_center": { "x": 1100, "y": 287 },
+      "capsules": 19,
+      "sector_deg": { "from": 128, "to": 304 },
+      "step_deg": 9.78,
+      "inner_radius": 166
+    }
+  },
+  "facebook_carousel": {
+    "note": "Карусель ГПВ Facebook: 4 квадратні картки 1440x1440 (обкладинка з QR + 3 сторінки по 4 підчерги), кандидат редакції 1.8 за прототипом власника v0.6 (tmp/facebook-carousel, DESIGN-BRIEF). Декоративна геометрія мотива лампочки (доріжки/сателіти) лишається в коді рендерера як артворк; тут — розкладка, шрифти й розміри. QR тільки на обкладинці (виняток із qr.forbidden_on_covers для Telegram-обкладинок).",
+    "cover": {
+      "logo": { "x": 72, "y": 72, "size": 84 },
+      "date_badge": { "x": 600, "y": 72, "width": 760, "height": 94, "rx": 20, "date_font": 40, "weekday_font": 25, "date_x_offset": 28, "divider_ratio": 0.68, "weekday_x_ratio": 0.84 },
+      "status_badge": { "x": 82, "y": 300, "height": 58, "rx": 29, "dot_cx": 115, "dot_r": 8, "text_x": 140, "text_y": 339, "font": 24, "tracking": 1.2, "today_width": 365, "forecast_width": 430, "text_today": "ГРАФІК НА СЬОГОДНІ", "text_forecast": "ПРОГНОЗ НА ЗАВТРА" },
+      "title": { "x": 82, "lines_y": [455, 526], "font": 59, "tracking": -1.5 },
+      "community": { "x": 86, "lines_y": [602, 642], "font": 29 },
+      "bulb_motif": { "cx": 1080, "cy": 705, "scale": 0.92, "ring_cy_offset": -75, "ring_radius": 292, "secondary_radius": 276 },
+      "hint_card": { "rect": { "x": 82, "y": 870, "width": 668, "height": 112 }, "rx": 24, "title": { "x": 116, "y": 916, "font": 26 }, "sub": { "x": 116, "y": 955, "font": 22 } },
+      "qr_block": { "frame": { "x": 1138, "y": 1008, "size": 222, "code": 190 }, "label_x": 1128, "title_y": 1092, "title_font": 24, "sub_y": [1128, 1156], "sub_font": 19 },
+      "system_id": { "x": 92, "y": 1322, "font": 14, "template": "ЗІБРАНО ДД.ММ.РРРР · ГГ:ХХ · GPV-{TODAY|FORECAST}-РРРРММДД" },
+      "page_number": { "x": 1360, "y": 1322, "font": 22 },
+      "divider": { "x1": 82, "x2": 1358, "y": 1248 }
+    },
+    "page": {
+      "logo": { "x": 54, "y": 46, "size": 58 },
+      "date_badge": { "x": 800, "y": 46, "width": 588, "height": 78, "rx": 20, "date_font": 26, "weekday_font": 20, "date_x_offset": 32, "divider_ratio": 0.52, "weekday_x_ratio": 0.76 },
+      "title": { "x": 54, "y": 167, "font": 41 },
+      "community": { "x": 57, "y": 207, "font": 23 },
+      "group_pill": { "rect": { "x": 950, "y": 178, "width": 438, "height": 48 }, "rx": 16, "text": { "x": 1169, "y": 209 }, "font": 17 },
+      "forecast_line": { "x": 56, "y": 248, "font": 19, "tracking": 0.7, "text": "ПОПЕРЕДНІ ДАНІ · МОЖЛИВІ ЗМІНИ" },
+      "grid_positions": [[50, 264], [730, 264], [50, 770], [730, 770]],
+      "card": { "width": 660, "height": 486, "rx": 26 },
+      "dial": {
+        "center_offset": { "x": 190, "y": 243 },
+        "radius_mid": 116, "capsule_length": 31, "capsule_thickness": 9,
+        "tick_inner": 135, "tick_outer": 142, "label_radius": 157,
+        "scale_hours": [0, 3, 6, 9, 12, 15, 18, 21],
+        "major_font": 21, "minor_font": 18, "queue_font": 52, "duration_font": 20
+      },
+      "interval_column": {
+        "x_offset": 376, "pill_width": 258, "pill_height": 50, "pill_gap": 9, "pill_font": 26,
+        "header": { "x_offset": 4, "font": 18, "text": "ВІДКЛЮЧЕННЯ" },
+        "none_pill": { "font": 22 }
+      },
+      "footer": {
+        "divider_y": 1276, "x1": 52, "x2": 1388,
+        "legend_y": 1306, "legend_swatches": [{ "x": 76 }, { "x": 287 }],
+        "left_font": 21, "caption": { "x": 565, "y": 1322, "font": 20 },
+        "page_number": { "x": 1360, "y": 1322, "font": 22 }
       }
     }
   },
