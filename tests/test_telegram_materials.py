@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 from publisher.model import Address, Event, Territory, parse_address_slice, parse_profile
-from publisher.source import FixtureFetcher, SourceClient
+from publisher.source import FixtureFetcher, SourceClient, SourceSnapshot
 from publisher.telegram_materials import (
     MONTHS_GENITIVE_FALLBACK,
     MaterialDraft,
@@ -14,6 +14,7 @@ from publisher.telegram_materials import (
     load_months_genitive,
     period_label,
     render_drafts,
+    status_caption,
     uk_sort_key,
     visible_len,
 )
@@ -125,3 +126,50 @@ def test_months_from_design() -> None:
     months = load_months_genitive(REPO / "design" / "design.json")
     assert len(months) == 12
     assert months[11] == "грудня"
+
+
+def test_okrug_posts_name_each_settlement() -> None:
+    _snapshot, drafts = _drafts()
+    by_key = {d.material_key: d.text for d in render_drafts(drafts)}
+    pashkivtsi = by_key["telegram:okrug:2026-12-11:planned:pashkovetskyi:part1"]
+    title_at = pashkivtsi.index("<b>Пашковецький старостинський округ</b>")
+    settlement_at = pashkivtsi.index("<b>с. Попівці</b>")
+    category_at = pashkivtsi.index("<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–17:00)</b>")
+    address_at = pashkivtsi.index("- вул.")
+    assert title_at < settlement_at < category_at < address_at
+    rosolivtsi = by_key["telegram:okrug:2026-12-11:planned:rosolivetskyi:part1"]
+    assert "<b>с. Росолівці</b>" in rosolivtsi
+
+
+def test_settlement_subheading_survives_splitting() -> None:
+    lines = tuple(
+        f"- вул. Довга{index}, буд. {index}, {index + 1}, {index + 2}" for index in range(300)
+    )
+    draft = MaterialDraft(
+        base_key="telegram:okrug:2026-12-11:planned:pashkovetskyi",
+        role="okrug",
+        target_date="2026-12-11",
+        header_lines=("<b>Пашковецький старостинський округ</b>",),
+        sections=(
+            SectionDraft("<b>с. Попівці</b>", (), heading_only=True),
+            SectionDraft("<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–17:00)</b>", lines),
+        ),
+    )
+    parts = render_drafts([draft])
+    assert len(parts) > 1
+    assert "<b>с. Попівці</b>" in parts[0].text
+    for part in parts:
+        assert visible_len(part.text) <= 4096
+        body = [ln for ln in part.text.split("\n") if not ln.startswith("продовження")]
+        assert body[-1] != "<b>с. Попівці</b>"
+
+
+def test_status_caption_order() -> None:
+    caption, restrictions = status_caption(SourceSnapshot(), CTX)
+    assert restrictions == ("ГПВ-графік тимчасово не оновлюється",)
+    assert caption.split("\n") == [
+        "QR-код веде у вебзастосунок SvitloSk.",
+        "<b>Стан моніторингу:</b> тимчасово недоступні",
+        "<b>Обмеження:</b> ГПВ-графік тимчасово не оновлюється",
+        "<b>Останнє оновлення журналу:</b> 10:00, 11.12.2026",
+    ]

@@ -136,11 +136,16 @@ def period_label(event: Event, target: date, months: tuple[str, ...]) -> str:
 
 @dataclass(frozen=True)
 class SectionDraft:
-    """One category/interval block inside a text material."""
+    """One category/interval block inside a text material.
+
+    ``heading_only`` marks a standalone subheading (a settlement name
+    inside an okrug post) that is emitted even though it has no body lines.
+    """
 
     heading: str
     lines: tuple[str, ...]
     emergency: bool = False
+    heading_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -250,7 +255,25 @@ def _split_draft(draft: MaterialDraft) -> list[str]:
         current = []
         current_len = 0
 
-    for section in draft.sections:
+    for s_idx, section in enumerate(draft.sections):
+        if section.heading_only:
+            heading_len = visible_len(section.heading) + 1
+            # Keep the subheading with at least the first following address
+            # line so a part never ends with a bare settlement name.
+            next_need = 0
+            for following in draft.sections[s_idx + 1 :]:
+                if following.heading_only:
+                    break
+                if following.lines:
+                    next_need = (
+                        visible_len(following.heading) + 1 + visible_len(following.lines[0]) + 1
+                    )
+                    break
+            if current and current_len + heading_len + next_need > capacity:
+                flush()
+            current.append((section.heading, (), section.emergency))
+            current_len += heading_len
+            continue
         lines: list[str] = list(section.lines)
         index = 0
         while index < len(lines):
@@ -488,9 +511,15 @@ def _build_day_drafts(
                 s_events = group.events_by_settlement[settlement_id]
                 display = group.names[settlement_id]
                 s_sections, s_uids = _interval_sections(s_events, target, months)
-                group_sections.append(
-                    SectionDraft(heading=f"<b>{esc(display)}</b>", lines=(), emergency=False)
-                )
+                if any(s.lines for s in s_sections):
+                    group_sections.append(
+                        SectionDraft(
+                            heading=f"<b>{esc(display)}</b>",
+                            lines=(),
+                            emergency=False,
+                            heading_only=True,
+                        )
+                    )
                 group_sections.extend(s_sections)
                 group_uids.extend(s_uids)
             drafts.append(
@@ -621,12 +650,12 @@ def status_caption(snapshot: SourceSnapshot, ctx: RunContext) -> tuple[str, tupl
     state, restrictions = status_state(snapshot, ctx)
     stamp = ctx.now.strftime("%H:%M, %d.%m.%Y")
     lines = [
-        f"<b>Останнє оновлення журналу:</b> {stamp}",
+        "QR-код веде у вебзастосунок SvitloSk.",
         f"<b>Стан моніторингу:</b> {esc(state)}",
     ]
     for restriction in restrictions[:3]:
         lines.append(f"<b>Обмеження:</b> {esc(restriction)}")
     if len(restrictions) > 3:
         lines.append("<b>Обмеження:</b> та інші")
-    lines.append("QR-код на картинці веде у вебзастосунок SvitloSk.")
+    lines.append(f"<b>Останнє оновлення журналу:</b> {stamp}")
     return "\n".join(lines), tuple(restrictions)

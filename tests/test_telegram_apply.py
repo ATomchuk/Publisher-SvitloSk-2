@@ -332,7 +332,7 @@ def test_runner_rebuild_day_recreates_set_in_order(tmp_path: Path) -> None:
     assert any(c[0] == "delete" for c in second_client.calls)
     photo_captions = [c[2] for c in second_client.calls if c[0] == "send_photo"]
     assert photo_captions[0].startswith("Журнал знеструмлень на 11.12.2026.")
-    assert photo_captions[-1].startswith("<b>Останнє оновлення журналу:</b>")
+    assert photo_captions[-1].startswith("QR-код веде у вебзастосунок SvitloSk.")
     assert not any(c[2].startswith("<b>ОНОВЛЕНО</b>") for c in second_client.calls)
     after = store.read()
     cover_after = next(
@@ -448,7 +448,7 @@ def test_runner_full_publishes_texts_once(tmp_path: Path) -> None:
         c[2].startswith("<b>Планові знеструмлення:</b>") for c in client.calls if c[0] == "send"
     )
     assert photo_captions[1].startswith("Графік погодинних відключень на 11.12.2026")
-    assert photo_captions[-1].startswith("<b>Останнє оновлення журналу:</b>")
+    assert photo_captions[-1].startswith("QR-код веде у вебзастосунок SvitloSk.")
     gpv_index = ops.index("send_photo", 1)
     assert "send" in ops[:gpv_index]  # today's texts precede today's GPV photo
     assert ("pin", client.calls[-1][1], "") in client.calls or any(
