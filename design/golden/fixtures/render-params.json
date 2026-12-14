@@ -3,8 +3,15 @@
   "gpv-today.png": {
     "input": "fixtures/gpv-today.json",
     "created_at_local": "04.12.2026, 07:00",
-    "expected_sha256": "13ae94181e3ab2bee1c715f869822c903fde9764b78befbaface0b79d11cafa2",
-    "design_version": "1.6"
+    "expected_sha256": "ad7ac8781346b7378923ff3e14672aaca61851bb0d1e146604e8ffba4af2115b",
+    "design_version": "1.7"
+  },
+  "gpv-tomorrow.png": {
+    "input": "fixtures/gpv-today.json",
+    "created_at_local": "04.12.2026, 07:00",
+    "variant": "tomorrow",
+    "expected_sha256": "3bcdc3e553ad9d103a9d9b7953d0f4e7371f9c558aec4855488aa50a1044a9c4",
+    "design_version": "1.7"
   },
   "cover-today.png": {
     "date": "2026-12-06",
