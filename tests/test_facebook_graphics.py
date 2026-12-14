@@ -1,6 +1,5 @@
 """Facebook graphics tests (TZ section 4.3; design 1.8 candidate)."""
 
-import hashlib
 import io
 import json
 from dataclasses import replace
@@ -8,6 +7,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 import pytest
+from PIL import Image, ImageChops, ImageStat
 
 from publisher.graphics.design import GraphicsRefused, decode_qr_from_image, load_design
 from publisher.graphics.facebook_carousel import (
@@ -111,7 +111,20 @@ def test_carousel_html_normative_texts() -> None:
     assert "2/4" in docs[1] and "4/4" in docs[3]
 
 
-def test_facebook_goldens_render_byte_for_byte() -> None:
+def _assert_matches_golden(image, golden_path: Path) -> None:
+    """Cross-platform tolerance check (Chromium AA differs by OS)."""
+    with Image.open(golden_path) as golden:
+        assert image.size == golden.size
+        assert image.mode == golden.mode == "RGB"
+        diff = ImageChops.difference(image, golden.convert("RGB"))
+        mean_abs = sum(ImageStat.Stat(diff).mean) / 3
+        assert mean_abs <= 2.0, f"mean abs diff {mean_abs:.3f} > 2.0 for {golden_path.name}"
+        strong = diff.convert("L").point(lambda v: 255 if v > 8 else 0).histogram()[255]
+        share = strong / (image.width * image.height)
+        assert share <= 0.05, f"strong-diff share {share:.3%} > 5% for {golden_path.name}"
+
+
+def test_facebook_goldens_match_render() -> None:
     repo = Path(__file__).resolve().parents[1]
     params = json.loads(
         (repo / "design" / "golden" / "fixtures" / "render-params.json").read_text(encoding="utf-8")
@@ -141,6 +154,5 @@ def test_facebook_goldens_render_byte_for_byte() -> None:
         else:
             continue
         covered += 1
-        digest = hashlib.sha256(_png_bytes(image)).hexdigest()
-        assert digest == meta["expected_sha256"], name
+        _assert_matches_golden(image, repo / "design" / "golden" / name)
     assert covered == 10  # 2 covers + 2 carousels of 4 cards
