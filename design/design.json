@@ -1,5 +1,5 @@
 {
-  "design_version": "1.6",
+  "design_version": "1.7",
   "document": "DESIGN_PACKAGE_SvitloSk_v1.md",
   "coordinate_convention": {
     "rect": ["x", "y", "width", "height"],
@@ -78,6 +78,12 @@
     "chip_none_bg": "#FFF3EB",
     "chip_none_border": "#F6B88D",
     "warm_inset": "#FFFBF7",
+    "tomorrow_card_border": "#D3DCE8",
+    "tomorrow_divider": "#DCE4EF",
+    "tomorrow_chip_bg": "#EDF1F6",
+    "tomorrow_none_bg": "#EEF3F8",
+    "tomorrow_none_border": "#C3D2E4",
+    "tomorrow_inset_bg": "#F4F8FB",
     "dial_track": "#F4EFE6",
     "cover_tomorrow_gradient": ["#EFF3F8", "#E3E9F2"],
     "cover_today_gradient": null
@@ -130,8 +136,8 @@
       "gap_ratio": 0.19
     },
     "date_badge": {
-      "x": 816, "y": 38, "width": 424, "height": 58, "rx": 16,
-      "date_font": 32, "weekday_font": 25, "weekday_tracking": 1.8,
+      "x": 756, "y": 38, "width": 484, "height": 58, "rx": 16,
+      "date_font": 36, "weekday_font": 28, "weekday_tracking": 1.6,
       "accent_bar": { "width": 7, "height": 36 },
       "background": "#FFFFFF",
       "border": "#E2D9C9",

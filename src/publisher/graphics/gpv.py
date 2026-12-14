@@ -118,8 +118,8 @@ def _cell_html(
     row_y: int,
     row_h: int,
     design: dict[str, Any],
+    palette: dict[str, Any],
 ) -> str:
-    palette = design["palette"]
     gpv = design["gpv"]
     dial = gpv["dial"]
     stack = gpv["interval_stack"]
@@ -177,9 +177,23 @@ def build_gpv_html(
     created_at: datetime,
     design: dict[str, Any],
     design_dir: Path = DESIGN_DIR,
+    variant: str = "today",
 ) -> str:
     """Build the full GPV HTML document (canvas size from design.json)."""
+    is_tomorrow = variant == "tomorrow"
     palette = design["palette"]
+    if is_tomorrow:
+        palette = {
+            **palette,
+            "card_border": palette["tomorrow_card_border"],
+            "divider": palette["tomorrow_divider"],
+            "chip_bg": palette["tomorrow_chip_bg"],
+            "chip_border": palette["tomorrow_card_border"],
+            "chip_none_bg": palette["tomorrow_none_bg"],
+            "chip_none_border": palette["tomorrow_none_border"],
+            "warm_inset": palette["tomorrow_inset_bg"],
+            "warm_border": palette["tomorrow_card_border"],
+        }
     gpv = design["gpv"]
     texts = design["texts"]
     target_date = datetime.strptime(slice_model.date, "%Y-%m-%d").date()
@@ -191,6 +205,19 @@ def build_gpv_html(
     icon_size = int(logo["icon_size"])
     logo_text_x = 40 + icon_size + logo["visible_size"] * logo["gap_ratio"] - icon_size * 0.0488
     logo_baseline = 32 + icon_size / 2 + logo["cap_height"] / 2
+    if is_tomorrow:
+        plaque_bg = "#FFFFFF"
+        plaque_border = palette["tomorrow_card_border"]
+        pin_fill = palette["state_off"]
+        badge_accent = palette["secondary"]
+        grad = palette["cover_tomorrow_gradient"]
+        canvas_bg = f"linear-gradient(180deg, {grad[0]}, {grad[1]})"
+    else:
+        plaque_bg = hero["community_bg"]
+        plaque_border = hero["community_border"]
+        pin_fill = palette["state_on"]
+        badge_accent = palette["state_on"]
+        canvas_bg = palette["canvas"]
 
     rows_html: list[str] = []
     grid = gpv["grid"]
@@ -213,6 +240,7 @@ def build_gpv_html(
                     row_y=row_y,
                     row_h=row_h,
                     design=design,
+                    palette=palette,
                 )
             )
 
@@ -228,21 +256,21 @@ def build_gpv_html(
     html_doc = f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
 {fonts_css(design_dir)}
-html,body{{margin:0;padding:0;background:{palette["canvas"]};}}
-.canvas{{position:relative;width:{canvas_w}px;height:{canvas_h}px;background:{palette["canvas"]};overflow:hidden;font-family:'Open Sans',sans-serif;}}
+html,body{{margin:0;padding:0;background:{canvas_bg};}}
+.canvas{{position:relative;width:{canvas_w}px;height:{canvas_h}px;background:{canvas_bg};overflow:hidden;font-family:'Open Sans',sans-serif;}}
 .badge{{position:absolute;left:{badge["x"]}px;top:{badge["y"]}px;width:{badge["width"]}px;height:{badge["height"]}px;background:{badge["background"]};border:1.5px solid {badge["border"]};border-radius:{badge["rx"]}px;display:flex;align-items:center;box-sizing:border-box;overflow:hidden;}}
-.badge .bar{{width:{badge["accent_bar"]["width"]}px;height:{badge["accent_bar"]["height"]}px;background:{palette["state_on"]};border-radius:3px;margin:0 18px 0 20px;flex:none;}}
+.badge .bar{{width:{badge["accent_bar"]["width"]}px;height:{badge["accent_bar"]["height"]}px;background:{badge_accent};border-radius:3px;margin:0 18px 0 20px;flex:none;}}
 .badge .date{{font-family:'Roboto',sans-serif;font-weight:900;font-size:{badge["date_font"]}px;color:{badge["date_color"]};white-space:nowrap;}}
-.badge .sep{{width:1.5px;height:36px;background:{badge["divider_color"]};margin:0 22px;flex:none;}}
-.badge .wd{{font-family:'Open Sans',sans-serif;font-weight:800;font-size:{badge["weekday_font"]}px;letter-spacing:{badge["weekday_tracking"]}px;color:{badge["weekday_color"]};white-space:nowrap;}}
+.badge .sep{{width:1.5px;height:36px;background:{badge["divider_color"]};margin:0 18px;flex:none;}}
+.badge .wd{{font-family:'Open Sans',sans-serif;font-weight:800;font-size:{badge["weekday_font"]}px;letter-spacing:{badge["weekday_tracking"]}px;color:{badge_accent};white-space:nowrap;}}
 </style></head><body>
 <div class="canvas">
 <svg width="{canvas_w}" height="{canvas_h}" viewBox="0 0 {canvas_w} {canvas_h}" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;">
 <rect x="{hero["card"]["x"]}" y="{hero["card"]["y"]}" width="{hero["card"]["width"]}" height="{hero["card"]["height"]}" rx="{hero["rx"]}" fill="#FFFFFF" stroke="{palette["card_border"]}" stroke-width="1.5"/>
 <rect x="{hero["card"]["x"]}" y="{hero["card"]["y"] + 24}" width="{hero["accent_bar"]["width"]}" height="{hero["accent_bar"]["height"]}" rx="5" fill="{hero["accent_color"]}"/>
 <text x="76" y="182" font-family="Open Sans" font-weight="800" font-size="{hero["title_font"]}" fill="{hero["title_color"]}">{esc(texts["gpv_title"])}</text>
-<rect x="{hero["community_plaque"]["x"]}" y="{hero["community_plaque"]["y"]}" width="{hero["community_plaque"]["width"]}" height="{hero["community_plaque"]["height"]}" rx="{hero["community_rx"]}" fill="{hero["community_bg"]}" stroke="{hero["community_border"]}" stroke-width="1.5"/>
-<g transform="translate(104 238) scale(1.15)"><path d="M0 13 C0 13 -10.5 4.5 -10.5 -3.5 A10.5 10.5 0 1 1 10.5 -3.5 C10.5 4.5 0 13 0 13 Z" fill="{palette["state_on"]}"/><circle cx="0" cy="-3.5" r="4.2" fill="#FFFFFF"/></g>
+<rect x="{hero["community_plaque"]["x"]}" y="{hero["community_plaque"]["y"]}" width="{hero["community_plaque"]["width"]}" height="{hero["community_plaque"]["height"]}" rx="{hero["community_rx"]}" fill="{plaque_bg}" stroke="{plaque_border}" stroke-width="1.5"/>
+<g transform="translate(104 238) scale(1.15)"><path d="M0 13 C0 13 -10.5 4.5 -10.5 -3.5 A10.5 10.5 0 1 1 10.5 -3.5 C10.5 4.5 0 13 0 13 Z" fill="{pin_fill}"/><circle cx="0" cy="-3.5" r="4.2" fill="#FFFFFF"/></g>
 <text x="132" y="248" font-family="Open Sans" font-weight="800" font-size="{hero["community_font"]}" fill="{palette["state_off"]}">{esc(texts["community"])}</text>
 <rect x="40" y="{strip_y}" width="1200" height="{strip_h}" rx="{legend["rx"]}" fill="#FFFFFF" stroke="{palette["card_border"]}" stroke-width="1.5"/>
 <rect x="78" y="{strip_y + swatch_dy:.1f}" width="36" height="16" rx="8" fill="{palette["state_on"]}"/>
@@ -265,13 +293,20 @@ def render_gpv(
     *,
     created_at: datetime,
     design_dir: Path = DESIGN_DIR,
+    variant: str = "today",
 ) -> Image.Image:
     """Render the GPV graphic after all gates pass (fail-closed)."""
+    if variant not in {"today", "tomorrow"}:
+        raise GraphicsRefused(f"unknown GPV variant: {variant!r}")
     verify_design_manifest(design_dir)
     check_renderable(slice_model)
     design = load_design(design_dir)
     html_doc = build_gpv_html(
-        slice_model, created_at=created_at, design=design, design_dir=design_dir
+        slice_model,
+        created_at=created_at,
+        design=design,
+        design_dir=design_dir,
+        variant=variant,
     )
     canvas_cfg = design["canvases"]["gpv_graphic"]
     return screenshot_html(

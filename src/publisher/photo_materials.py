@@ -220,7 +220,12 @@ def _add_gpv(
         key,
         "gpv",
         target,
-        lambda created: render_gpv(model, created_at=created, design_dir=design_dir),
+        lambda created: render_gpv(
+            model,
+            created_at=created,
+            design_dir=design_dir,
+            variant="tomorrow" if tomorrow else "today",
+        ),
         caption,
         sources=(slice_key,),
     )

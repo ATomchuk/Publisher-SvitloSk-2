@@ -43,6 +43,16 @@ def test_gpv_render_deterministic_and_sized() -> None:
     assert again.tobytes() == image.tobytes()
 
 
+def test_gpv_tomorrow_variant_deterministic_and_differs() -> None:
+    model = _golden_gpv()
+    today = render_gpv(model, created_at=CREATED)
+    tomorrow = render_gpv(model, created_at=CREATED, variant="tomorrow")
+    assert tomorrow.size == (1280, 2308) and tomorrow.mode == "RGB"
+    assert tomorrow.tobytes() != today.tobytes()
+    again = render_gpv(model, created_at=CREATED, variant="tomorrow")
+    assert again.tobytes() == tomorrow.tobytes()
+
+
 def test_gpv_gates_refuse_bad_inputs() -> None:
     model = _golden_gpv()
     waiting_payload = json.loads(
