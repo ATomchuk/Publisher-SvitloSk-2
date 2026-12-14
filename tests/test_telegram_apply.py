@@ -1,5 +1,6 @@
 """Telegram apply tests with a fake client (TZ sections 4.1, 6.4)."""
 
+import shutil
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -422,6 +423,22 @@ def test_runner_dry_run_plans_without_calls_or_state() -> None:
     assert run.result == "ok"
     assert client.calls == []
     assert run.telegram_outcome is not None and run.telegram_outcome.created > 0
+
+
+def test_runner_report_lists_missing_tomorrow_gpv_as_frozen(tmp_path: Path) -> None:
+    """Regression: graphics freezes must reach the report's frozen_materials.
+
+    A missing gpv/tomorrow slice after noon freezes the forecast photo;
+    apply_once must propagate build_photo_desireds' frozen list to the
+    outer run scope (nonlocal), otherwise the report stays silent.
+    """
+    root = tmp_path / "fixtures"
+    shutil.copytree(FIXTURES, root)
+    (root / "gpv-tomorrow.json").unlink()
+    fetcher = FixtureFetcher(root)
+    ctx_pm = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+    run = run_core(source=SourceClient(fetcher, fetcher), ctx=ctx_pm, mode="dry-run")
+    assert "telegram:gpv:2026-12-12" in run.report["frozen_materials"]
 
 
 def test_runner_full_publishes_texts_once(tmp_path: Path) -> None:

@@ -284,6 +284,7 @@ def run_core(
                 merge(rebuilt)
 
             def apply_once() -> list[str]:
+                nonlocal graphics_frozen
                 existing_records = {
                     str(m.get("material_key")): m
                     for m in state_data.get("materials", [])
