@@ -16,6 +16,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from publisher.alerts import ALERT_MODES, notify_alert
 from publisher.errors import PublisherError
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, RawFetcher, SourceClient
@@ -113,6 +114,10 @@ def _run_core(args: argparse.Namespace) -> int:
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
     if bot_token and chat_id and mode in ("full", "telegram-only"):
         telegram_client = RealTelegramClient(bot_token, chat_id)
+    admin_chat_id = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "")
+    alert_client: RealTelegramClient | None = None
+    if bot_token and admin_chat_id and mode in ALERT_MODES:
+        alert_client = RealTelegramClient(bot_token, admin_chat_id)
     write_state = mode in ("full", "feed-only") or (
         mode == "telegram-only" and telegram_client is not None
     )
@@ -129,6 +134,7 @@ def _run_core(args: argparse.Namespace) -> int:
         config={
             "source": "fixtures" if args.fixtures is not None else "raw",
             "telegram": "configured" if telegram_client is not None else "not-configured",
+            "alerts": "configured" if alert_client is not None else "not-configured",
             "feed": "configured" if args.feed_dir is not None else "not-configured",
         },
     )
@@ -139,6 +145,11 @@ def _run_core(args: argparse.Namespace) -> int:
             encoding="utf-8",
         )
     print(f"publisher {mode}: result={run.result} run_id={run.report['run_id']}")
+    if alert_client is not None:
+        # TZ section 9.2: one admin alert per run, best-effort (dry-run excluded).
+        alert_status = notify_alert(run.report, alert_client, run.fatal_error)
+        if alert_status != "no-alert":
+            print(f"  alert: {alert_status}")
     if run.feed_action:
         print(f"  feed: {run.feed_action}")
     for key in sorted(run.snapshot.datasets):

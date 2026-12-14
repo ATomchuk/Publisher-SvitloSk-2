@@ -1,0 +1,34 @@
+name: Publisher watchdog
+
+# Freshness watchdog (TZ sections 8 and 9.2): every 30 minutes check that
+# the publisher workflow was launched within the last 90 minutes. A stale
+# publisher (schedule disabled, workflow broken) fails this run and sends
+# one message to the administrator Telegram chat when secrets are set.
+# This is deliberately separate from the publisher workflow itself: a
+# broken publisher schedule cannot silence its own watchdog.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publisher-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout publisher code (main)
+        uses: actions/checkout@v4
+
+      - name: Check publisher freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: python3 tools/feed_watchdog.py

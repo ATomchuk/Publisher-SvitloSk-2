@@ -6,7 +6,7 @@
 Перевіряє:
   1. склад пакета: рівно дозволені файли в корені;
   2. самодостатність: заборонені маркери залежності;
-  3. дизайн-пакет: MANIFEST 15/15, golden 3/3, розміри;
+  3. дизайн-пакет: MANIFEST, golden-еталони, розміри з design.json;
   4. канонічний JSON + SHA-256: два нормативні вектори;
   5. 4 машинні схеми: наявність і правильні $id;
   6. фікстури: обов'язковий набір на місці, без повторних ключів;
@@ -121,11 +121,33 @@ if not bad:
 
 try:
     from PIL import Image
-    for name, size in [("gpv-today.png", (1280, 2464)), ("cover-today.png", (1280, 560)), ("cover-tomorrow.png", (1280, 560))]:
+
+    # Expected sizes come from design.json canvases (single source of truth);
+    # a hardcoded copy here drifted once already (2464 -> 2308 in design 1.6).
+    design_doc = json.load(io.open(os.path.join("design", "design.json"), encoding="utf-8"))
+    canvases = design_doc.get("canvases") or {}
+    expectations = [
+        ("gpv-today.png", "gpv_graphic"),
+        ("gpv-tomorrow.png", "gpv_graphic"),
+        ("cover-today.png", "journal_cover"),
+        ("cover-tomorrow.png", "journal_cover"),
+        ("status-active.png", "status_card"),
+        ("status-clarifying.png", "status_card"),
+        ("status-unavailable.png", "status_card"),
+    ]
+    problems_before = len(problems)
+    for name, canvas_key in expectations:
+        canvas = canvases.get(canvas_key)
+        if not isinstance(canvas, dict) or "width" not in canvas or "height" not in canvas:
+            fail(f"golden: у design.json немає полотна {canvas_key} для {name}")
+            continue
+        size = (canvas["width"], canvas["height"])
+        mode = canvas.get("color_mode", "RGB")
         im = Image.open(os.path.join("design/golden", name))
-        if im.size != size or im.mode != "RGB":
-            fail(f"golden: {name} має {im.size}/{im.mode}, очікувалося {size}/RGB")
-    ok("golden: розміри й режим RGB відповідають специфікації")
+        if im.size != size or im.mode != mode:
+            fail(f"golden: {name} має {im.size}/{im.mode}, очікувалося {size}/{mode}")
+    if len(problems) == problems_before:
+        ok("golden: розміри й режим RGB відповідають специфікації")
 except ImportError:
     print("       (Pillow відсутній — перевірку розмірів golden пропущено)")
 
