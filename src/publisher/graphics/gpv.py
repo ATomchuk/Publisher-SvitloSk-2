@@ -309,6 +309,4 @@ def render_gpv(
         variant=variant,
     )
     canvas_cfg = design["canvases"]["gpv_graphic"]
-    return screenshot_html(
-        html_doc, int(canvas_cfg["width"]), int(canvas_cfg["height"])
-    )
+    return screenshot_html(html_doc, int(canvas_cfg["width"]), int(canvas_cfg["height"]))
