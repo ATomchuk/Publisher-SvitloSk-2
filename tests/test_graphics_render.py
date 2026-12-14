@@ -1,4 +1,4 @@
-"""Graphics renderer tests: covers, GPV gates, QR, determinism (TZ 4.4)."""
+"""Graphics renderer tests: covers, GPV gates, determinism (TZ 4.4)."""
 
 import json
 import shutil
@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from publisher.graphics.cover import render_cover
-from publisher.graphics.design import GraphicsRefused, decode_qr_from_image, load_design
+from publisher.graphics.design import GraphicsRefused
 from publisher.graphics.gpv import check_renderable, derive_intervals, render_gpv
 from publisher.model import SubQueue, parse_gpv_slice
 from publisher.timectx import KYIV
@@ -35,11 +35,10 @@ def test_cover_render_deterministic_and_sized() -> None:
     assert tomorrow.tobytes() != first.tobytes()
 
 
-def test_gpv_render_deterministic_qr_and_gates() -> None:
+def test_gpv_render_deterministic_and_sized() -> None:
     model = _golden_gpv()
     image = render_gpv(model, created_at=CREATED)
-    assert image.size == (1280, 2464) and image.mode == "RGB"
-    assert decode_qr_from_image(image) == load_design()["qr"]["url"]
+    assert image.size == (1280, 2308) and image.mode == "RGB"
     again = render_gpv(model, created_at=CREATED)
     assert again.tobytes() == image.tobytes()
 

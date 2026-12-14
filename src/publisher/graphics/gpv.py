@@ -13,11 +13,9 @@ from publisher.graphics.design import (
     DESIGN_DIR,
     GraphicsRefused,
     asset_uri,
-    decode_qr_from_image,
     esc,
     fonts_css,
     load_design,
-    qr_svg,
     verify_design_manifest,
 )
 from publisher.graphics.render import screenshot_html
@@ -118,6 +116,7 @@ def _cell_html(
     *,
     half_x: int,
     row_y: int,
+    row_h: int,
     design: dict[str, Any],
 ) -> str:
     palette = design["palette"]
@@ -132,7 +131,7 @@ def _cell_html(
     plate_h = float(params["height"])
     plate_gap = float(params["gap"])
     plate_font = params["font"]
-    header_h = 30.0
+    header_h = float(stack["microheader_font"]) * 1.4 + 8.0
     if no_outage:
         plates_h = 54.0
         chips = (
@@ -153,16 +152,16 @@ def _cell_html(
             )
         chips = "".join(chip_parts)
     stack_h = header_h + plates_h
-    stack_top = row_y + (284 - stack_h) / 2
+    stack_top = row_y + (row_h - stack_h) / 2
     warm_inset = ""
     if no_outage:
         warm_inset = (
-            f'<div style="position:absolute;left:{half_x + 8}px;top:{row_y + 8}px;width:584px;height:268px;border-radius:17px;'
+            f'<div style="position:absolute;left:{half_x + 8}px;top:{row_y + 8}px;width:584px;height:{row_h - 16}px;border-radius:17px;'
             f'background:{palette["warm_inset"]};border:1.5px solid {palette["warm_border"]};"></div>'
         )
     return f"""
 {warm_inset}
-<svg width="600" height="284" viewBox="0 0 600 284" style="position:absolute;left:{half_x}px;top:{row_y}px;">{_dial_svg(subqueue, palette, dial)}
+<svg width="600" height="{row_h}" viewBox="0 0 600 {row_h}" style="position:absolute;left:{half_x}px;top:{row_y}px;">{_dial_svg(subqueue, palette, dial)}
 <text x="{dial["cx_offset"]}" y="{dial["cy_offset"] + 6}" font-family="Roboto" font-weight="900" font-size="{dial["number_font"]}" fill="{number_color}" text-anchor="middle">{esc(subqueue.queue_id)}</text>
 <text x="{dial["cx_offset"]}" y="{dial["cy_offset"] + 40}" font-family="Open Sans" font-weight="700" font-size="{dial["duration_font"]}" fill="{palette["secondary"]}" text-anchor="middle">{esc(_duration_label(subqueue.grid_48))}</text>
 </svg>
@@ -179,7 +178,7 @@ def build_gpv_html(
     design: dict[str, Any],
     design_dir: Path = DESIGN_DIR,
 ) -> str:
-    """Build the full GPV HTML document (1280x2464)."""
+    """Build the full GPV HTML document (canvas size from design.json)."""
     palette = design["palette"]
     gpv = design["gpv"]
     texts = design["texts"]
@@ -195,13 +194,15 @@ def build_gpv_html(
 
     rows_html: list[str] = []
     grid = gpv["grid"]
+    row_h = int(grid["row_height"])
+    row_gap = int(grid["row_gap"])
     for row_index in range(6):
-        row_y = 306 + row_index * (284 + 16)
+        row_y = 306 + row_index * (row_h + row_gap)
         left_id, right_id = grid["order"][row_index]
         rows_html.append(
-            f'<div style="position:absolute;left:40px;top:{row_y}px;width:1200px;height:284px;background:#FFFFFF;'
+            f'<div style="position:absolute;left:40px;top:{row_y}px;width:1200px;height:{row_h}px;background:#FFFFFF;'
             f'border:1.5px solid {palette["card_border"]};border-radius:22px;box-sizing:border-box;">'
-            f'<div style="position:absolute;left:600px;top:22px;width:1.5px;height:240px;background:{palette["divider"]};"></div></div>'
+            f'<div style="position:absolute;left:600px;top:22px;width:1.5px;height:{row_h - 44}px;background:{palette["divider"]};"></div></div>'
         )
         # Divider inside the pair card is at canvas x=640 (cells start at 40 / 640).
         for cell_index, queue_id in enumerate((left_id, right_id)):
@@ -210,31 +211,25 @@ def build_gpv_html(
                     slice_model.subqueues[queue_id],
                     half_x=40 + cell_index * 600,
                     row_y=row_y,
+                    row_h=row_h,
                     design=design,
                 )
             )
 
-    qr_block = design["qr"]
-    qr_markup = qr_svg(
-        qr_block["url"],
-        code_size=156,
-        module_color=palette["state_off"],
-        finder_color=palette["state_off"],
-        icon_rel="assets/icon-cutout-orange.png",
-        icon_size=39,
-        design_dir=design_dir,
-    )
-    system_id = (
-        gpv["footer"]["system_id_template"]
-        .replace("ДД.ММ.РРРР", created_at.strftime("%d.%m.%Y"))
-        .replace("ГГ:ХХ", created_at.strftime("%H:%M"))
-    )
     legend = gpv["legend"]
+    canvas_cfg = design["canvases"]["gpv_graphic"]
+    canvas_w = int(canvas_cfg["width"])
+    canvas_h = int(canvas_cfg["height"])
+    strip = legend["strip"]
+    strip_y = int(strip["y"])
+    strip_h = int(strip["height"])
+    swatch_dy = (strip_h - 16) / 2
+    legend_text_dy = strip_h / 2 + float(legend.get("left_font", 20)) * 0.36
     html_doc = f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
 {fonts_css(design_dir)}
 html,body{{margin:0;padding:0;background:{palette["canvas"]};}}
-.canvas{{position:relative;width:1280px;height:2464px;background:{palette["canvas"]};overflow:hidden;font-family:'Open Sans',sans-serif;}}
+.canvas{{position:relative;width:{canvas_w}px;height:{canvas_h}px;background:{palette["canvas"]};overflow:hidden;font-family:'Open Sans',sans-serif;}}
 .badge{{position:absolute;left:{badge["x"]}px;top:{badge["y"]}px;width:{badge["width"]}px;height:{badge["height"]}px;background:{badge["background"]};border:1.5px solid {badge["border"]};border-radius:{badge["rx"]}px;display:flex;align-items:center;box-sizing:border-box;overflow:hidden;}}
 .badge .bar{{width:{badge["accent_bar"]["width"]}px;height:{badge["accent_bar"]["height"]}px;background:{palette["state_on"]};border-radius:3px;margin:0 18px 0 20px;flex:none;}}
 .badge .date{{font-family:'Roboto',sans-serif;font-weight:900;font-size:{badge["date_font"]}px;color:{badge["date_color"]};white-space:nowrap;}}
@@ -242,33 +237,24 @@ html,body{{margin:0;padding:0;background:{palette["canvas"]};}}
 .badge .wd{{font-family:'Open Sans',sans-serif;font-weight:800;font-size:{badge["weekday_font"]}px;letter-spacing:{badge["weekday_tracking"]}px;color:{badge["weekday_color"]};white-space:nowrap;}}
 </style></head><body>
 <div class="canvas">
-<svg width="1280" height="2464" viewBox="0 0 1280 2464" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;">
+<svg width="{canvas_w}" height="{canvas_h}" viewBox="0 0 {canvas_w} {canvas_h}" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;">
 <rect x="{hero["card"]["x"]}" y="{hero["card"]["y"]}" width="{hero["card"]["width"]}" height="{hero["card"]["height"]}" rx="{hero["rx"]}" fill="#FFFFFF" stroke="{palette["card_border"]}" stroke-width="1.5"/>
 <rect x="{hero["card"]["x"]}" y="{hero["card"]["y"] + 24}" width="{hero["accent_bar"]["width"]}" height="{hero["accent_bar"]["height"]}" rx="5" fill="{hero["accent_color"]}"/>
 <text x="76" y="182" font-family="Open Sans" font-weight="800" font-size="{hero["title_font"]}" fill="{hero["title_color"]}">{esc(texts["gpv_title"])}</text>
 <rect x="{hero["community_plaque"]["x"]}" y="{hero["community_plaque"]["y"]}" width="{hero["community_plaque"]["width"]}" height="{hero["community_plaque"]["height"]}" rx="{hero["community_rx"]}" fill="{hero["community_bg"]}" stroke="{hero["community_border"]}" stroke-width="1.5"/>
 <g transform="translate(104 238) scale(1.15)"><path d="M0 13 C0 13 -10.5 4.5 -10.5 -3.5 A10.5 10.5 0 1 1 10.5 -3.5 C10.5 4.5 0 13 0 13 Z" fill="{palette["state_on"]}"/><circle cx="0" cy="-3.5" r="4.2" fill="#FFFFFF"/></g>
 <text x="132" y="248" font-family="Open Sans" font-weight="800" font-size="{hero["community_font"]}" fill="{palette["state_off"]}">{esc(texts["community"])}</text>
-<rect x="40" y="{legend["strip"]["y"]}" width="1200" height="{legend["strip"]["height"]}" rx="{legend["rx"]}" fill="#FFFFFF" stroke="{palette["card_border"]}" stroke-width="1.5"/>
-<rect x="78" y="{legend["strip"]["y"] + 20}" width="36" height="16" rx="8" fill="{palette["state_on"]}"/>
-<text x="126" y="{legend["strip"]["y"] + 37}" font-family="Open Sans" font-weight="700" font-size="{legend.get("left_font", 20)}" fill="{palette["state_off"]}">{esc(texts["legend_left"][0])}</text>
-<rect x="286" y="{legend["strip"]["y"] + 20}" width="36" height="16" rx="8" fill="{palette["state_off"]}"/>
-<text x="334" y="{legend["strip"]["y"] + 37}" font-family="Open Sans" font-weight="700" font-size="{legend.get("left_font", 20)}" fill="{palette["state_off"]}">{esc(texts["legend_left"][1])}</text>
-<text x="1202" y="{legend["strip"]["y"] + 37}" font-family="Open Sans" font-weight="400" font-size="{legend["right_font"]}" fill="{palette["secondary"]}" text-anchor="end">{esc(texts["legend_right"])}</text>
-<rect x="40" y="2184" width="1200" height="240" rx="24" fill="#FFFFFF" stroke="{palette["card_border"]}" stroke-width="1.5"/>
-<rect x="40" y="2210" width="10" height="188" rx="5" fill="{palette["state_on"]}"/>
-<text x="76" y="2258" font-family="Open Sans" font-weight="800" font-size="{gpv["footer"]["heading_font"]}" fill="{palette["state_off"]}">{esc(gpv["footer"]["heading"])}</text>
-<text x="76" y="2308" font-family="Open Sans" font-weight="400" font-size="{gpv["footer"]["description_font"]}" fill="{palette["body_text"]}">{esc(gpv["footer"]["description"][0])}</text>
-<text x="76" y="2344" font-family="Open Sans" font-weight="400" font-size="{gpv["footer"]["description_font"]}" fill="{palette["body_text"]}">{esc(gpv["footer"]["description"][1])}</text>
-<text x="76" y="2398" font-family="Roboto" font-weight="500" font-size="{gpv["footer"]["system_id_font"]}" fill="{palette["secondary"]}">{esc(system_id)}</text>
+<rect x="40" y="{strip_y}" width="1200" height="{strip_h}" rx="{legend["rx"]}" fill="#FFFFFF" stroke="{palette["card_border"]}" stroke-width="1.5"/>
+<rect x="78" y="{strip_y + swatch_dy:.1f}" width="36" height="16" rx="8" fill="{palette["state_on"]}"/>
+<text x="126" y="{strip_y + legend_text_dy:.1f}" font-family="Open Sans" font-weight="700" font-size="{legend.get("left_font", 20)}" fill="{palette["state_off"]}">{esc(texts["legend_left"][0])}</text>
+<rect x="286" y="{strip_y + swatch_dy:.1f}" width="36" height="16" rx="8" fill="{palette["state_off"]}"/>
+<text x="334" y="{strip_y + legend_text_dy:.1f}" font-family="Open Sans" font-weight="700" font-size="{legend.get("left_font", 20)}" fill="{palette["state_off"]}">{esc(texts["legend_left"][1])}</text>
+<text x="1202" y="{strip_y + legend_text_dy:.1f}" font-family="Open Sans" font-weight="400" font-size="{legend["right_font"]}" fill="{palette["secondary"]}" text-anchor="end">{esc(texts["legend_right"])}</text>
 <text x="{logo_text_x:.1f}" y="{logo_baseline:.1f}" font-family="Roboto" font-weight="900" font-size="{logo["font_size"]}" letter-spacing="{logo["letter_spacing"]}"><tspan fill="{palette["state_on"]}">Svitlo</tspan><tspan fill="{palette["state_off"]}">Sk</tspan></text>
 </svg>
 <img src="{asset_uri("assets/icon-dark.png", design_dir)}" style="position:absolute;left:40px;top:32px;width:{icon_size}px;height:{icon_size}px;"/>
 <div class="badge"><span class="bar"></span><span class="date">{esc(date_label)}</span><span class="sep"></span><span class="wd">{esc(weekday)}</span></div>
 {"".join(rows_html)}
-<div style="position:absolute;left:1004px;top:2204px;width:200px;height:200px;background:#FFFFFF;border:1.5px solid {palette["card_border"]};border-radius:18px;box-sizing:border-box;">
-<div style="position:absolute;left:22px;top:22px;">{qr_markup}</div>
-</div>
 </div>
 </body></html>"""
     return html_doc
@@ -287,8 +273,7 @@ def render_gpv(
     html_doc = build_gpv_html(
         slice_model, created_at=created_at, design=design, design_dir=design_dir
     )
-    image = screenshot_html(html_doc, 1280, 2464)
-    decoded = decode_qr_from_image(image)
-    if decoded != design["qr"]["url"]:
-        raise GraphicsRefused(f"QR decode failed: {decoded!r}")
-    return image
+    canvas_cfg = design["canvases"]["gpv_graphic"]
+    return screenshot_html(
+        html_doc, int(canvas_cfg["width"]), int(canvas_cfg["height"])
+    )

@@ -1,5 +1,5 @@
 {
-  "design_version": "1.5",
+  "design_version": "1.6",
   "document": "DESIGN_PACKAGE_SvitloSk_v1.md",
   "coordinate_convention": {
     "rect": ["x", "y", "width", "height"],
@@ -9,7 +9,7 @@
   "canvases": {
     "gpv_graphic": {
       "width": 1280,
-      "height": 2464,
+      "height": 2308,
       "margin_x": 40,
       "margin_top": 32,
       "margin_bottom": 40,
@@ -117,9 +117,8 @@
     "sections": [
       { "id": "top_panel", "y": 32, "height": 64 },
       { "id": "hero", "y": 116, "height": 172 },
-      { "id": "grid", "y": 306, "height": 1784 },
-      { "id": "legend", "y": 2108, "height": 56 },
-      { "id": "footer", "y": 2184, "height": 240 }
+      { "id": "grid", "y": 306, "height": 1880 },
+      { "id": "legend", "y": 2204, "height": 64 }
     ],
     "logo_lockup": {
       "icon_size": 68,
@@ -156,7 +155,7 @@
     "grid": {
       "rows": 6,
       "columns": 2,
-      "row_height": 284,
+      "row_height": 300,
       "row_gap": 16,
       "card_width": 1200,
       "card_rx": 22,
@@ -168,46 +167,46 @@
       "forbid_3x4": true
     },
     "dial": {
-      "cx_offset": 152,
-      "cy_offset": 142,
+      "cx_offset": 156,
+      "cy_offset": 150,
       "capsules": 48,
-      "radius_mid": 82,
-      "capsule_length": 29,
-      "capsule_thickness": 5.5,
-      "capsule_rx": 2.75,
+      "radius_mid": 90,
+      "capsule_length": 32,
+      "capsule_thickness": 6.5,
+      "capsule_rx": 3.25,
       "angle_start": 90,
       "angle_step": 7.5,
       "orientation": { "12:00": "top", "18:00": "right", "00:00": "bottom", "06:00": "left" },
-      "scale_ticks_radius": { "inner": 100, "outer": 106 },
-      "scale_label_radius": 119.5,
+      "scale_ticks_radius": { "inner": 108, "outer": 115 },
+      "scale_label_radius": 128,
       "scale_hours": [0, 3, 6, 9, 12, 15, 18, 21],
-      "scale_major_font": 22,
-      "scale_minor_font": 20,
-      "number_font": 56,
-      "duration_font": 20,
+      "scale_major_font": 26,
+      "scale_minor_font": 22,
+      "number_font": 62,
+      "duration_font": 22,
       "duration_format": "−{hours} год",
       "duration_fraction": { "decimal_separator": ",", "max_fraction_digits": 1, "strip_trailing_zero": true },
       "track_color": "#F4EFE6"
     },
     "interval_stack": {
-      "x_offset": 314,
-      "width": 252,
+      "x_offset": 330,
+      "width": 258,
       "microheader_text": "ВІДКЛЮЧЕННЯ",
-      "microheader_font": 19,
+      "microheader_font": 20,
       "microheader_tracking": 1.1,
       "plate_rx": 13,
       "plate_bg": "#F6F2EA",
       "plate_border": "#E2D9C9",
       "dot_radius": 5,
       "dot_color": "#1E293B",
-      "available_height": 232,
+      "available_height": 240,
       "base": [
-        { "periods": 1, "height": 54, "gap": 0, "font": 27 },
-        { "periods": 2, "height": 50, "gap": 12, "font": 26 },
-        { "periods": 3, "height": 46, "gap": 10, "font": 25 },
-        { "periods": 4, "height": 42, "gap": 8, "font": 23.5 },
-        { "periods": 5, "height": 38, "gap": 7, "font": 22 },
-        { "periods": 6, "height": 33, "gap": 5, "font": 20 }
+        { "periods": 1, "height": 56, "gap": 0, "font": 28 },
+        { "periods": 2, "height": 52, "gap": 12, "font": 27 },
+        { "periods": 3, "height": 48, "gap": 10, "font": 26 },
+        { "periods": 4, "height": 44, "gap": 8, "font": 24.5 },
+        { "periods": 5, "height": 40, "gap": 7, "font": 23 },
+        { "periods": 6, "height": 35, "gap": 5, "font": 21 }
       ],
       "max_periods": 6,
       "min_font": 16.5,
@@ -225,31 +224,14 @@
       }
     },
     "legend": {
-      "strip": { "y": 2108, "height": 56, "width": 1200 },
+      "strip": { "y": 2204, "height": 64, "width": 1200 },
       "rx": 16,
       "fill": "#FFFFFF",
       "left": ["Світло є", "Світло відсутнє"],
       "right": "24-годинне коло. 1 капсула = 30 хв.",
-      "left_font": 25,
-      "right_font": 18.5,
+      "left_font": 27,
+      "right_font": 20,
       "right_color": "#64748B"
-    },
-    "footer": {
-      "card": { "y": 2184, "height": 240, "width": 1200 },
-      "rx": 24,
-      "fill": "#FFFFFF",
-      "border": "#E6DFD3",
-      "accent_bar": { "width": 10, "height": 188 },
-      "heading": "Актуальні оновлення у вебзастосунку SvitloSk",
-      "heading_font": 36,
-      "description": [
-        "SvitloSk показує поточний стан енергопостачання для вашої підчерги,",
-        "таймер до найближчого перемикання та графік на завтра."
-      ],
-      "description_font": 26,
-      "description_color": "#475569",
-      "system_id_template": "SvitloSk · ДД.ММ.РРРР, ГГ:ХХ",
-      "system_id_font": 19
     }
   },
   "qr": {
