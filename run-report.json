@@ -1,5 +1,6 @@
 {
   "config": {
+    "alerts": "configured",
     "feed": "configured",
     "source": "raw",
     "telegram": "configured"
@@ -39,8 +40,10 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-14T12:06:03.630447+02:00",
-  "frozen_materials": [],
+  "finished_at": "2026-12-14T13:30:45.798721+02:00",
+  "frozen_materials": [
+    "telegram:gpv:2026-12-15"
+  ],
   "mode": "full",
   "outputs": {
     "facebook": {
@@ -52,19 +55,19 @@
     "feed": {
       "created": 0,
       "deleted": 0,
-      "edited": 1,
-      "skipped": 0
+      "edited": 0,
+      "skipped": 1
     },
     "telegram": {
-      "created": 7,
-      "deleted": 2,
+      "created": 0,
+      "deleted": 0,
       "edited": 1,
-      "skipped": 4
+      "skipped": 10
     }
   },
   "result": "ok",
-  "run_id": "20261214T100603Z-db64a61b",
-  "started_at": "2026-12-14T12:06:03.630254+02:00",
+  "run_id": "20261214T113045Z-3e5bde65",
+  "started_at": "2026-12-14T13:30:45.798564+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
