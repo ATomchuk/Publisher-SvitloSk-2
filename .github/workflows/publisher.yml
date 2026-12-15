@@ -15,6 +15,7 @@ on:
           - full
           - feed-only
           - telegram-only
+          - facebook-only
       force:
         description: "Skip the manifest fingerprint gate"
         type: boolean
