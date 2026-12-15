@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 try:
@@ -110,6 +110,29 @@ class Page:
                 self.links.append((target, line_no))
 
 
+def resolve_exact_case(base: Path, relative: str) -> Path | None:
+    """Resolve a link target requiring exact on-disk case on every component.
+
+    Windows and macOS resolve paths case-insensitively, Linux does not; checking
+    the real directory entries keeps local runs and CI in agreement.
+    """
+    current = base
+    for part in PurePosixPath(relative.replace("\\", "/")).parts:
+        if part in ("", "."):
+            continue
+        if part == "..":
+            current = current.parent
+            continue
+        try:
+            names = {entry.name for entry in current.iterdir()}
+        except OSError:
+            return None
+        if part not in names:
+            return None
+        current = current / part
+    return current
+
+
 def doc_files() -> list[Path]:
     return sorted(path for path in DOCS.rglob("*.md") if path.is_file())
 
@@ -125,10 +148,14 @@ def check_links(pages: dict[Path, Page]) -> int:
             if not path_part:
                 target_path = page.path
             else:
-                target_path = (page.path.parent / path_part).resolve()
-                if not target_path.exists():
-                    fail(f"{rel(page.path)}:{line_no}: посилання в нікуди -> {target}")
+                resolved = resolve_exact_case(page.path.parent, path_part)
+                if resolved is None:
+                    fail(
+                        f"{rel(page.path)}:{line_no}: посилання в нікуди або хибний "
+                        f"регістр -> {target}"
+                    )
                     continue
+                target_path = resolved
             if not fragment or target_path.suffix != ".md":
                 continue
             anchor_page = pages.get(target_path) or Page(target_path)
