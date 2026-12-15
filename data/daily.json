@@ -18,7 +18,7 @@
               "start_time": "10:00",
               "starts_at": "2026-12-15T10:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Коліщенська",
                 "вул. Кондратюка",
@@ -156,7 +156,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-15T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Антонівка",
                 "вул. Заруддя",
@@ -184,7 +184,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-15T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Загребельна",
                 "вул. Лесі Українки",
@@ -209,7 +209,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-15T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Дружби",
                 "вул. Європейська",
@@ -234,7 +234,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-15T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Діброва",
                 "вул. Кооперативна",
@@ -267,5 +267,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-15T11:02:50.205975+02:00"
+  "updated_at": "2026-12-15T11:28:14.991432+02:00"
 }
