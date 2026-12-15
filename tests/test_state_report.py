@@ -51,7 +51,9 @@ def test_core_report_matches_schema_and_hides_secrets() -> None:
     assert run.gpv_slices["gpv/today"].status == "updated"
     assert run.profile is not None
 
-    schema = json.loads((FIXTURES.parent / "RUN_REPORT_v1.schema.json").read_text(encoding="utf-8"))
+    schema = json.loads(
+        (FIXTURES.parent / "schemas" / "RUN_REPORT_v1.schema.json").read_text(encoding="utf-8")
+    )
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     assert list(validator.iter_errors(run.report)) == []
     dumped = json.dumps(run.report).lower()

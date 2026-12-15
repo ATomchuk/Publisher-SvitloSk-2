@@ -1,9 +1,17 @@
 {
   "design_version": "1.8",
-  "document": "DESIGN_PACKAGE_SvitloSk_v1.md",
+  "document": "docs/06-design/design-package.md",
   "coordinate_convention": {
-    "rect": ["x", "y", "width", "height"],
-    "point": ["x", "y"],
+    "rect": [
+      "x",
+      "y",
+      "width",
+      "height"
+    ],
+    "point": [
+      "x",
+      "y"
+    ],
     "note": "Усі координати — у пікселях від верхнього лівого кута полотна; об'єкти мають іменовані поля, масиви координат не використовуються."
   },
   "canvases": {
@@ -53,7 +61,10 @@
     "fonts": "embedded_only",
     "color_space": "sRGB",
     "output_format": "PNG",
-    "keep_intermediate": ["svg", "html"]
+    "keep_intermediate": [
+      "svg",
+      "html"
+    ]
   },
   "manifest": {
     "file": "MANIFEST.sha256",
@@ -99,23 +110,71 @@
     "tomorrow_none_border": "#C3D2E4",
     "tomorrow_inset_bg": "#F4F8FB",
     "dial_track": "#F4EFE6",
-    "cover_tomorrow_gradient": ["#EFF3F8", "#E3E9F2"],
+    "cover_tomorrow_gradient": [
+      "#EFF3F8",
+      "#E3E9F2"
+    ],
     "cover_today_gradient": null
   },
   "fonts": {
     "required": [
-      { "family": "Roboto", "weights": [500, 700, 900], "license": "OFL-1.1" },
-      { "family": "Open Sans", "weights": [400, 600, 700, 800], "license": "OFL-1.1" }
+      {
+        "family": "Roboto",
+        "weights": [
+          500,
+          700,
+          900
+        ],
+        "license": "OFL-1.1"
+      },
+      {
+        "family": "Open Sans",
+        "weights": [
+          400,
+          600,
+          700,
+          800
+        ],
+        "license": "OFL-1.1"
+      }
     ],
     "directory": "design/fonts/",
     "files": [
-      { "family": "Roboto", "weight": 500, "file": "Roboto-Medium.ttf" },
-      { "family": "Roboto", "weight": 700, "file": "Roboto-Bold.ttf" },
-      { "family": "Roboto", "weight": 900, "file": "Roboto-Black.ttf" },
-      { "family": "Open Sans", "weight": 400, "file": "OpenSans-Regular.ttf" },
-      { "family": "Open Sans", "weight": 600, "file": "OpenSans-SemiBold.ttf" },
-      { "family": "Open Sans", "weight": 700, "file": "OpenSans-Bold.ttf" },
-      { "family": "Open Sans", "weight": 800, "file": "OpenSans-ExtraBold.ttf" }
+      {
+        "family": "Roboto",
+        "weight": 500,
+        "file": "Roboto-Medium.ttf"
+      },
+      {
+        "family": "Roboto",
+        "weight": 700,
+        "file": "Roboto-Bold.ttf"
+      },
+      {
+        "family": "Roboto",
+        "weight": 900,
+        "file": "Roboto-Black.ttf"
+      },
+      {
+        "family": "Open Sans",
+        "weight": 400,
+        "file": "OpenSans-Regular.ttf"
+      },
+      {
+        "family": "Open Sans",
+        "weight": 600,
+        "file": "OpenSans-SemiBold.ttf"
+      },
+      {
+        "family": "Open Sans",
+        "weight": 700,
+        "file": "OpenSans-Bold.ttf"
+      },
+      {
+        "family": "Open Sans",
+        "weight": 800,
+        "file": "OpenSans-ExtraBold.ttf"
+      }
     ],
     "licenses_directory": "design/fonts/licenses/",
     "variable_fonts_used": false,
@@ -135,10 +194,26 @@
   },
   "gpv": {
     "sections": [
-      { "id": "top_panel", "y": 32, "height": 64 },
-      { "id": "hero", "y": 116, "height": 172 },
-      { "id": "grid", "y": 306, "height": 1880 },
-      { "id": "legend", "y": 2204, "height": 64 }
+      {
+        "id": "top_panel",
+        "y": 32,
+        "height": 64
+      },
+      {
+        "id": "hero",
+        "y": 116,
+        "height": 172
+      },
+      {
+        "id": "grid",
+        "y": 306,
+        "height": 1880
+      },
+      {
+        "id": "legend",
+        "y": 2204,
+        "height": 64
+      }
     ],
     "logo_lockup": {
       "icon_size": 68,
@@ -150,9 +225,18 @@
       "gap_ratio": 0.19
     },
     "date_badge": {
-      "x": 756, "y": 38, "width": 484, "height": 58, "rx": 16,
-      "date_font": 36, "weekday_font": 28, "weekday_tracking": 1.6,
-      "accent_bar": { "width": 7, "height": 36 },
+      "x": 756,
+      "y": 38,
+      "width": 484,
+      "height": 58,
+      "rx": 16,
+      "date_font": 36,
+      "weekday_font": 28,
+      "weekday_tracking": 1.6,
+      "accent_bar": {
+        "width": 7,
+        "height": 36
+      },
       "background": "#FFFFFF",
       "border": "#E2D9C9",
       "date_color": "#1E293B",
@@ -160,13 +244,26 @@
       "divider_color": "#E2D9C9"
     },
     "hero": {
-      "card": { "x": 40, "y": 116, "width": 1200, "height": 172 },
+      "card": {
+        "x": 40,
+        "y": 116,
+        "width": 1200,
+        "height": 172
+      },
       "rx": 24,
-      "accent_bar": { "width": 10, "height": 124 },
+      "accent_bar": {
+        "width": 10,
+        "height": 124
+      },
       "accent_color": "#EE7221",
       "title_font": 62,
       "title_color": "#1E293B",
-      "community_plaque": { "x": 76, "y": 210, "width": 1132, "height": 56 },
+      "community_plaque": {
+        "x": 76,
+        "y": 210,
+        "width": 1132,
+        "height": 56
+      },
       "community_rx": 14,
       "community_font": 34,
       "community_bg": "#FFF4EB",
@@ -183,7 +280,32 @@
       "card_border": "#E6DFD3",
       "divider_x": 640,
       "cell_width": 600,
-      "order": [["1.1", "1.2"], ["2.1", "2.2"], ["3.1", "3.2"], ["4.1", "4.2"], ["5.1", "5.2"], ["6.1", "6.2"]],
+      "order": [
+        [
+          "1.1",
+          "1.2"
+        ],
+        [
+          "2.1",
+          "2.2"
+        ],
+        [
+          "3.1",
+          "3.2"
+        ],
+        [
+          "4.1",
+          "4.2"
+        ],
+        [
+          "5.1",
+          "5.2"
+        ],
+        [
+          "6.1",
+          "6.2"
+        ]
+      ],
       "forbid_3x4": true
     },
     "dial": {
@@ -196,16 +318,37 @@
       "capsule_rx": 3.25,
       "angle_start": 90,
       "angle_step": 7.5,
-      "orientation": { "12:00": "top", "18:00": "right", "00:00": "bottom", "06:00": "left" },
-      "scale_ticks_radius": { "inner": 108, "outer": 115 },
+      "orientation": {
+        "12:00": "top",
+        "18:00": "right",
+        "00:00": "bottom",
+        "06:00": "left"
+      },
+      "scale_ticks_radius": {
+        "inner": 108,
+        "outer": 115
+      },
       "scale_label_radius": 128,
-      "scale_hours": [0, 3, 6, 9, 12, 15, 18, 21],
+      "scale_hours": [
+        0,
+        3,
+        6,
+        9,
+        12,
+        15,
+        18,
+        21
+      ],
       "scale_major_font": 26,
       "scale_minor_font": 22,
       "number_font": 62,
       "duration_font": 22,
       "duration_format": "−{hours} год",
-      "duration_fraction": { "decimal_separator": ",", "max_fraction_digits": 1, "strip_trailing_zero": true },
+      "duration_fraction": {
+        "decimal_separator": ",",
+        "max_fraction_digits": 1,
+        "strip_trailing_zero": true
+      },
       "track_color": "#F4EFE6"
     },
     "interval_stack": {
@@ -221,12 +364,42 @@
       "dot_color": "#1E293B",
       "available_height": 240,
       "base": [
-        { "periods": 1, "height": 56, "gap": 0, "font": 28 },
-        { "periods": 2, "height": 52, "gap": 12, "font": 27 },
-        { "periods": 3, "height": 48, "gap": 10, "font": 26 },
-        { "periods": 4, "height": 44, "gap": 8, "font": 24.5 },
-        { "periods": 5, "height": 40, "gap": 7, "font": 23 },
-        { "periods": 6, "height": 35, "gap": 5, "font": 21 }
+        {
+          "periods": 1,
+          "height": 56,
+          "gap": 0,
+          "font": 28
+        },
+        {
+          "periods": 2,
+          "height": 52,
+          "gap": 12,
+          "font": 27
+        },
+        {
+          "periods": 3,
+          "height": 48,
+          "gap": 10,
+          "font": 26
+        },
+        {
+          "periods": 4,
+          "height": 44,
+          "gap": 8,
+          "font": 24.5
+        },
+        {
+          "periods": 5,
+          "height": 40,
+          "gap": 7,
+          "font": 23
+        },
+        {
+          "periods": 6,
+          "height": 35,
+          "gap": 5,
+          "font": 21
+        }
       ],
       "max_periods": 6,
       "min_font": 16.5,
@@ -244,10 +417,17 @@
       }
     },
     "legend": {
-      "strip": { "y": 2204, "height": 64, "width": 1200 },
+      "strip": {
+        "y": 2204,
+        "height": 64,
+        "width": 1200
+      },
       "rx": 16,
       "fill": "#FFFFFF",
-      "left": ["Світло є", "Світло відсутнє"],
+      "left": [
+        "Світло є",
+        "Світло відсутнє"
+      ],
       "right": "24-годинне коло. 1 капсула = 30 хв.",
       "left_font": 27,
       "right_font": 20,
@@ -257,7 +437,10 @@
   "qr": {
     "url": "https://realtomchuk-source.github.io/SvitloSk/",
     "error_correction": "H",
-    "frame": { "width": 200, "height": 200 },
+    "frame": {
+      "width": 200,
+      "height": 200
+    },
     "frame_rx": 18,
     "frame_border": "#E6DFD3",
     "code_size": 156,
@@ -271,16 +454,52 @@
   },
   "status_card": {
     "note": "Службовий статус-пост Telegram: тимчасова картинка доби, у історію не переходить (ТЗ §4.1). Формат 1280x560 (як обкладинка) — редакція 1.4 від 13.12.2026 після виявлення обрізки країв формату 1280x400 у мобільній стрічці Telegram; еталони golden/status-*.png.",
-    "card": { "inset": 28, "radius": 24 },
-    "accent_bar": { "width": 10 },
-    "eyebrow": { "text": "ЖУРНАЛ ЗНЕСТРУМЛЕНЬ SVITLOSK", "font": "Open Sans", "weight": 700, "size": 30 },
-    "state": { "font": "Roboto", "weight": 700, "size": 80 },
-    "restrictions": { "font": "Open Sans", "weight": 400, "size": 34, "line_height": 52 },
-    "system_id": { "font": "Roboto", "weight": 500, "size": 21, "template": "SvitloSk · ДД.ММ.РРРР, ГГ:ХХ" },
-    "qr_label": { "text": "SvitloSk", "font": "Roboto", "weight": 900, "size": 44, "colors": { "Svitlo": "#EE7221", "Sk": "#1E293B" } },
+    "card": {
+      "inset": 28,
+      "radius": 24
+    },
+    "accent_bar": {
+      "width": 10
+    },
+    "eyebrow": {
+      "text": "ЖУРНАЛ ЗНЕСТРУМЛЕНЬ SVITLOSK",
+      "font": "Open Sans",
+      "weight": 700,
+      "size": 30
+    },
+    "state": {
+      "font": "Roboto",
+      "weight": 700,
+      "size": 80
+    },
+    "restrictions": {
+      "font": "Open Sans",
+      "weight": 400,
+      "size": 34,
+      "line_height": 52
+    },
+    "system_id": {
+      "font": "Roboto",
+      "weight": 500,
+      "size": 21,
+      "template": "SvitloSk · ДД.ММ.РРРР, ГГ:ХХ"
+    },
+    "qr_label": {
+      "text": "SvitloSk",
+      "font": "Roboto",
+      "weight": 900,
+      "size": 44,
+      "colors": {
+        "Svitlo": "#EE7221",
+        "Sk": "#1E293B"
+      }
+    },
     "qr_frame": 300,
     "qr_code": 244,
-    "qr_center_icon": { "file": "assets/icon-cutout-orange.png", "size": 56 },
+    "qr_center_icon": {
+      "file": "assets/icon-cutout-orange.png",
+      "size": 56
+    },
     "state_dot_colors": {
       "активний": "#EE7221",
       "дані уточнюються": "#64748B",
@@ -288,39 +507,200 @@
     }
   },
   "covers": {
-    "card": { "x": 28, "y": 28, "width": 1224, "height": 504 },
+    "card": {
+      "x": 28,
+      "y": 28,
+      "width": 1224,
+      "height": 504
+    },
     "card_rx": 26,
-    "shadow": { "dy": 5, "std_deviation": 9, "opacity": 0.06 },
+    "shadow": {
+      "dy": 5,
+      "std_deviation": 9,
+      "opacity": 0.06
+    },
     "logo_icon_size": 78,
     "logo_font_size": 76,
-    "text_column": { "x1": 72, "x2": 1020 },
+    "text_column": {
+      "x1": 72,
+      "x2": 1020
+    },
     "today": {
-      "left_bar": { "x": 28, "y": 64, "width": 11, "height": 432 },
-      "logo": { "x": 72, "y": 62 },
-      "date_badge": { "y": 66, "height": 58, "rx": 16, "right_edge": 1020, "date_font": 32, "weekday_font": 25 },
-      "accent_rule": { "rect": { "x": 72, "y": 178, "width": 64, "height": 5 }, "line": { "x1": 150, "x2": 1020, "y": 180.5 } },
-      "title": { "x": 72, "baseline": 296, "font": 78, "tracking": -0.9 },
-      "community_plaque": { "rect": { "x": 72, "y": 398, "width": 1028, "height": 68 }, "rx": 16, "pin": { "x": 106, "y": 432, "scale": 1.24 }, "text": { "x": 132, "y": 441.5 }, "font": 32 },
+      "left_bar": {
+        "x": 28,
+        "y": 64,
+        "width": 11,
+        "height": 432
+      },
+      "logo": {
+        "x": 72,
+        "y": 62
+      },
+      "date_badge": {
+        "y": 66,
+        "height": 58,
+        "rx": 16,
+        "right_edge": 1020,
+        "date_font": 32,
+        "weekday_font": 25
+      },
+      "accent_rule": {
+        "rect": {
+          "x": 72,
+          "y": 178,
+          "width": 64,
+          "height": 5
+        },
+        "line": {
+          "x1": 150,
+          "x2": 1020,
+          "y": 180.5
+        }
+      },
+      "title": {
+        "x": 72,
+        "baseline": 296,
+        "font": 78,
+        "tracking": -0.9
+      },
+      "community_plaque": {
+        "rect": {
+          "x": 72,
+          "y": 398,
+          "width": 1028,
+          "height": 68
+        },
+        "rx": 16,
+        "pin": {
+          "x": 106,
+          "y": 432,
+          "scale": 1.24
+        },
+        "text": {
+          "x": 132,
+          "y": 441.5
+        },
+        "font": 32
+      },
       "card_gradient": null
     },
     "tomorrow": {
-      "left_bar_top": { "x": 28, "y": 64, "width": 11, "height": 92 },
-      "left_bar_bottom": { "x": 28, "y": 168, "width": 11, "height": 328 },
-      "logo": { "x": 72, "y": 56 },
-      "date_badge": { "y": 60, "height": 58, "rx": 16, "right_edge": 1020, "date_font": 32, "weekday_font": 25 },
-      "status_badge": { "rect": { "x": 72, "y": 146, "width": 360, "height": 48 }, "rx": 14, "clock": { "x": 98, "y": 170, "r": 14.5 }, "text": { "x": 122, "y": 177 }, "font": 24, "tracking": 1.6, "line": { "x1": 448, "x2": 1020, "y": 170 }, "text_value": "ПРОГНОЗ НА ЗАВТРА" },
-      "title": { "x": 72, "baseline": 270, "font": 78, "tracking": -0.85 },
-      "warning_plaque": { "rect": { "x": 72, "y": 312, "width": 560, "height": 56 }, "rx": 15, "icon": { "x": 102, "y": 340, "r": 15.5 }, "text": { "x": 128, "y": 348 }, "font": 27, "text_value": "Попередні дані · Можливі зміни" },
-      "community_plaque": { "rect": { "x": 72, "y": 394, "width": 1028, "height": 64 }, "rx": 15, "pin": { "x": 104, "y": 426, "scale": 1.22 }, "text": { "x": 130, "y": 435 }, "font": 32 },
-      "card_gradient": ["#EFF3F8", "#E3E9F2"]
+      "left_bar_top": {
+        "x": 28,
+        "y": 64,
+        "width": 11,
+        "height": 92
+      },
+      "left_bar_bottom": {
+        "x": 28,
+        "y": 168,
+        "width": 11,
+        "height": 328
+      },
+      "logo": {
+        "x": 72,
+        "y": 56
+      },
+      "date_badge": {
+        "y": 60,
+        "height": 58,
+        "rx": 16,
+        "right_edge": 1020,
+        "date_font": 32,
+        "weekday_font": 25
+      },
+      "status_badge": {
+        "rect": {
+          "x": 72,
+          "y": 146,
+          "width": 360,
+          "height": 48
+        },
+        "rx": 14,
+        "clock": {
+          "x": 98,
+          "y": 170,
+          "r": 14.5
+        },
+        "text": {
+          "x": 122,
+          "y": 177
+        },
+        "font": 24,
+        "tracking": 1.6,
+        "line": {
+          "x1": 448,
+          "x2": 1020,
+          "y": 170
+        },
+        "text_value": "ПРОГНОЗ НА ЗАВТРА"
+      },
+      "title": {
+        "x": 72,
+        "baseline": 270,
+        "font": 78,
+        "tracking": -0.85
+      },
+      "warning_plaque": {
+        "rect": {
+          "x": 72,
+          "y": 312,
+          "width": 560,
+          "height": 56
+        },
+        "rx": 15,
+        "icon": {
+          "x": 102,
+          "y": 340,
+          "r": 15.5
+        },
+        "text": {
+          "x": 128,
+          "y": 348
+        },
+        "font": 27,
+        "text_value": "Попередні дані · Можливі зміни"
+      },
+      "community_plaque": {
+        "rect": {
+          "x": 72,
+          "y": 394,
+          "width": 1028,
+          "height": 64
+        },
+        "rx": 15,
+        "pin": {
+          "x": 104,
+          "y": 426,
+          "scale": 1.22
+        },
+        "text": {
+          "x": 130,
+          "y": 435
+        },
+        "font": 32
+      },
+      "card_gradient": [
+        "#EFF3F8",
+        "#E3E9F2"
+      ]
     },
     "background_3d": {
       "bulb_path": "design/assets/etalon-bulb-path.svg",
-      "bulb_center": { "x": 1178, "y": 298 },
+      "bulb_center": {
+        "x": 1178,
+        "y": 298
+      },
       "bulb_scale": 0.58,
-      "arc_center": { "x": 1178, "y": 245.22 },
+      "arc_center": {
+        "x": 1178,
+        "y": 245.22
+      },
       "capsules": 19,
-      "sector_deg": { "from": 128, "to": 304 },
+      "sector_deg": {
+        "from": 128,
+        "to": 304
+      },
       "step_deg": 9.78,
       "inner_radius": 166,
       "patterns": {
@@ -331,26 +711,171 @@
   },
   "facebook_cover": {
     "note": "Обкладинка текстових постів Facebook «Сьогодні»/«Прогноз на завтра» (ТЗ §4.3), редакція 1.8: полотно 1200x630 із карткою-вставкою як у Telegram-обкладинки (логотип, бейдж дати, заголовок, плашка громади; лампочка праворуч — мотив каруселі: калібрувальний обід і друковані доріжки в масштабі 0.46 із центром (1040, 315), силует у краях картки без перетину із заголовком 72 px); кроп Telegram-макета не використовується (дизайн-пакет §2.3).",
-    "card": { "x": 40, "y": 40, "width": 1120, "height": 550, "rx": 26 },
+    "card": {
+      "x": 40,
+      "y": 40,
+      "width": 1120,
+      "height": 550,
+      "rx": 26
+    },
     "logo_icon_size": 78,
     "logo_font_size": 76,
     "today": {
-      "left_bar": { "x": 40, "y": 150, "width": 11, "height": 360 },
-      "logo": { "x": 72, "y": 54 },
-      "date_badge": { "y": 54, "height": 58, "rx": 16, "right_edge": 1128, "date_font": 32, "weekday_font": 25, "tracking": 1.8 },
-      "accent_rule": { "rect": { "x": 72, "y": 196, "width": 64, "height": 5 }, "line": { "x1": 150, "x2": 760, "y": 198.5 } },
-      "title": { "x": 72, "baseline": 330, "font": 72, "tracking": -0.9 },
-      "community_plaque": { "rect": { "x": 72, "y": 462, "width": 1028, "height": 68 }, "rx": 16, "pin": { "x": 104, "y": 496, "scale": 1.24 }, "text": { "x": 130, "y": 505 }, "font": 32 }
+      "left_bar": {
+        "x": 40,
+        "y": 150,
+        "width": 11,
+        "height": 360
+      },
+      "logo": {
+        "x": 72,
+        "y": 54
+      },
+      "date_badge": {
+        "y": 54,
+        "height": 58,
+        "rx": 16,
+        "right_edge": 1128,
+        "date_font": 32,
+        "weekday_font": 25,
+        "tracking": 1.8
+      },
+      "accent_rule": {
+        "rect": {
+          "x": 72,
+          "y": 196,
+          "width": 64,
+          "height": 5
+        },
+        "line": {
+          "x1": 150,
+          "x2": 760,
+          "y": 198.5
+        }
+      },
+      "title": {
+        "x": 72,
+        "baseline": 330,
+        "font": 72,
+        "tracking": -0.9
+      },
+      "community_plaque": {
+        "rect": {
+          "x": 72,
+          "y": 462,
+          "width": 1028,
+          "height": 68
+        },
+        "rx": 16,
+        "pin": {
+          "x": 104,
+          "y": 496,
+          "scale": 1.24
+        },
+        "text": {
+          "x": 130,
+          "y": 505
+        },
+        "font": 32
+      }
     },
     "tomorrow": {
-      "left_bar_top": { "x": 40, "y": 150, "width": 11, "height": 92 },
-      "left_bar_bottom": { "x": 40, "y": 254, "width": 11, "height": 328 },
-      "logo": { "x": 72, "y": 48 },
-      "date_badge": { "y": 48, "height": 58, "rx": 16, "right_edge": 1128, "date_font": 32, "weekday_font": 25, "tracking": 1.8 },
-      "status_badge": { "rect": { "x": 72, "y": 176, "width": 360, "height": 48 }, "rx": 14, "clock": { "x": 98, "y": 200, "r": 14.5 }, "text": { "x": 122, "y": 207 }, "font": 24, "tracking": 1.6, "line": { "x1": 448, "x2": 760, "y": 200 }, "text_value": "ПРОГНОЗ НА ЗАВТРА" },
-      "title": { "x": 72, "baseline": 340, "font": 72, "tracking": -0.85 },
-      "warning_plaque": { "rect": { "x": 72, "y": 392, "width": 560, "height": 56 }, "rx": 15, "icon": { "x": 102, "y": 420, "r": 15.5 }, "text": { "x": 128, "y": 428 }, "font": 27, "text_value": "Попередні дані · Можливі зміни" },
-      "community_plaque": { "rect": { "x": 72, "y": 482, "width": 1028, "height": 64 }, "rx": 15, "pin": { "x": 102, "y": 514, "scale": 1.22 }, "text": { "x": 128, "y": 523 }, "font": 32 }
+      "left_bar_top": {
+        "x": 40,
+        "y": 150,
+        "width": 11,
+        "height": 92
+      },
+      "left_bar_bottom": {
+        "x": 40,
+        "y": 254,
+        "width": 11,
+        "height": 328
+      },
+      "logo": {
+        "x": 72,
+        "y": 48
+      },
+      "date_badge": {
+        "y": 48,
+        "height": 58,
+        "rx": 16,
+        "right_edge": 1128,
+        "date_font": 32,
+        "weekday_font": 25,
+        "tracking": 1.8
+      },
+      "status_badge": {
+        "rect": {
+          "x": 72,
+          "y": 176,
+          "width": 360,
+          "height": 48
+        },
+        "rx": 14,
+        "clock": {
+          "x": 98,
+          "y": 200,
+          "r": 14.5
+        },
+        "text": {
+          "x": 122,
+          "y": 207
+        },
+        "font": 24,
+        "tracking": 1.6,
+        "line": {
+          "x1": 448,
+          "x2": 760,
+          "y": 200
+        },
+        "text_value": "ПРОГНОЗ НА ЗАВТРА"
+      },
+      "title": {
+        "x": 72,
+        "baseline": 340,
+        "font": 72,
+        "tracking": -0.85
+      },
+      "warning_plaque": {
+        "rect": {
+          "x": 72,
+          "y": 392,
+          "width": 560,
+          "height": 56
+        },
+        "rx": 15,
+        "icon": {
+          "x": 102,
+          "y": 420,
+          "r": 15.5
+        },
+        "text": {
+          "x": 128,
+          "y": 428
+        },
+        "font": 27,
+        "text_value": "Попередні дані · Можливі зміни"
+      },
+      "community_plaque": {
+        "rect": {
+          "x": 72,
+          "y": 482,
+          "width": 1028,
+          "height": 64
+        },
+        "rx": 15,
+        "pin": {
+          "x": 102,
+          "y": 514,
+          "scale": 1.22
+        },
+        "text": {
+          "x": 128,
+          "y": 523
+        },
+        "font": 32
+      }
     },
     "bulb_motif": {
       "cx": 1040,
@@ -367,44 +892,256 @@
   "facebook_carousel": {
     "note": "Карусель ГПВ Facebook: 4 квадратні картки 1440x1440 (обкладинка з QR + 3 сторінки по 4 підчерги), редакція 1.8 за прототипом власника v0.6 (tmp/facebook-carousel, DESIGN-BRIEF). Декоративна геометрія мотива лампочки (доріжки/сателіти) лишається в коді рендерера як артворк; тут — розкладка, шрифти й розміри. QR тільки на обкладинці (виняток із qr.forbidden_on_covers для Telegram-обкладинок).",
     "cover": {
-      "logo": { "x": 72, "y": 72, "size": 84 },
-      "date_badge": { "x": 600, "y": 72, "width": 760, "height": 94, "rx": 20, "date_font": 38, "weekday_font": 30, "weekday_tracking": 1.2, "date_x_offset": 28, "segment_padding": 34 },
-      "status_badge": { "x": 82, "y": 300, "height": 58, "rx": 29, "dot_cx": 115, "dot_r": 8, "text_x": 140, "text_y": 339, "font": 24, "tracking": 1.2, "today_width": 365, "forecast_width": 430, "text_today": "ГРАФІК НА СЬОГОДНІ", "text_forecast": "ПРОГНОЗ НА ЗАВТРА" },
-      "title": { "x": 82, "lines_y": [455, 526], "font": 59, "tracking": -1.5 },
-      "community": { "x": 86, "lines_y": [602, 642], "font": 29 },
-      "bulb_motif": { "cx": 1080, "cy": 705, "origin_cx": 1080, "origin_cy": 705, "scale": 0.92, "motif_scale": 1.0, "ring_cy_offset": -75, "ring_radius": 292, "secondary_radius": 276 },
-      "hint_card": { "rect": { "x": 82, "y": 870, "width": 668, "height": 112 }, "rx": 24, "title": { "x": 116, "y": 916, "font": 26 }, "sub": { "x": 116, "y": 955, "font": 22 } },
-      "qr_block": { "frame": { "x": 1138, "y": 1008, "size": 222, "code": 190 }, "label_x": 1128, "title_y": 1092, "title_font": 24, "sub_y": [1128, 1156], "sub_font": 20 },
-      "system_id": { "x": 92, "y": 1322, "font": 16, "template": "ЗІБРАНО ДД.ММ.РРРР · ГГ:ХХ · GPV-{TODAY|FORECAST}-РРРРММДД" },
-      "page_number": { "x": 1360, "y": 1322, "font": 24 },
-      "divider": { "x1": 82, "x2": 1358, "y": 1248 }
+      "logo": {
+        "x": 72,
+        "y": 72,
+        "size": 84
+      },
+      "date_badge": {
+        "x": 600,
+        "y": 72,
+        "width": 760,
+        "height": 94,
+        "rx": 20,
+        "date_font": 38,
+        "weekday_font": 30,
+        "weekday_tracking": 1.2,
+        "date_x_offset": 28,
+        "segment_padding": 34
+      },
+      "status_badge": {
+        "x": 82,
+        "y": 300,
+        "height": 58,
+        "rx": 29,
+        "dot_cx": 115,
+        "dot_r": 8,
+        "text_x": 140,
+        "text_y": 339,
+        "font": 24,
+        "tracking": 1.2,
+        "today_width": 365,
+        "forecast_width": 430,
+        "text_today": "ГРАФІК НА СЬОГОДНІ",
+        "text_forecast": "ПРОГНОЗ НА ЗАВТРА"
+      },
+      "title": {
+        "x": 82,
+        "lines_y": [
+          455,
+          526
+        ],
+        "font": 59,
+        "tracking": -1.5
+      },
+      "community": {
+        "x": 86,
+        "lines_y": [
+          602,
+          642
+        ],
+        "font": 29
+      },
+      "bulb_motif": {
+        "cx": 1080,
+        "cy": 705,
+        "origin_cx": 1080,
+        "origin_cy": 705,
+        "scale": 0.92,
+        "motif_scale": 1.0,
+        "ring_cy_offset": -75,
+        "ring_radius": 292,
+        "secondary_radius": 276
+      },
+      "hint_card": {
+        "rect": {
+          "x": 82,
+          "y": 870,
+          "width": 668,
+          "height": 112
+        },
+        "rx": 24,
+        "title": {
+          "x": 116,
+          "y": 916,
+          "font": 26
+        },
+        "sub": {
+          "x": 116,
+          "y": 955,
+          "font": 22
+        }
+      },
+      "qr_block": {
+        "frame": {
+          "x": 1138,
+          "y": 1008,
+          "size": 222,
+          "code": 190
+        },
+        "label_x": 1128,
+        "title_y": 1092,
+        "title_font": 24,
+        "sub_y": [
+          1128,
+          1156
+        ],
+        "sub_font": 20
+      },
+      "system_id": {
+        "x": 92,
+        "y": 1322,
+        "font": 16,
+        "template": "ЗІБРАНО ДД.ММ.РРРР · ГГ:ХХ · GPV-{TODAY|FORECAST}-РРРРММДД"
+      },
+      "page_number": {
+        "x": 1360,
+        "y": 1322,
+        "font": 24
+      },
+      "divider": {
+        "x1": 82,
+        "x2": 1358,
+        "y": 1248
+      }
     },
     "page": {
-      "logo": { "x": 54, "y": 46, "size": 58 },
-      "date_badge": { "x": 800, "y": 46, "width": 588, "height": 78, "rx": 20, "date_font": 28, "weekday_font": 24, "weekday_tracking": 1.0, "date_x_offset": 32, "segment_padding": 30 },
-      "title": { "x": 54, "y": 167, "font": 41 },
-      "community": { "x": 54, "y": 207, "font": 25 },
-      "group_pill": { "rect": { "x": 950, "y": 168, "width": 438, "height": 58 }, "rx": 18, "text": { "x": 1169, "y": 205 }, "font": 24 },
-      "forecast_line": { "x": 54, "y": 242, "font": 20, "tracking": 0.7, "text": "ПОПЕРЕДНІ ДАНІ · МОЖЛИВІ ЗМІНИ" },
-      "grid_positions": [[50, 264], [730, 264], [50, 770], [730, 770]],
-      "card": { "width": 660, "height": 486, "rx": 26 },
+      "logo": {
+        "x": 54,
+        "y": 46,
+        "size": 58
+      },
+      "date_badge": {
+        "x": 800,
+        "y": 46,
+        "width": 588,
+        "height": 78,
+        "rx": 20,
+        "date_font": 28,
+        "weekday_font": 24,
+        "weekday_tracking": 1.0,
+        "date_x_offset": 32,
+        "segment_padding": 30
+      },
+      "title": {
+        "x": 54,
+        "y": 167,
+        "font": 41
+      },
+      "community": {
+        "x": 54,
+        "y": 207,
+        "font": 25
+      },
+      "group_pill": {
+        "rect": {
+          "x": 950,
+          "y": 168,
+          "width": 438,
+          "height": 58
+        },
+        "rx": 18,
+        "text": {
+          "x": 1169,
+          "y": 205
+        },
+        "font": 24
+      },
+      "forecast_line": {
+        "x": 54,
+        "y": 242,
+        "font": 20,
+        "tracking": 0.7,
+        "text": "ПОПЕРЕДНІ ДАНІ · МОЖЛИВІ ЗМІНИ"
+      },
+      "grid_positions": [
+        [
+          50,
+          264
+        ],
+        [
+          730,
+          264
+        ],
+        [
+          50,
+          770
+        ],
+        [
+          730,
+          770
+        ]
+      ],
+      "card": {
+        "width": 660,
+        "height": 486,
+        "rx": 26
+      },
       "dial": {
-        "center_offset": { "x": 190, "y": 243 },
-        "radius_mid": 116, "capsule_length": 31, "capsule_thickness": 9,
-        "tick_inner": 135, "tick_outer": 142, "label_radius": 157,
-        "scale_hours": [0, 3, 6, 9, 12, 15, 18, 21],
-        "major_font": 21, "minor_font": 18, "queue_font": 52, "duration_font": 21
+        "center_offset": {
+          "x": 190,
+          "y": 243
+        },
+        "radius_mid": 116,
+        "capsule_length": 31,
+        "capsule_thickness": 9,
+        "tick_inner": 135,
+        "tick_outer": 142,
+        "label_radius": 157,
+        "scale_hours": [
+          0,
+          3,
+          6,
+          9,
+          12,
+          15,
+          18,
+          21
+        ],
+        "major_font": 21,
+        "minor_font": 18,
+        "queue_font": 52,
+        "duration_font": 21
       },
       "interval_column": {
-        "x_offset": 376, "pill_width": 258, "pill_height": 50, "pill_gap": 9, "pill_font": 26,
-        "header": { "x_offset": 4, "font": 19, "text": "ВІДКЛЮЧЕННЯ" },
-        "none_pill": { "font": 23 }
+        "x_offset": 376,
+        "pill_width": 258,
+        "pill_height": 50,
+        "pill_gap": 9,
+        "pill_font": 26,
+        "header": {
+          "x_offset": 4,
+          "font": 19,
+          "text": "ВІДКЛЮЧЕННЯ"
+        },
+        "none_pill": {
+          "font": 23
+        }
       },
       "footer": {
-        "divider_y": 1276, "x1": 52, "x2": 1388,
-        "legend_y": 1306, "legend_swatches": [{ "x": 76 }, { "x": 287 }],
-        "left_font": 22, "caption": { "x": 565, "y": 1322, "font": 21 },
-        "page_number": { "x": 1360, "y": 1322, "font": 25 }
+        "divider_y": 1276,
+        "x1": 52,
+        "x2": 1388,
+        "legend_y": 1306,
+        "legend_swatches": [
+          {
+            "x": 76
+          },
+          {
+            "x": 287
+          }
+        ],
+        "left_font": 22,
+        "caption": {
+          "x": 565,
+          "y": 1322,
+          "font": 21
+        },
+        "page_number": {
+          "x": 1360,
+          "y": 1322,
+          "font": 25
+        }
       }
     }
   },
@@ -412,9 +1149,33 @@
     "gpv_title": "Графік погодинних відключень",
     "community": "Старокостянтинівська міська територіальна громада",
     "cover_title": "Журнал знеструмлень",
-    "months_genitive": ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"],
-    "weekdays_upper": ["ПОНЕДІЛОК", "ВІВТОРОК", "СЕРЕДА", "ЧЕТВЕР", "П’ЯТНИЦЯ", "СУБОТА", "НЕДІЛЯ"],
-    "legend_left": ["Світло є", "Світло відсутнє"],
+    "months_genitive": [
+      "січня",
+      "лютого",
+      "березня",
+      "квітня",
+      "травня",
+      "червня",
+      "липня",
+      "серпня",
+      "вересня",
+      "жовтня",
+      "листопада",
+      "грудня"
+    ],
+    "weekdays_upper": [
+      "ПОНЕДІЛОК",
+      "ВІВТОРОК",
+      "СЕРЕДА",
+      "ЧЕТВЕР",
+      "П’ЯТНИЦЯ",
+      "СУБОТА",
+      "НЕДІЛЯ"
+    ],
+    "legend_left": [
+      "Світло є",
+      "Світло відсутнє"
+    ],
     "legend_right": "24-годинне коло. 1 капсула = 30 хв.",
     "no_outage_marker": "Без відключень",
     "typography": {

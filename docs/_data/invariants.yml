@@ -55,6 +55,13 @@ invariants:
     check: {type: test, refs: [tests/test_telegram_apply.py]}
     requirements: [REQ-TEL-005]
 
+  - id: INV-TEL-005
+    statement: "Жодна адреса не приховується через статус якості або порожній список будинків"
+    scope: "тексти матеріалів, канал даних"
+    severity: major
+    check: {type: test, refs: []}
+    requirements: [REQ-TEL-012]
+
   - id: INV-STATE-001
     statement: "Матеріал у стані frozen, unknown_outcome або archived не редагується і не видаляється паблішером"
     scope: "памʼять і всі канали"

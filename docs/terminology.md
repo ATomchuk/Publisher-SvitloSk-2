@@ -64,7 +64,7 @@
 | `term.run_report` | звіт запуску | run report | Структурований звіт одного запуску за схемою RUN_REPORT_v1, без токенів, chat_id і page_id (ТЗ §9.1). | — |
 | `term.state_storage` | сховище стану | state storage | Приватний git-репозиторій стану публікацій; стан не зберігається в кеші runner-а, артефактах або цьому публічному репозиторії (ТЗ §10.2, рішення B3). | *сховище стану публікацій* |
 | `term.canonical_json` | канонічний JSON | canonical JSON | Серіалізація розібраного JSON із сортуванням ключів, без пробілів і без екранування кирилиці; основа SHA-256 маніфесту (ТЗ §2.4). | — |
-| `term.design_package` | дизайн-пакет | design package | Нормативний пакет графіки — DESIGN_PACKAGE_SvitloSk_v1.md разом із design/design.json, assets/, fonts/, MANIFEST.sha256 і golden/. | — |
+| `term.design_package` | дизайн-пакет | design package | Нормативний пакет графіки — docs/06-design/design-package.md разом із design/design.json, assets/, fonts/, MANIFEST.sha256 і golden/. | — |
 | `term.golden_reference` | golden-еталони | golden references | Еталонні PNG дизайн-пакета для golden-тестів у межах допуску дизайн-пакета §10. | *еталони*, *golden* |
 | `term.community_profile` | профіль громади | community profile | Довідник громади парсера з гілчим main — назви та ID громади, населених пунктів, округів і вулиць (ТЗ §2.1, §2.3). | — |
 | `term.journal_cover` | обкладинка «Журнал знеструмлень» | journal cover | Горизонтальна обкладинка каналу у варіантах today і tomorrow за дизайн-пакетом §6. | *обкладинка* |

@@ -34,19 +34,21 @@ def ok(msg):
     print(f"  ok   {msg}")
 
 
-TZ = "ТЗ_Паблішер_SvitloSk_для_розробника.md"
-DESIGN = "DESIGN_PACKAGE_SvitloSk_v1.md"
-CHANGELOG = "CHANGELOG.md"
 README = "README.md"
-DAILY = "DATA_FEED_DAILY_v1.schema.json"
-META = "DATA_FEED_META_v1.schema.json"
-STATE = "STATE_v1.schema.json"
-REPORT = "RUN_REPORT_v1.schema.json"
+DOCS_INDEX = "docs/README.md"
+DESIGN_PAGE = "docs/06-design/design-package.md"
+CHANGELOG_PAGE = "docs/07-history/changelog.md"
+FEED_PAGE = "docs/02-spec/data-feed.md"
+SCHEMAS_DIR = "schemas"
+DAILY = os.path.join(SCHEMAS_DIR, "DATA_FEED_DAILY_v1.schema.json")
+META = os.path.join(SCHEMAS_DIR, "DATA_FEED_META_v1.schema.json")
+STATE = os.path.join(SCHEMAS_DIR, "STATE_v1.schema.json")
+REPORT = os.path.join(SCHEMAS_DIR, "RUN_REPORT_v1.schema.json")
 
 # ------------------------------------------------------------------ 1
 print("1) склад пакета")
 ALLOWED_ROOT = {
-    TZ, DESIGN, CHANGELOG, README, DAILY, META, STATE, REPORT,
+    README,
     ".gitignore", ".gitattributes", "pyproject.toml", "uv.lock", ".python-version",
 }
 ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git", "tmp", "terminology", "docs", ".venv", "venv", ".opencode", "src", "tests", "schemas", ".github", ".ruff_cache", ".mypy_cache", ".pytest_cache", "moderation-worker"}
@@ -56,7 +58,7 @@ for entry in sorted(os.listdir(".")):
             fail(f"зайвий каталог у корені: {entry}")
     elif entry not in ALLOWED_ROOT:
         fail(f"зайвий файл у корені: {entry}")
-REQUIRED = [TZ, DESIGN, CHANGELOG, README, DAILY, META, STATE, REPORT]
+REQUIRED = [README, DOCS_INDEX, DESIGN_PAGE, CHANGELOG_PAGE, DAILY, META, STATE, REPORT]
 for f in REQUIRED:
     if not os.path.exists(f):
         fail(f"відсутній обов'язковий файл: {f}")
@@ -71,8 +73,9 @@ FORBIDDEN = [
     "OutagesSk", "realtomchuk-source/SvitloSk", "@pwa",
 ]
 ALLOW_MARKERS = ["Редакція 1.0", "редакції 1.0", "Редакція 1.1", "редакції 1.1"]
-# CHANGELOG.md — навмисна історія: там старі назви (PWA, cutover) згадані як виправлені дефекти
-for path in [TZ, DESIGN, README]:
+# docs/07-history/ і docs/05-decisions/ свідомо не скануються: там історія
+# (старі назви PWA/cutover згадані як виправлені дефекти).
+for path in [README, DOCS_INDEX, DESIGN_PAGE, FEED_PAGE]:
     if not os.path.exists(path):
         continue
     for i, line in enumerate(io.open(path, encoding="utf-8").read().splitlines(), 1):
@@ -217,19 +220,11 @@ else:
 if not any(p.startswith("термінологія") for p in problems):
     ok(f"термінологія: {len(TERMINOLOGY_FILES)}/{len(TERMINOLOGY_FILES)} файлів реєстру й інструментів на місці")
 
-copies_bad = False
-for name in (DAILY, META, STATE, REPORT):
-    copy_path = os.path.join("schemas", name)
-    if not os.path.exists(copy_path):
-        fail(f"схема {name}: відсутня копія в schemas/")
-        copies_bad = True
-    elif hashlib.sha256(io.open(name, "rb").read()).digest() != hashlib.sha256(
-        io.open(copy_path, "rb").read()
-    ).digest():
-        fail(f"схема {name}: копія в schemas/ відрізняється від пакетної байт-в-байт")
-        copies_bad = True
-if not copies_bad:
-    ok("схеми: копії в schemas/ ідентичні пакетним (ТЗ §10.4)")
+root_dupes = [os.path.basename(name) for name in (DAILY, META, STATE, REPORT) if os.path.exists(os.path.basename(name))]
+if root_dupes:
+    fail(f"схеми: у корені залишилися дублікати {root_dupes}; єдиний дім — schemas/")
+else:
+    ok("схеми: єдиний дім schemas/, дублікатів у корені немає")
 
 # ------------------------------------------------------------------ 6
 print("6) фікстури")
@@ -292,8 +287,8 @@ except Exception as exc:
 
 # ------------------------------------------------------------------ 7
 print("7) приклад із Додатка A")
-tz_text = io.open(TZ, encoding="utf-8").read()
-m = re.search(r"## Додаток A\..*?```json\n(.*?)```", tz_text, re.S)
+feed_text = io.open(FEED_PAGE, encoding="utf-8").read()
+m = re.search(r"## Додаток A\..*?```json\n(.*?)```", feed_text, re.S)
 if not m:
     fail("Додаток A: не знайдено json-блоку")
 else:
@@ -337,23 +332,8 @@ else:
 
 # ------------------------------------------------------------------ 8
 print("8) внутрішні посилання")
-LINK = re.compile(r"\]\((\.\.?/[^)\s]+|[A-Za-z0-9_\-]+\.(?:md|json|png))\)")
-checked = 0
-for path in [TZ, DESIGN, CHANGELOG, README, "fixtures/README.md"]:
-    if not os.path.exists(path):
-        continue
-    base = os.path.dirname(path)
-    for line_no, line in enumerate(io.open(path, encoding="utf-8").read().splitlines(), 1):
-        for target in LINK.findall(line):
-            if target.startswith("#"):
-                continue
-            rel = target.split("#")[0]
-            resolved = os.path.normpath(os.path.join(base, rel))
-            checked += 1
-            if not os.path.exists(resolved):
-                fail(f"{path}:{line_no}: посилання веде в нікуди -> {target}")
-if checked and not any("посилання веде в нікуди" in p for p in problems):
-    ok(f"посилання: перевірено {checked}, усі цілі існують")
+print("       делеговано tools/doc_contract.py: посилання й анкори в docs/,")
+print("       включно з кириличними іменами файлів і якорями розділів")
 
 # ------------------------------------------------------------------ підсумок
 print()

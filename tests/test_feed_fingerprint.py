@@ -29,9 +29,7 @@ def _report(path: Path) -> str:
 
 def _state(path: Path, materials: list[tuple[str, str | None]]) -> str:
     payload = {
-        "materials": [
-            {"material_key": key, "remote_id": remote_id} for key, remote_id in materials
-        ]
+        "materials": [{"material_key": key, "remote_id": remote_id} for key, remote_id in materials]
     }
     path.write_text(json.dumps(payload), encoding="utf-8")
     return str(path)

@@ -3,27 +3,28 @@
 Це єдиний дім документації проєкту. Нормативні твердження живуть лише тут; код,
 схеми й дизайн-пакет є машинним джерелом істини, на яке ці сторінки посилаються.
 
-> **Статус документації:** каркас (крок 1). Частина сторінок описує **цільову**
-> поведінку, яка ще не реалізована в коді; такі сторінки мають статус `decided`
-> або `planned` і посилання на ADR. Чинна поведінка коду описана в кореневих
-> документах до їх перенесення в цей каталог.
+> **Статус документації:** нормативна (крок 2 завершено). Сторінки, що описують
+> уже реалізовану поведінку, мають статус `implemented`; цільову (ухвалену, але
+> ще не реалізовану) — `decided` із посиланням на ADR.
 
 ## Як читати
 
 | Роль | Що читати в якому порядку |
 |---|---|
-| **Замовник / оператор** | [vision](01-product/vision.md) → [channels](01-product/channels.md) → [day-journal](01-product/day-journal.md) → [runbook](03-operations/runbook.md) |
-| **Розробник / агент** | [vision](01-product/vision.md) → [day-journal](01-product/day-journal.md) → [material-keys](02-spec/material-keys.md) → [material-states](02-spec/material-states.md) → [verification](02-spec/verification.md) → решта специфікацій |
-| **Той, хто реплікує проєкт на іншу громаду** | [vision](01-product/vision.md) → [channels](01-product/channels.md) → [runbook](03-operations/runbook.md) |
+| **Замовник / оператор** | [vision](01-product/vision.md) → [channels](01-product/channels.md) → [day-journal](01-product/day-journal.md) → [runbook](03-operations/runbook.md) → [monitoring](03-operations/monitoring.md) |
+| **Розробник / агент** | [vision](01-product/vision.md) → [day-journal](01-product/day-journal.md) → [material-keys](02-spec/material-keys.md) → [material-states](02-spec/material-states.md) → [source-contract](02-spec/source-contract.md) → [data-feed](02-spec/data-feed.md) → [telegram](02-spec/telegram.md) / [facebook](02-spec/facebook.md) → [territories](02-spec/territories.md) → [state](02-spec/state.md) → [verification](02-spec/verification.md) |
+| **Той, хто реплікує проєкт на іншу громаду** | [vision](01-product/vision.md) → [channels](01-product/channels.md) → [new-community](03-operations/new-community.md) → [runbook](03-operations/runbook.md) |
+| **Хто відновлює після збою** | [recovery](03-operations/recovery.md) → [runbook](03-operations/runbook.md) → [monitoring](03-operations/monitoring.md) |
 
 ## Правила
 
 1. **Одна норма — одне місце.** Інші сторінки посилаються на неї, а не переказують.
-2. **Жодних чисел у прозі.** Версії дизайну, розміри полотен, ліміти, хеші й
-   переліки матеріалів живуть у машинних джерелах (`design/design.json`,
-   `design/MANIFEST.sha256`, `design/golden/fixtures/render-params.json`, схеми,
-   реєстри `docs/_data/`) і зʼявляються в документації лише як згенеровані
-   сторінки каталогу `04-reference/generated/`.
+2. **Машинні факти не переписуються.** Версія дизайну, хеші, розміри полотен і
+   переліки матеріалів живуть у `design/design.json`, `design/MANIFEST.sha256`,
+   `design/golden/fixtures/render-params.json`, схемах і реєстрах `docs/_data/` і
+   зʼявляються в документації лише як згенеровані сторінки
+   `04-reference/generated/`. Нормативні ліміти платформ (довжина тексту, вікно
+   видалення, таймаути) можуть бути в прозі, якщо вони не дублюють `design.json`.
 3. **Кожне твердження має статус.** Сторінки `01-product/`, `02-spec/`,
    `03-operations/`, `06-design/` починаються блоком статусу:
    `planned` (ще не вирішено), `decided` (рішення є, коду ще немає),
@@ -41,40 +42,74 @@
 
 ## Карта каталогу
 
+### Продукт і модель
+
 | Сторінка | Що містить |
 |---|---|
-| [00-glossary](00-glossary.md) | Глосарій: офіційні терміни, статуси реєстру, запропоновані нові терміни |
+| [00-glossary](00-glossary.md) | Глосарій: офіційні терміни, звʼязок із реєстром |
 | [01-product/vision](01-product/vision.md) | Навіщо існує паблішер, для кого, межі обсягу, вимоги до реплікації |
-| [01-product/channels](01-product/channels.md) | Виходи: Telegram, Facebook, канал даних, (запланований) тижневий дайджест |
-| [01-product/day-journal](01-product/day-journal.md) | Модель журналу доби: фази, закриття доби, прогнозний набір, накопичення подій |
-| [02-spec/material-keys](02-spec/material-keys.md) | Таблиця ключів матеріалів, ролі, правила стабільності |
-| [02-spec/material-states](02-spec/material-states.md) | Діаграма станів матеріалу, переходи, правила редагування й видалення |
-| [02-spec/verification](02-spec/verification.md) | Політика перевірок: матриця «вимога → тест», статуси покриття |
-| [03-operations/runbook](03-operations/runbook.md) | Що робити оператору: запуски, аварії, відновлення, перемикання каналів |
+| [01-product/channels](01-product/channels.md) | Виходи: Telegram, Facebook, канал даних, запланований тижневий дайджест |
+| [01-product/day-journal](01-product/day-journal.md) | Журнал доби: фази, закриття доби, прогнозний набір, журнал подій |
+
+### Специфікація
+
+| Сторінка | Що містить |
+|---|---|
+| [02-spec/source-contract](02-spec/source-contract.md) | Контракт із парсером: маніфест, канонічний SHA-256, статуси, fail-closed |
+| [02-spec/territories](02-spec/territories.md) | Території, сортування, групування, стани подій, адреси особливого статусу |
+| [02-spec/telegram](02-spec/telegram.md) | Канал Telegram: розмітка, ліміти, шаблони, правки, видалення, статус-пост, модератор |
+| [02-spec/facebook](02-spec/facebook.md) | Канал Facebook: матеріали, Graph API, тексти, життєвий цикл |
+| [02-spec/data-feed](02-spec/data-feed.md) | Канал даних: контракт v1 і цільовий v2 із heartbeat, свіжість |
+| [02-spec/material-keys](02-spec/material-keys.md) | Ключі матеріалів, ролі, правила стабільності |
+| [02-spec/material-states](02-spec/material-states.md) | Стани матеріалу, діаграма переходів, правила редагування й видалення |
+| [02-spec/state](02-spec/state.md) | Памʼять станів і звіт запуску: поля, атомарність, retention |
+| [02-spec/verification](02-spec/verification.md) | Політика перевірок і матриця «вимога → тест» |
+
+### Операції
+
+| Сторінка | Що містить |
+|---|---|
+| [03-operations/runbook](03-operations/runbook.md) | Що робити оператору: тригери, алерти, типові процедури |
+| [03-operations/modes-and-flags](03-operations/modes-and-flags.md) | Режими CLI, прапорці, правила запуску |
+| [03-operations/recovery](03-operations/recovery.md) | Відновлення після збоїв: симптом → дія → перевірка |
+| [03-operations/monitoring](03-operations/monitoring.md) | Алерти, сторож свіжості, регулярні перевірки |
+| [03-operations/new-community](03-operations/new-community.md) | Запуск паблішера для іншої громади |
+
+### Довідники
+
+| Сторінка | Що містить |
+|---|---|
+| [04-reference/cli](04-reference/cli.md) | Синтаксис, команди, приклади, коди виходу |
+| [04-reference/configuration](04-reference/configuration.md) | Змінні середовища, секрети, гілки, числові параметри |
+| [04-reference/tools](04-reference/tools.md) | Довідник інструментів `tools/` |
 | [04-reference/generated/requirements-matrix](04-reference/generated/requirements-matrix.md) | Згенерована матриця вимог і покриття (не редагувати) |
 | [04-reference/generated/invariants](04-reference/generated/invariants.md) | Згенерований перелік інваріантів (не редагувати) |
+
+### Рішення, дизайн, історія
+
+| Сторінка | Що містить |
+|---|---|
 | [05-decisions/README](05-decisions/README.md) | Процес ухвалення рішень і шаблон ADR |
-| [terminology](terminology.md) | Згенерований довідник термінів (не редагувати) |
-| [00-roadmap](00-roadmap.md) | План кроків, поточний стан і точка продовження після перерви |
+| [06-design/design-package](06-design/design-package.md) | Нормативний дизайн-пакет: геометрія, шрифти, палітра, еталони |
+| [07-history/changelog](07-history/changelog.md) | Історія змін документації, дизайну й коду |
 | [07-history/worklog](07-history/worklog.md) | Журнал виконаних кроків із датами й перевірками |
 | [07-history/audit-2026-12-15](07-history/audit-2026-12-15.md) | Знімок аудиту коду й документації перед реорганізацією |
+| [07-history/full-spec-2.0-archive](07-history/full-spec-2.0-archive.md) | Архів повної редакції ТЗ 2.0 (не норма; довідка для другої фази) |
+| [00-roadmap](00-roadmap.md) | План кроків, поточний стан, наступні дії |
+| [terminology](terminology.md) | Згенерований довідник термінів (не редагувати) |
 
 ### Заплановані сторінки (ще не створені)
 
-Переносяться з кореня в наступних кроках і поки не існують як файли:
-`02-spec/source-contract`, `02-spec/telegram`, `02-spec/facebook`,
-`02-spec/data-feed`, `02-spec/state`, `02-spec/invariants`, `03-operations/modes-and-flags`,
-`03-operations/recovery`, `03-operations/monitoring`, `03-operations/new-community`,
-`04-reference/cli`, `04-reference/configuration`, `04-reference/tools`,
-`06-design/design-package`, `06-design/render-and-golden`, `07-history/changelog`,
-двомовне дзеркало `docs/en/`.
+- `02-spec/weekly-digest.md` — четвертий канал (planned, ADR-0006).
+- `04-reference/parser-contract.md` — знімок і лок контракту парсера (proposed, ADR-0008).
+- `docs/en/` — двомовне дзеркало (planned, ADR-0007).
 
 ## Перевірки
 
 ```bash
-uv run python tools/doc_contract.py           # перевірити документацію
+uv run python tools/doc_contract.py           # контракт документації
 uv run python tools/doc_contract.py --write   # перегенерувати 04-reference/generated/
-uv run python tools/check_docs.py             # чинний контракт пакета (legacy, до кроку 2)
+uv run python tools/check_docs.py             # контракт машинного пакета
 uv run python tools/term_lint.py              # реєстр термінів
 uv run python tools/term_render.py --check    # довідник термінів актуальний
 ```
@@ -83,13 +118,10 @@ uv run python tools/term_render.py --check    # довідник терміні�
 кириличними іменами), унікальність і розвʼязність ID (`REQ`, `INV`, `ADR`,
 `term.`), обовʼязкові поля реєстрів `_data/`, формат ADR, наявність блоку
 статусу на нормативних сторінках, відсутність заборонених синонімів, свіжість
-згенерованих сторінок і відсутність «сирітських» сторінок (кожна сторінка є в
-цій карті).
+згенерованих сторінок і відсутність «сирітських» сторінок.
 
 ## Історія
 
-Історія змін документації та коду — у `07-history/changelog.md` після перенесення
-кореневого `CHANGELOG.md`. Рішення, ухвалені до створення цього каталогу,
-зафіксовані окремими ADR у `05-decisions/` з датами оригінальних рішень.
-Виконані кроки — у [журналі робіт](07-history/worklog.md), поточний стан і
-наступні дії — у [плані](00-roadmap.md).
+Історія змін — [07-history/changelog](07-history/changelog.md); виконані кроки —
+[журнал робіт](07-history/worklog.md); поточний стан і наступні дії —
+[план](00-roadmap.md).

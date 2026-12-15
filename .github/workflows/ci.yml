@@ -51,6 +51,9 @@ jobs:
       - name: Check specification package integrity
         run: uv run python tools/check_docs.py
 
+      - name: Check documentation contract
+        run: uv run python tools/doc_contract.py
+
       - name: Lint terminology
         run: uv run python tools/term_lint.py
 

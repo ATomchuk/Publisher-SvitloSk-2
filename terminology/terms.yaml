@@ -368,7 +368,7 @@ terms:
     kind: domain
     uk: дизайн-пакет
     en: design package
-    definition_uk: Нормативний пакет графіки — DESIGN_PACKAGE_SvitloSk_v1.md разом із design/design.json, assets/, fonts/, MANIFEST.sha256 і golden/.
+    definition_uk: Нормативний пакет графіки — docs/06-design/design-package.md разом із design/design.json, assets/, fonts/, MANIFEST.sha256 і golden/.
     definition_en: The normative graphics package — DESIGN_PACKAGE_SvitloSk_v1.md together with design/design.json, assets/, fonts/, MANIFEST.sha256, and golden/.
     status: canonical
     since: "1.0"
