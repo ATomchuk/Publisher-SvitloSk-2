@@ -60,6 +60,11 @@
           "type": ["string", "null"],
           "description": "Telegram message_id або Facebook post_id (саме post_id, не id об'єкта фото)."
         },
+        "remote_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Facebook: упорядкований список id фото альбому каруселі (для постів із одним фото — одне значення). Відсутнє у старих записах Telegram."
+        },
         "successor_id": { "type": ["string", "null"], "description": "ID поста-продовжувача, якщо створений після помилки редагування." },
         "previous_ids": { "type": "array", "items": { "type": "string" }, "description": "Історичні ID, потрібні для повторної спроби видалення й аудиту." },
         "content_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },

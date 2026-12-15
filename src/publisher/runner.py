@@ -15,6 +15,9 @@ from pathlib import Path
 from typing import Any
 
 from publisher.errors import PublisherError, SchemaInvalid, SourceUnavailable
+from publisher.facebook_apply import FacebookOutcome, apply_facebook
+from publisher.facebook_client import FacebookClient
+from publisher.facebook_materials import build_facebook_desireds
 from publisher.feed import FEED_MATERIAL_KEY, build_daily, read_existing_daily, write_feed
 from publisher.model import (
     AddressSlice,
@@ -58,6 +61,7 @@ class CoreRun:
     gpv_slices: dict[str, GpvSlice] = field(default_factory=dict)
     profile: Profile | None = None
     telegram_outcome: ApplyOutcome | None = None
+    facebook_outcome: FacebookOutcome | None = None
     feed_action: str | None = None
     fatal_error: str | None = None
 
@@ -120,6 +124,7 @@ def run_core(
     state_store: StateStore | None = None,
     write_state: bool = False,
     telegram_client: TelegramTextClient | None = None,
+    facebook_client: FacebookClient | None = None,
     feed_dir: Path | None = None,
     rebuild_forecast: bool = False,
     rebuild_day: bool = False,
@@ -181,12 +186,14 @@ def run_core(
         except PublisherError as exc:
             result = "failed"
             fatal_error = f"state: {exc}"
-    elif mode in TEXT_MODES:
+    elif mode in TEXT_MODES or mode == "facebook-only":
         state_data = empty_state()
 
     telegram_outcome: ApplyOutcome | None = None
+    facebook_outcome: FacebookOutcome | None = None
+    facebook_build_frozen: list[str] = []
     graphics_frozen: list[str] = []
-    if state_data is not None and mode in TEXT_MODES:
+    if state_data is not None and (mode in TEXT_MODES or mode == "facebook-only"):
         dry = mode == "dry-run" or telegram_client is None
         if mode == "dry-run" or telegram_client is not None:
 
@@ -434,6 +441,35 @@ def run_core(
             if telegram_outcome is not None and telegram_outcome.unknown and result == "ok":
                 result = "partial"
 
+        if mode in ("full", "dry-run", "facebook-only") and (
+            facebook_client is not None or mode == "dry-run"
+        ):
+            existing_records = {
+                str(m.get("material_key")): m
+                for m in state_data.get("materials", [])
+                if isinstance(m, dict)
+            }
+            fb_desireds, facebook_build_frozen = build_facebook_desireds(
+                snapshot=snapshot,
+                address_slices=address_slices,
+                gpv_slices=gpv_slices,
+                profile=profile,
+                ctx=ctx,
+                existing_records=existing_records,
+                months=months
+                or load_months_genitive(REPO_ROOT / "design" / "design.json")
+                or MONTHS_GENITIVE_FALLBACK,
+            )
+            facebook_outcome = apply_facebook(
+                desireds=fb_desireds,
+                state=state_data,
+                client=facebook_client,
+                ctx=ctx,
+                dry_run=mode == "dry-run" or facebook_client is None,
+            )
+            if facebook_outcome.unknown and result == "ok":
+                result = "partial"
+
     feed_counters = empty_counters()
     feed_frozen: list[str] = []
     feed_action = None
@@ -524,7 +560,7 @@ def run_core(
 
     outputs = {
         "telegram": telegram_outcome.telegram_counters() if telegram_outcome else empty_counters(),
-        "facebook": empty_counters(),
+        "facebook": facebook_outcome.counters() if facebook_outcome else empty_counters(),
         "feed": feed_counters,
     }
     report = build_report(
@@ -540,12 +576,18 @@ def run_core(
         frozen_materials=list(
             dict.fromkeys(
                 graphics_frozen
+                + facebook_build_frozen
                 + feed_frozen
                 + (list(telegram_outcome.frozen) if telegram_outcome else [])
                 + (list(telegram_outcome.warnings) if telegram_outcome else [])
+                + (list(facebook_outcome.frozen) if facebook_outcome else [])
+                + (list(facebook_outcome.warnings) if facebook_outcome else [])
             )
         ),
-        unknown_outcomes=list(telegram_outcome.unknown) if telegram_outcome else [],
+        unknown_outcomes=(
+            (list(telegram_outcome.unknown) if telegram_outcome else [])
+            + (list(facebook_outcome.unknown) if facebook_outcome else [])
+        ),
         data_quality=_data_quality(address_slices, profile),
     )
     return CoreRun(
@@ -556,6 +598,7 @@ def run_core(
         gpv_slices=gpv_slices,
         profile=profile,
         telegram_outcome=telegram_outcome,
+        facebook_outcome=facebook_outcome,
         feed_action=feed_action,
         fatal_error=fatal_error,
     )

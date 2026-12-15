@@ -1,0 +1,40 @@
+name: Facebook live test
+
+# Manual-only smoke test (TZ section 4.3): creates one text post and one
+# carousel post on the live page from current parser data, edits each
+# message, then deletes both. Never runs on a schedule.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: facebook-test
+  cancel-in-progress: false
+
+jobs:
+  facebook-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout publisher code (main)
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Sync dependencies and install Chromium
+        working-directory: .
+        run: |
+          uv sync --frozen
+          uv run playwright install --with-deps chromium
+
+      - name: Run Facebook create/edit/delete smoke test
+        env:
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
+          FACEBOOK_GRAPH_API_VERSION: ${{ vars.FACEBOOK_GRAPH_API_VERSION }}
+        run: uv run python tools/facebook_live_test.py

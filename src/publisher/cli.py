@@ -18,6 +18,7 @@ from pathlib import Path
 
 from publisher.alerts import ALERT_MODES, notify_alert
 from publisher.errors import PublisherError
+from publisher.facebook_client import DEFAULT_API_VERSION, RealFacebookClient
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, RawFetcher, SourceClient
 from publisher.state import FileStateStore
@@ -38,7 +39,7 @@ MODES: tuple[str, ...] = (
 
 DATA_BASE_URL = "https://raw.githubusercontent.com/ATomchuk/Parser-Svitlosk-2/data/"
 MAIN_BASE_URL = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/"
-CORE_MODES = ("full", "dry-run", "telegram-only", "feed-only")
+CORE_MODES = ("full", "dry-run", "telegram-only", "feed-only", "facebook-only")
 
 
 def _not_implemented(command: str) -> int:
@@ -118,8 +119,26 @@ def _run_core(args: argparse.Namespace) -> int:
     alert_client: RealTelegramClient | None = None
     if bot_token and admin_chat_id and mode in ALERT_MODES:
         alert_client = RealTelegramClient(bot_token, admin_chat_id)
-    write_state = mode in ("full", "feed-only") or (
-        mode == "telegram-only" and telegram_client is not None
+    # Facebook publishing stays off until the owner flips FACEBOOK_ENABLED
+    # at cutover (the channel already has posts from the previous tool).
+    facebook_enabled = os.environ.get("FACEBOOK_ENABLED", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    fb_page_id = os.environ.get("FACEBOOK_PAGE_ID", "")
+    fb_token = os.environ.get("FACEBOOK_PAGE_ACCESS_TOKEN", "")
+    facebook_client: RealFacebookClient | None = None
+    if facebook_enabled and fb_page_id and fb_token and mode in ("full", "facebook-only"):
+        facebook_client = RealFacebookClient(
+            fb_page_id,
+            fb_token,
+            api_version=os.environ.get("FACEBOOK_GRAPH_API_VERSION") or DEFAULT_API_VERSION,
+        )
+    write_state = (
+        mode in ("full", "feed-only")
+        or (mode == "telegram-only" and telegram_client is not None)
+        or (mode == "facebook-only" and facebook_client is not None)
     )
     run = run_core(
         source=source,
@@ -128,6 +147,7 @@ def _run_core(args: argparse.Namespace) -> int:
         state_store=store,
         write_state=write_state,
         telegram_client=telegram_client,
+        facebook_client=facebook_client,
         feed_dir=args.feed_dir,
         rebuild_forecast=args.rebuild_forecast,
         rebuild_day=args.rebuild_day,
@@ -135,6 +155,7 @@ def _run_core(args: argparse.Namespace) -> int:
             "source": "fixtures" if args.fixtures is not None else "raw",
             "telegram": "configured" if telegram_client is not None else "not-configured",
             "alerts": "configured" if alert_client is not None else "not-configured",
+            "facebook": "configured" if facebook_client is not None else "not-configured",
             "feed": "configured" if args.feed_dir is not None else "not-configured",
         },
     )

@@ -1,0 +1,158 @@
+"""Facebook planner tests with a fake client (TZ sections 4.3, 6.4)."""
+
+import hashlib
+from datetime import date, datetime
+from pathlib import Path
+
+from publisher.facebook_apply import apply_facebook
+from publisher.facebook_client import FacebookUnknownOutcome
+from publisher.facebook_materials import DesiredFacebook
+from publisher.runner import run_core
+from publisher.source import FixtureFetcher, SourceClient
+from publisher.state import empty_state
+from publisher.timectx import KYIV, RunContext
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+
+CTX = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+
+
+class FakeFacebookClient:
+    def __init__(self) -> None:
+        self.uploads: list[bytes] = []
+        self.posts: list[tuple[str, list[str]]] = []
+        self.edits: list[tuple[str, str]] = []
+        self.deletes: list[str] = []
+        self.next_photo = 100
+        self.next_post = 200
+        self.unknown_on_upload: int | None = None  # 1-based upload number
+
+    def upload_unpublished_photo(self, image_bytes: bytes) -> str:
+        self.uploads.append(image_bytes)
+        if self.unknown_on_upload == len(self.uploads):
+            raise FacebookUnknownOutcome("timeout on upload")
+        self.next_photo += 1
+        return f"photo-{self.next_photo}"
+
+    def create_post(self, message: str, photo_ids: list[str]) -> str:
+        self.posts.append((message, list(photo_ids)))
+        self.next_post += 1
+        return f"111_{self.next_post}"
+
+    def edit_post(self, post_id: str, message: str) -> None:
+        self.edits.append((post_id, message))
+
+    def delete_post(self, post_id: str) -> None:
+        self.deletes.append(post_id)
+
+
+def _desired(
+    key: str = "facebook:gpv:2026-12-11",
+    message: str = "caption",
+    images: tuple[bytes, ...] = (b"img1", b"img2"),
+) -> DesiredFacebook:
+    image_hashes = tuple(hashlib.sha256(data).hexdigest() for data in images)
+    digest = hashlib.sha256()
+    digest.update(message.encode("utf-8"))
+    for image_hash in image_hashes:
+        digest.update(b"\0")
+        digest.update(image_hash.encode("ascii"))
+    return DesiredFacebook(
+        material_key=key,
+        role="gpv",
+        target_date=date(2026, 12, 11),
+        message=message,
+        images=images,
+        image_hashes=image_hashes,
+        content_hash=digest.hexdigest(),
+        source_datasets=("gpv/today",),
+        design_version="1.8",
+    )
+
+
+def _record(state: dict, key: str) -> dict:
+    return next(m for m in state["materials"] if m["material_key"] == key)
+
+
+def test_create_then_repeat_is_noop_and_schema_valid() -> None:
+    state = empty_state()
+    client = FakeFacebookClient()
+    desired = _desired()
+    first = apply_facebook(desireds=[desired], state=state, client=client, ctx=CTX, dry_run=False)
+    assert first.created == 1
+    record = _record(state, desired.material_key)
+    assert record["remote_id"] == "111_201"
+    assert record["remote_ids"] == ["photo-101", "photo-102"]
+    assert record["op_state"] == "active"
+
+    uploads_before = len(client.uploads)
+    second = apply_facebook(desireds=[desired], state=state, client=client, ctx=CTX, dry_run=False)
+    assert second.skipped == 1
+    assert len(client.uploads) == uploads_before
+
+
+def test_message_only_change_edits_in_place() -> None:
+    state = empty_state()
+    client = FakeFacebookClient()
+    apply_facebook(desireds=[_desired()], state=state, client=client, ctx=CTX, dry_run=False)
+    changed = _desired(message="caption v2")
+    outcome = apply_facebook(desireds=[changed], state=state, client=client, ctx=CTX, dry_run=False)
+    assert outcome.edited == 1
+    assert client.edits == [("111_201", "caption v2")]
+    assert len(client.uploads) == 2  # no new uploads
+
+
+def test_image_change_replaces_transactionally() -> None:
+    state = empty_state()
+    client = FakeFacebookClient()
+    apply_facebook(desireds=[_desired()], state=state, client=client, ctx=CTX, dry_run=False)
+    changed = _desired(images=(b"img1", b"img2-changed"))
+    outcome = apply_facebook(desireds=[changed], state=state, client=client, ctx=CTX, dry_run=False)
+    assert outcome.edited == 1
+    assert client.deletes == ["111_201"]
+    record = _record(state, changed.material_key)
+    assert record["remote_id"] == "111_202"
+    assert record["previous_ids"] == ["111_201"]
+
+
+def test_unknown_creation_is_never_resent() -> None:
+    state = empty_state()
+    client = FakeFacebookClient()
+    client.unknown_on_upload = 2
+    desired = _desired()
+    first = apply_facebook(desireds=[desired], state=state, client=client, ctx=CTX, dry_run=False)
+    assert first.unknown == [desired.material_key]
+    record = _record(state, desired.material_key)
+    assert record["op_state"] == "unknown_outcome"
+    assert record["remote_ids"] == ["photo-101"]
+
+    uploads_before = len(client.uploads)
+    second = apply_facebook(desireds=[desired], state=state, client=client, ctx=CTX, dry_run=False)
+    assert second.frozen == [desired.material_key]
+    assert len(client.uploads) == uploads_before
+
+
+def test_runner_dry_run_plans_facebook_without_calls() -> None:
+    """Afternoon dry-run: today text+carousel and forecast text are planned;
+
+    the waiting tomorrow GPV is expected until evening — not frozen.
+    """
+    fetcher = FixtureFetcher(FIXTURES)
+    ctx_pm = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+    run = run_core(source=SourceClient(fetcher, fetcher), ctx=ctx_pm, mode="dry-run")
+    assert run.facebook_outcome is not None
+    assert run.facebook_outcome.created == 3
+    assert run.report["outputs"]["facebook"]["created"] == 3
+    assert "facebook:gpv:2026-12-12" not in run.report["frozen_materials"]
+    assert not [k for k in run.report["frozen_materials"] if k.startswith("facebook:")]
+
+
+def test_dry_run_plans_without_client_calls() -> None:
+    state = empty_state()
+    client = FakeFacebookClient()
+    outcome = apply_facebook(
+        desireds=[_desired()], state=state, client=client, ctx=CTX, dry_run=True
+    )
+    assert outcome.created == 1
+    assert client.uploads == [] and client.posts == []
+    assert state["materials"] == []

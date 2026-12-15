@@ -20,7 +20,7 @@ from typing import Any, Protocol
 
 from publisher.errors import PublisherError
 
-ALERT_MODES = frozenset({"full", "telegram-only", "feed-only"})
+ALERT_MODES = frozenset({"full", "telegram-only", "feed-only", "facebook-only"})
 MAX_LISTED = 5
 
 

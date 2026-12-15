@@ -1,0 +1,228 @@
+"""Desired Facebook materials (TZ section 4.3): two text posts with
+covers and two GPV carousel posts. No status post (owner decision
+14.12.2026). Forecast materials only after 12:00 Europe/Kyiv; a
+``waiting`` tomorrow GPV before the evening threshold is expected
+and silently skipped, exactly as for Telegram photos.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import re
+from dataclasses import dataclass
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+from publisher.graphics.design import DESIGN_DIR, GraphicsRefused, load_design
+from publisher.graphics.facebook_carousel import render_facebook_carousel
+from publisher.graphics.facebook_cover import render_facebook_cover
+from publisher.model import AddressSlice, GpvSlice, Profile
+from publisher.photo_materials import GPV_TOMORROW_EXPECTED_HOUR
+from publisher.source import SourceSnapshot
+from publisher.telegram_materials import (
+    MONTHS_GENITIVE_FALLBACK,
+    build_telegram_drafts,
+    load_months_genitive,
+    render_drafts,
+    summary_lines_for,
+)
+from publisher.timectx import KYIV, RunContext
+
+FACEBOOK_TEXT_LIMIT = 63206
+_TAG_RE = re.compile(r"</?(?:b|blockquote)>")
+
+
+@dataclass(frozen=True)
+class DesiredFacebook:
+    """One publishable Facebook post: message plus photo bytes."""
+
+    material_key: str
+    role: str
+    target_date: date
+    message: str
+    images: tuple[bytes, ...]
+    image_hashes: tuple[str, ...]
+    content_hash: str
+    source_datasets: tuple[str, ...]
+    design_version: str
+
+
+def _content_hash(message: str, image_hashes: tuple[str, ...]) -> str:
+    digest = hashlib.sha256()
+    digest.update(message.encode("utf-8"))
+    for image_hash in image_hashes:
+        digest.update(b"\0")
+        digest.update(image_hash.encode("ascii"))
+    return digest.hexdigest()
+
+
+def _image_hashes(images: list[Image.Image]) -> tuple[bytes, ...]:
+    hashed: list[bytes] = []
+    for image in images:
+        import io
+
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        hashed.append(buffer.getvalue())
+    return tuple(hashed)
+
+
+def _existing_created(record: dict[str, Any] | None, ctx: RunContext) -> datetime:
+    if record:
+        raw = record.get("render_created_at")
+        if isinstance(raw, str):
+            try:
+                return datetime.strptime(raw, "%d.%m.%Y, %H:%M").replace(tzinfo=KYIV)
+            except ValueError:
+                pass
+    return ctx.now
+
+
+def _plain_text(target: date, *, is_forecast: bool, community: str, body: str) -> str:
+    kind = "Прогноз на завтра" if is_forecast else "Сьогодні"
+    trailer = "\n\nПопередні дані, можливі зміни." if is_forecast else ""
+    return f"{kind}. {target:%d.%m.%Y}. {community}\n\n{body}{trailer}"
+
+
+def _strip_html(text: str) -> str:
+    return html.unescape(_TAG_RE.sub("", text)).strip()
+
+
+def build_facebook_desireds(
+    *,
+    snapshot: SourceSnapshot,
+    address_slices: dict[str, AddressSlice],
+    gpv_slices: dict[str, GpvSlice],
+    profile: Profile | None,
+    ctx: RunContext,
+    existing_records: dict[str, dict[str, Any]],
+    months: tuple[str, ...] | None = None,
+    design_dir: Path = DESIGN_DIR,
+) -> tuple[list[DesiredFacebook], list[str]]:
+    """Build desired Facebook posts in publication order; returns (desired, frozen)."""
+    design = load_design(design_dir)
+    design_version = str(design.get("design_version", ""))
+    resolved_months = months or load_months_genitive(design_dir / "design.json")
+    drafts = render_drafts(
+        build_telegram_drafts(
+            snapshot=snapshot,
+            address_slices=address_slices,
+            profile=profile,
+            ctx=ctx,
+            months=resolved_months or MONTHS_GENITIVE_FALLBACK,
+        )
+    )
+    community = str(design["texts"]["community"])
+    desireds: list[DesiredFacebook] = []
+    frozen: list[str] = []
+
+    def add(
+        key: str,
+        role: str,
+        target: date,
+        message: str,
+        images: list[Image.Image],
+        sources: tuple[str, ...],
+    ) -> None:
+        image_bytes = _image_hashes(images)
+        image_hashes = tuple(hashlib.sha256(data).hexdigest() for data in image_bytes)
+        desireds.append(
+            DesiredFacebook(
+                material_key=key,
+                role=role,
+                target_date=target,
+                message=message,
+                images=image_bytes,
+                image_hashes=image_hashes,
+                content_hash=_content_hash(message, image_hashes),
+                source_datasets=sources,
+                design_version=design_version,
+            )
+        )
+
+    for is_forecast, target in ((False, ctx.today), (True, ctx.tomorrow)):
+        if is_forecast and ctx.now.hour < 12:
+            continue
+        suffix = "tomorrow" if is_forecast else "today"
+        text_key = (
+            f"facebook:{'forecast_post' if is_forecast else 'cover_post'}:{target.isoformat()}"
+        )
+        summary = summary_lines_for(
+            {
+                "emergency": address_slices.get(f"emergency/{suffix}"),
+                "planned": address_slices.get(f"planned/{suffix}"),
+            },
+            profile,
+        )
+        if summary is None:
+            frozen.append(text_key)
+        else:
+            sections = [
+                _strip_html(d.text)
+                for d in drafts
+                if d.target_date == target.isoformat() and d.role in {"city", "okrug"}
+            ]
+            body_lines = [_strip_html(line) for line in summary]
+            body = "\n".join(body_lines)
+            if sections:
+                body += "\n\n" + "\n\n".join(sections)
+            message = _plain_text(target, is_forecast=is_forecast, community=community, body=body)
+            if len(message) > FACEBOOK_TEXT_LIMIT:
+                frozen.append(text_key)
+            else:
+                try:
+                    cover = render_facebook_cover(suffix, target, design_dir=design_dir)
+                except GraphicsRefused:
+                    frozen.append(text_key)
+                else:
+                    add(
+                        text_key,
+                        "cover",
+                        target,
+                        message,
+                        [cover],
+                        (f"emergency/{suffix}", f"planned/{suffix}"),
+                    )
+
+        gpv_key = f"facebook:gpv:{target.isoformat()}"
+        gpv_dataset = snapshot.datasets.get(f"gpv/{suffix}")
+        if (
+            is_forecast
+            and gpv_dataset is not None
+            and gpv_dataset.status == "waiting"
+            and ctx.now.hour < GPV_TOMORROW_EXPECTED_HOUR
+        ):
+            continue  # expected until evening: forecast set without GPV photo
+        model = gpv_slices.get(f"gpv/{suffix}")
+        if model is None:
+            frozen.append(gpv_key)
+            continue
+        try:
+            images = render_facebook_carousel(
+                model,
+                created_at=_existing_created(existing_records.get(gpv_key), ctx),
+                design_dir=design_dir,
+            )
+        except GraphicsRefused:
+            frozen.append(gpv_key)
+            continue
+        date_label = target.strftime("%d.%m.%Y")
+        if is_forecast:
+            caption = (
+                f"Прогноз графіка погодинних відключень на {date_label}. "
+                "Попередні дані, можливі зміни. Усі 12 підчерг — у цій каруселі. "
+                f"Актуальний графік: {design['qr']['url']}"
+            )
+        else:
+            caption = (
+                f"Графік погодинних відключень на {date_label}. "
+                "Усі 12 підчерг — у цій каруселі. "
+                f"Актуальний графік: {design['qr']['url']}"
+            )
+        add(gpv_key, "gpv", target, caption, images, (f"gpv/{suffix}",))
+
+    return desireds, frozen
