@@ -81,10 +81,25 @@ def _existing_created(record: dict[str, Any] | None, ctx: RunContext) -> datetim
     return ctx.now
 
 
-def _plain_text(target: date, *, is_forecast: bool, community: str, body: str) -> str:
-    kind = "Прогноз на завтра" if is_forecast else "Сьогодні"
-    trailer = "\n\nПопередні дані, можливі зміни." if is_forecast else ""
-    return f"{kind}. {target:%d.%m.%Y}. {community}\n\n{body}{trailer}"
+def _plain_text(
+    target: date,
+    *,
+    is_forecast: bool,
+    weekday: str,
+    summary_lines: list[str],
+    sections_text: str,
+) -> str:
+    """FB text-post opening (owner format 15.12.2026): journal title line
+    with date and weekday, then the Планові/Аварійні summary lines."""
+    forecast_suffix = " ПРОГНОЗ" if is_forecast else ""
+    header = f"Журнал знеструмлень на {target:%d.%m.%Y} {weekday}{forecast_suffix}."
+    parts = [header, *summary_lines]
+    text = "\n".join(parts)
+    if sections_text:
+        text += "\n\n" + sections_text
+    if is_forecast:
+        text += "\n\nПопередні дані, можливі зміни."
+    return text
 
 
 def _strip_html(text: str) -> str:
@@ -116,7 +131,6 @@ def build_facebook_desireds(
         ctx=ctx,
         months=resolved_months or MONTHS_GENITIVE_FALLBACK,
     )
-    community = str(design["texts"]["community"])
     desireds: list[DesiredFacebook] = []
     frozen: list[str] = []
 
@@ -165,17 +179,24 @@ def build_facebook_desireds(
             for draft in raw_drafts:
                 if draft.target_date != target.isoformat() or draft.role not in ("city", "okrug"):
                     continue
-                lines = [_strip_html(line) for line in draft.header_lines]
+                blocks = ["\n".join(_strip_html(line) for line in draft.header_lines)]
                 for section in draft.sections:
+                    block_lines: list[str] = []
                     if section.heading:
-                        lines.append(_strip_html(section.heading))
-                    lines.extend(_strip_html(line) for line in section.lines)
-                sections.append("\n".join(lines))
-            body_lines = [_strip_html(line) for line in summary]
-            body = "\n".join(body_lines)
-            if sections:
-                body += "\n\n" + "\n\n".join(sections)
-            message = _plain_text(target, is_forecast=is_forecast, community=community, body=body)
+                        block_lines.append(_strip_html(section.heading))
+                    block_lines.extend(_strip_html(line) for line in section.lines)
+                    if block_lines:
+                        blocks.append("\n".join(block_lines))
+                sections.append("\n\n".join(blocks))
+            summary_plain = [_strip_html(line) for line in summary]
+            weekday_name = str(design["texts"]["weekdays_upper"][target.weekday()]).lower()
+            message = _plain_text(
+                target,
+                is_forecast=is_forecast,
+                weekday=weekday_name,
+                summary_lines=summary_plain,
+                sections_text="\n\n".join(sections),
+            )
             if len(message) > FACEBOOK_TEXT_LIMIT:
                 frozen.append(text_key)
             else:
@@ -216,18 +237,10 @@ def build_facebook_desireds(
             frozen.append(gpv_key)
             continue
         date_label = target.strftime("%d.%m.%Y")
+        weekday_name = str(design["texts"]["weekdays_upper"][target.weekday()]).lower()
+        caption = f"Графік погодинних відключень на {date_label} ({weekday_name})."
         if is_forecast:
-            caption = (
-                f"Прогноз графіка погодинних відключень на {date_label}. "
-                "Попередні дані, можливі зміни. Усі 12 підчерг — у цій каруселі. "
-                f"Актуальний графік: {design['qr']['url']}"
-            )
-        else:
-            caption = (
-                f"Графік погодинних відключень на {date_label}. "
-                "Усі 12 підчерг — у цій каруселі. "
-                f"Актуальний графік: {design['qr']['url']}"
-            )
+            caption += " Попередні дані, можливі зміни."
         add(gpv_key, "gpv", target, caption, images, (f"gpv/{suffix}",))
 
     return desireds, frozen

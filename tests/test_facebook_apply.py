@@ -163,7 +163,11 @@ def test_facebook_texts_have_no_telegram_continuation_markers() -> None:
         assert "продовження" not in desired.message
     forecast = next(d for d in desireds if "forecast_post" in d.material_key)
     assert forecast.message.count("Попередні дані, можливі зміни") == 1
-    assert forecast.message.startswith("Прогноз на завтра. 12.12.2026.")
+    assert forecast.message.startswith("Журнал знеструмлень на 12.12.2026 субота ПРОГНОЗ.")
+    today_text = next(d for d in desireds if "cover_post" in d.material_key)
+    assert today_text.message.startswith("Журнал знеструмлень на 11.12.2026 п’ятниця.\nПланові:")
+    today_gpv = next(d for d in desireds if d.material_key == "facebook:gpv:2026-12-11")
+    assert today_gpv.message == "Графік погодинних відключень на 11.12.2026 (п’ятниця)."
 
 
 def test_runner_dry_run_plans_facebook_without_calls() -> None:
