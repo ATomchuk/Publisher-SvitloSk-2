@@ -193,8 +193,6 @@ def build_facebook_desireds(
                         blocks.append("\n".join(block_lines))
                 sections.append("\n\n".join(blocks))
             summary_plain = [_strip_html(line) for line in summary]
-            if len(summary_plain) > 1:
-                summary_plain[1] = "▎ " + summary_plain[1]
             weekday_name = str(design["texts"]["weekdays_upper"][target.weekday()]).lower()
             message = _plain_text(
                 target,

@@ -166,8 +166,10 @@ def test_facebook_texts_have_no_telegram_continuation_markers() -> None:
     assert forecast.message.startswith("Журнал знеструмлень на 12.12.2026 субота ПРОГНОЗ.")
     today_text = next(d for d in desireds if "cover_post" in d.material_key)
     assert today_text.message.startswith("Журнал знеструмлень на 11.12.2026 п’ятниця.\nПланові:")
-    # Emergency blocks mirror the Telegram blockquote rail with a left bar.
-    assert "▎ Аварійні:" in today_text.message
+    # Emergency blocks mirror the Telegram blockquote rail with a left bar;
+    # the summary header lines stay unmarked (owner decision 15.12.2026).
+    assert "\nАварійні:" in today_text.message
+    assert "▎ Аварійні:" not in today_text.message
     emergency_lines = [
         line for line in today_text.message.splitlines() if "АВАРІЙНІ ЗНЕСТРУМЛЕННЯ" in line
     ]
