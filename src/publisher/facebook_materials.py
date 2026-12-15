@@ -185,10 +185,16 @@ def build_facebook_desireds(
                     if section.heading:
                         block_lines.append(_strip_html(section.heading))
                     block_lines.extend(_strip_html(line) for line in section.lines)
+                    if section.emergency:
+                        # Mirror the Telegram <blockquote> rail: every line of
+                        # the emergency block gets a left bar in plain text.
+                        block_lines = [f"▎ {line}" for line in block_lines]
                     if block_lines:
                         blocks.append("\n".join(block_lines))
                 sections.append("\n\n".join(blocks))
             summary_plain = [_strip_html(line) for line in summary]
+            if len(summary_plain) > 1:
+                summary_plain[1] = "▎ " + summary_plain[1]
             weekday_name = str(design["texts"]["weekdays_upper"][target.weekday()]).lower()
             message = _plain_text(
                 target,
