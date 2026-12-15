@@ -11,34 +11,6 @@
         {
           "events": [
             {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-15T17:00:00+02:00",
-              "id": "pl-UA68040390010084208-20261215T1000-11d93c",
-              "start_time": "10:00",
-              "starts_at": "2026-12-15T10:00:00+02:00",
-              "starts_before_day": false,
-              "state": "active",
-              "streets": [
-                "вул. Коліщенська",
-                "вул. Кондратюка",
-                "вул. Меджибіжська",
-                "вул. Миру",
-                "вул. Молодіжна",
-                "вул. Наливайка",
-                "вул. Острозького",
-                "вул. Партизанська",
-                "вул. Рудяка",
-                "вул. Сірка",
-                "вул. Смотрицьких",
-                "вул. Шевченка",
-                "пров. Молодіжний 1",
-                "пров. Молодіжний 2"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            },
-            {
               "end_time": "04:25",
               "ends_after_day": false,
               "ends_at": "2026-12-15T04:25:00+02:00",
@@ -140,6 +112,34 @@
               ],
               "time_status": "scheduled",
               "type": "emergency"
+            },
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-15T17:00:00+02:00",
+              "id": "pl-UA68040390010084208-20261215T1000-11d93c",
+              "start_time": "10:00",
+              "starts_at": "2026-12-15T10:00:00+02:00",
+              "starts_before_day": false,
+              "state": "completed",
+              "streets": [
+                "вул. Коліщенська",
+                "вул. Кондратюка",
+                "вул. Меджибіжська",
+                "вул. Миру",
+                "вул. Молодіжна",
+                "вул. Наливайка",
+                "вул. Острозького",
+                "вул. Партизанська",
+                "вул. Рудяка",
+                "вул. Сірка",
+                "вул. Смотрицьких",
+                "вул. Шевченка",
+                "пров. Молодіжний 1",
+                "пров. Молодіжний 2"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
             }
           ],
           "id": "UA68040390010084208",
@@ -156,7 +156,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-15T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Антонівка",
                 "вул. Заруддя",
@@ -184,7 +184,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-15T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Загребельна",
                 "вул. Лесі Українки",
@@ -209,7 +209,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-15T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Дружби",
                 "вул. Європейська",
@@ -234,7 +234,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-15T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Діброва",
                 "вул. Кооперативна",
@@ -318,5 +318,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-15T13:48:55.367133+02:00"
+  "updated_at": "2026-12-15T21:21:05.942168+02:00"
 }
