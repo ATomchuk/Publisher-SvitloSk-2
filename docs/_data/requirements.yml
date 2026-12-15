@@ -1,0 +1,341 @@
+# Реєстр вимог. Джерело істини для матриці «вимога → тест».
+#
+# Поля:
+#   id        REQ-<домен>-<номер>  (домени — docs/_data/naming.yml)
+#   title     одне перевірюване речення
+#   status    planned | decided | implemented | dropped
+#   coverage  full | partial | missing   (обовʼязково для implemented)
+#   tests     файли тестів (можна "файл::функція"); обовʼязково для coverage: full
+#   spec      сторінка специфікації відносно docs/ (перевіряється, що існує)
+#   invariants ID інваріантів, які вимога забезпечує
+#   adr       ID рішень
+#   notes     прогалини та відомі обмеження
+
+version: 1
+domain: publisher
+
+requirements:
+  # ---------------------------------------------------------------- джерело
+  - id: REQ-SRC-001
+    title: "Канонічний JSON і SHA-256 відтворюють нормативні вектори побайтово"
+    status: implemented
+    coverage: full
+    tests: [tests/test_canonical.py]
+    invariants: [INV-SRC-002]
+    notes: "Вектори живуть у tools/check_docs.py і дублюються в ТЗ §2.4."
+
+  - id: REQ-SRC-002
+    title: "Невідповідність маніфесту, схеми, дати, статусу або контрольної суми не публікується"
+    status: implemented
+    coverage: partial
+    tests: [tests/test_source.py, tests/test_feed.py]
+    invariants: [INV-SRC-001, INV-SRC-002]
+    notes: "Немає окремих тестів на невідповідну дату та на невідповідність dataset/slice у файлі."
+
+  - id: REQ-SRC-003
+    title: "Валідний порожній зріз зі статусом ok відрізняється від waiting і від помилки"
+    status: implemented
+    coverage: full
+    tests: [tests/test_source.py]
+    invariants: [INV-SRC-002]
+
+  - id: REQ-SRC-004
+    title: "Набори, які паблішер не використовує, не заважають роботі"
+    status: implemented
+    coverage: partial
+    tests: [tests/test_source.py]
+    notes: "Перевірка непряма: набори просто не читаються. Окремий тест на unknown_datasets у звіті відсутній."
+
+  - id: REQ-SRC-005
+    title: "Склад і назви громади читаються з профілю, а не зашиті в код"
+    status: implemented
+    coverage: partial
+    tests: [tests/test_source.py]
+    notes: "Назви в текстах постів (м. Старокостянтинів, заголовки) ще частково зашиті — виправляється ADR-0007."
+
+  # ---------------------------------------------------------------- Telegram
+  - id: REQ-TEL-001
+    title: "Текст Telegram екранується, ліміти 4096/1024 рахуються після розмітки в UTF-16"
+    status: implemented
+    coverage: full
+    tests: [tests/test_telegram_materials.py]
+    spec: 02-spec/material-keys.md
+
+  - id: REQ-TEL-002
+    title: "Довгі пости діляться між адресами з маркером «продовження N/M» і збереженням контексту"
+    status: implemented
+    coverage: full
+    tests: [tests/test_telegram_materials.py]
+    spec: 02-spec/material-keys.md
+
+  - id: REQ-TEL-003
+    title: "Правки виконуються на місці; за невдачі створюється один пост-продовжувач «ОНОВЛЕНО»"
+    status: implemented
+    coverage: full
+    tests: [tests/test_telegram_apply.py]
+    invariants: [INV-STATE-001]
+
+  - id: REQ-TEL-004
+    title: "Після таймауту створення матеріал фіксується як unknown_outcome без сліпих повторів"
+    status: implemented
+    coverage: full
+    tests: [tests/test_telegram_apply.py]
+    invariants: [INV-STATE-001]
+
+  - id: REQ-TEL-005
+    title: "Порядок набору доби нормативний, службовий статус-пост створюється останнім"
+    status: implemented
+    coverage: full
+    tests: [tests/test_telegram_apply.py]
+    invariants: [INV-TEL-003, INV-TEL-004]
+    spec: 02-spec/material-keys.md
+
+  - id: REQ-TEL-006
+    title: "Закриття доби відновлює повні тексти, архівує їх і видаляє вчорашній статус-пост"
+    status: implemented
+    coverage: partial
+    tests: [tests/test_telegram_apply.py]
+    invariants: [INV-TEL-002]
+    spec: 01-product/day-journal.md
+    notes: "Відновлюється останній повний текст, а не повний набір подій доби; прогнозний набір не видаляється (ADR-0002, ADR-0003)."
+
+  - id: REQ-TEL-007
+    title: "Прогнозні матеріали створюються не раніше 12:00 Europe/Kyiv"
+    status: implemented
+    coverage: partial
+    tests: [tests/test_telegram_materials.py]
+    invariants: [INV-TEL-001]
+    spec: 01-product/day-journal.md
+    notes: "Позитивний сценарій після 12:00 покритий; негативного тесту «о 11:59 прогнозу немає» немає."
+
+  - id: REQ-TEL-008
+    title: "Прогнозний набір має власні ключі й фізично видаляється в кінці доби"
+    status: decided
+    tests: []
+    invariants: [INV-TEL-002]
+    adr: [ADR-0002]
+    spec: 01-product/day-journal.md
+
+  - id: REQ-TEL-009
+    title: "Фінальний текст журналу доби містить усі події доби з журналу подій"
+    status: decided
+    tests: []
+    invariants: [INV-JRN-001, INV-TEL-002]
+    adr: [ADR-0003]
+    spec: 01-product/day-journal.md
+
+  - id: REQ-TEL-010
+    title: "Графік ГПВ малюється лише за узгодженими grid_48 та intervals і за повного розбору"
+    status: implemented
+    coverage: full
+    tests: [tests/test_graphics_render.py]
+    invariants: [INV-GRAPH-001]
+
+  # ---------------------------------------------------------------- Facebook
+  - id: REQ-FB-001
+    title: "Facebook публікує чотири матеріали, без службового статус-поста"
+    status: implemented
+    coverage: partial
+    tests: [tests/test_facebook_apply.py]
+    adr: [ADR-0004]
+    notes: "Немає тестів життєвого циклу: закриття доби, видалення прогнозу, прибирання застарілих матеріалів."
+
+  - id: REQ-FB-002
+    title: "Публікація у Facebook зберігає post_id і порядок фото каруселі; 429 і таймаути обробляються"
+    status: implemented
+    coverage: full
+    tests: [tests/test_facebook_client.py]
+
+  - id: REQ-FB-003
+    title: "Графіка Facebook відповідає полотнам дизайн-пакету й golden-еталонів"
+    status: implemented
+    coverage: full
+    tests: [tests/test_facebook_graphics.py]
+    invariants: [INV-GRAPH-001]
+
+  - id: REQ-FB-004
+    title: "Facebook має симетричний до Telegram добовий цикл: фіналізація денного поста, видалення прогнозу"
+    status: decided
+    tests: []
+    invariants: [INV-TEL-002]
+    adr: [ADR-0004, ADR-0002]
+
+  # ---------------------------------------------------------------- канал даних
+  - id: REQ-FEED-001
+    title: "daily.json і meta.json відповідають схемам; порядок запису daily → meta; хеш від записаних байтів"
+    status: implemented
+    coverage: full
+    tests: [tests/test_feed.py]
+    invariants: [INV-FEED-002]
+
+  - id: REQ-FEED-002
+    title: "Незмінний вміст фіду не переписується"
+    status: implemented
+    coverage: full
+    tests: [tests/test_feed.py]
+
+  - id: REQ-FEED-003
+    title: "День tomorrow у фіді waiting до 12:00, ready після, unavailable при технічній помилці"
+    status: implemented
+    coverage: full
+    tests: [tests/test_feed.py]
+
+  - id: REQ-FEED-004
+    title: "Застаріла дата дає статус stale; помилка сьогоднішніх наборів лишає останній добрий файл"
+    status: implemented
+    coverage: full
+    tests: [tests/test_feed.py]
+    invariants: [INV-FEED-002]
+
+  - id: REQ-FEED-005
+    title: "meta.json містить heartbeat, блок publisher, блок daily і політику свіжості"
+    status: decided
+    tests: []
+    adr: [ADR-0005]
+    invariants: [INV-FEED-001]
+    spec: 01-product/channels.md
+
+  - id: REQ-FEED-006
+    title: "Канал даних перераховується кожним запуском незалежно від fingerprint-гейта"
+    status: decided
+    tests: []
+    adr: [ADR-0005]
+    invariants: [INV-FEED-001]
+    spec: 01-product/channels.md
+
+  - id: REQ-FEED-007
+    title: "Сторож свіжості перевіряє вік даних у meta.json і результат останнього запуску"
+    status: decided
+    tests: []
+    adr: [ADR-0005]
+    invariants: [INV-FEED-001]
+    spec: 03-operations/runbook.md
+
+  # ---------------------------------------------------------------- памʼять і звіт
+  - id: REQ-STATE-001
+    title: "Памʼять читається й пишеться атомарно, валідується схемою; пошкоджена — публікацій немає"
+    status: implemented
+    coverage: full
+    tests: [tests/test_state_report.py]
+    invariants: [INV-STATE-002]
+
+  - id: REQ-STATE-002
+    title: "Памʼять і звіт лежать на гілці state, а не в кеші чи артефактах"
+    status: implemented
+    coverage: missing
+    tests: []
+    adr: [ADR-0001]
+    notes: "Не перевіряється автоматично: це властивість воркфлоу, не коду."
+
+  - id: REQ-STATE-003
+    title: "Історія в системі обмежена 35 добами; журнал подій і добові звіти зберігаються на гілці state"
+    status: decided
+    tests: []
+    adr: [ADR-0006, ADR-0003]
+    invariants: [INV-JRN-001]
+    spec: 02-spec/material-states.md
+
+  - id: REQ-STATE-004
+    title: "Фіналізований матеріал має явний стан archived і не редагується"
+    status: decided
+    tests: []
+    adr: [ADR-0003, ADR-0006]
+    invariants: [INV-STATE-001]
+    spec: 02-spec/material-states.md
+
+  # ---------------------------------------------------------------- графіка
+  - id: REQ-GRAPH-001
+    title: "Рендер виконується лише після збігу MANIFEST.sha256 дизайн-пакету"
+    status: implemented
+    coverage: full
+    tests: [tests/test_graphics_render.py]
+    invariants: [INV-GRAPH-001]
+
+  - id: REQ-GRAPH-002
+    title: "Ті самі дані, той самий час створення й та сама версія дизайну дають ідентичний PNG"
+    status: implemented
+    coverage: full
+    tests: [tests/test_graphics_render.py, tests/test_facebook_graphics.py]
+    invariants: [INV-GRAPH-001]
+
+  - id: REQ-GRAPH-003
+    title: "Зображення відповідають golden-еталонам у межах допуску"
+    status: implemented
+    coverage: partial
+    tests: [tests/test_facebook_graphics.py]
+    notes: "Etalony Telegram (обкладинки, ГПВ) мають хеші, але тести їх не порівнюють."
+
+  # ---------------------------------------------------------------- експлуатація
+  - id: REQ-OPS-001
+    title: "Перелік режимів CLI фіксований; незавершені режими повідомляють про заглушку"
+    status: implemented
+    coverage: partial
+    tests: [tests/test_cli.py]
+    spec: 03-operations/runbook.md
+    notes: "Тести покривають перелік і загальну поведінку; окремих тестів для telegram-only/facebook-only немає."
+
+  - id: REQ-OPS-002
+    title: "Алерт адміністратору надсилається одним повідомленням без секретів і не валить запуск"
+    status: implemented
+    coverage: partial
+    tests: [tests/test_alerts.py]
+    spec: 03-operations/runbook.md
+
+  - id: REQ-OPS-003
+    title: "Сторож свіжості повідомляє про відсутність запусків понад 90 хв"
+    status: implemented
+    coverage: partial
+    tests: [tests/test_feed_watchdog.py]
+    invariants: [INV-FEED-001]
+    spec: 03-operations/runbook.md
+
+  - id: REQ-OPS-004
+    title: "Fingerprint-гейт пропускає важку фазу за відсутності змін і враховує часові вікна та стан"
+    status: implemented
+    coverage: full
+    tests: [tests/test_feed_fingerprint.py]
+    notes: "Гейт пропускає весь запуск, а не лише важку фазу — причина проблем зі свіжістю (ADR-0005)."
+
+  # ---------------------------------------------------------------- документація
+  - id: REQ-DOC-001
+    title: "Нормативна документація живе в docs/ з єдиним індексом і нумерованими розділами"
+    status: implemented
+    coverage: missing
+    tests: []
+    adr: [ADR-0001]
+    notes: "Каркас створено; кореневі документи ще не перенесені. Перевіряється doc_contract, а не pytest."
+
+  - id: REQ-DOC-002
+    title: "Контракт документації перевіряє посилання, ID, реєстри, ADR і свіжість генерованих сторінок"
+    status: implemented
+    coverage: partial
+    tests: []
+    adr: [ADR-0001]
+    spec: 02-spec/verification.md
+    notes: "Інструмент tools/doc_contract.py створено; підключення до CI — на кроці 2."
+
+  - id: REQ-DOC-003
+    title: "Терміни й видимі тексти продукту живуть у реєстрі та каталозі повідомлень, а не в коді"
+    status: planned
+    tests: []
+    adr: [ADR-0007]
+    spec: 00-glossary.md
+
+  - id: REQ-DOC-004
+    title: "Документація готова до двомовності: стабільні ID розділів і перевірюваний паритет документів"
+    status: planned
+    tests: []
+    adr: [ADR-0007]
+
+  - id: REQ-DOC-005
+    title: "Контракт із парсером фіксується знімком і локом, дрейф виявляється автоматично"
+    status: planned
+    tests: []
+    adr: [ADR-0008]
+
+  - id: REQ-DOC-006
+    title: "Кожен інваріант має щонайменше один тест або моніторингову перевірку"
+    status: planned
+    tests: []
+    invariants: [INV-DOC-001]
+    spec: 02-spec/verification.md

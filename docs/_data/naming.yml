@@ -1,0 +1,118 @@
+# Правила найменування та заборонені синоніми (машинний контроль — tools/doc_contract.py).
+#
+# Мета: одна назва для одного поняття. Перевіряється в документації; для коду
+# правила розширюються окремим лінтером (див. REQ-DOC-003).
+
+version: 1
+
+# Заборонені синоніми: вживання поза глосарієм і каталогом рішень — помилка.
+#
+# Формат: термін (рядок пошуку, регістронезалежний) → офіційна назва.
+banned_synonyms:
+  - term: "набір доби"
+    official: "журнал доби"
+    reason: "офіційний термін — журнал доби (term.day_journal)"
+  - term: "прогнозний сет"
+    official: "прогнозний набір"
+    reason: "офіційний термін — прогнозний набір (term.forecast_set)"
+  - term: "пост-прогноз"
+    official: "прогнозний матеріал"
+    reason: "офіційний термін — прогнозний матеріал (term.forecast_material)"
+  - term: "заморозка"
+    official: "заморожування"
+    reason: "офіційний термін — заморожування (term.freeze)"
+  - term: "пуш"
+    official: "публікація"
+    reason: "у документації — публікація; push — лише про git"
+
+# Шаблони ключів матеріалів. Кожен ключ матеріалу мусить збігатися з одним шаблоном.
+key_patterns:
+  - id: telegram.day.cover
+    pattern: "^telegram:cover:\\d{4}-\\d{2}-\\d{2}$"
+    channel: telegram
+    role: cover
+    note: "Обкладинка журналу доби."
+  - id: telegram.day.gpv
+    pattern: "^telegram:gpv:\\d{4}-\\d{2}-\\d{2}$"
+    channel: telegram
+    role: gpv
+    note: "Фото ГПВ на цільову дату."
+  - id: telegram.day.text
+    pattern: "^telegram:(city|okrug|summary):\\d{4}-\\d{2}-\\d{2}:[a-z0-9_:.-]+(:part\\d+)?$"
+    channel: telegram
+    role: city|okrug|summary
+    note: "Текстовий матеріал журналу доби; part — лише для розбитих постів."
+  - id: telegram.day.status
+    pattern: "^telegram:monitor_status:\\d{4}-\\d{2}-\\d{2}$"
+    channel: telegram
+    role: monitor_status
+    note: "Службовий статус-пост доби; в історію не переходить."
+  - id: telegram.forecast
+    pattern: "^telegram:forecast:(cover|gpv|city|okrug|summary):\\d{4}-\\d{2}-\\d{2}(:[a-z0-9_:.-]+)?(:part\\d+)?$"
+    channel: telegram
+    role: forecast
+    note: "Прогнозний набір на завтра; фізично видаляється в кінці доби (ADR-0002)."
+  - id: facebook.day
+    pattern: "^facebook:(cover_post|gpv):\\d{4}-\\d{2}-\\d{2}$"
+    channel: facebook
+    role: cover|gpv
+    note: "Денний матеріал сторінки Facebook."
+  - id: facebook.forecast
+    pattern: "^facebook:forecast_(post|gpv):\\d{4}-\\d{2}-\\d{2}$"
+    channel: facebook
+    role: cover|gpv
+    note: "Прогнозний матеріал Facebook; фізично видаляється в кінці доби (ADR-0004)."
+  - id: feed.daily
+    pattern: "^feed:daily_contract$"
+    channel: feed
+    role: daily_contract
+    note: "Один запис на канал даних; remote_id немає."
+
+# Імена файлів.
+file_naming:
+  docs_page: "^[0-9]{2}-[a-z0-9-]+\\.md$"
+  docs_subpage: "^[a-z0-9-]+\\.md$"
+  adr: "^ADR-[0-9]{4}-[a-z0-9-]+\\.md$"
+  generated_page: "^[a-z0-9-]+\\.md$"
+  generated_dir: "^docs/04-reference/generated/"
+
+# Ідентифікатори.
+id_patterns:
+  requirement: "^REQ-[A-Z]{2,5}-[0-9]{3}$"
+  invariant: "^INV-[A-Z]{2,5}-[0-9]{3}$"
+  adr: "^ADR-[0-9]{4}$"
+  term: "^term\\.[a-z0-9_]+$"
+
+# Домени вимог та інваріантів (використовуються в ID).
+domains:
+  SRC: "джерело даних і перевірка контракту парсера"
+  TEL: "Telegram"
+  FB: "Facebook"
+  FEED: "канал даних"
+  STATE: "памʼять станів і звіт"
+  JRN: "журнал подій доби"
+  REP: "звіт запуску"
+  GRAPH: "графіка й детермінізм рендера"
+  OPS: "експлуатація: запуски, гейти, алерти, сторож"
+  DOC: "документація й контроль якості"
+
+# Статуси, дозволені в блоках статусу нормативних сторінок.
+statuses:
+  - planned
+  - decided
+  - implemented
+  - deprecated
+
+# Статуси ADR.
+adr_statuses:
+  - proposed
+  - accepted
+  - rejected
+  - superseded
+  - deprecated
+
+# Статуси покриття вимог тестами.
+coverage_statuses:
+  - full
+  - partial
+  - missing

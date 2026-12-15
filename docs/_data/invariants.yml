@@ -1,0 +1,115 @@
+# Реєстр інваріантів: твердження, які мусять бути істинними в кожному запуску.
+#
+# Поля:
+#   id          INV-<домен>-<номер>
+#   statement   перевірюване твердження
+#   scope       де діє
+#   severity    critical | major | minor
+#   check       {type: test|monitor|manual, refs: [...]}
+#   requirements вимоги, які цей інваріант забезпечують
+#   adr         рішення, що його встановили
+
+version: 1
+
+invariants:
+  - id: INV-SRC-001
+    statement: "За недостовірних даних джерела паблішер не публікує і не видаляє нічого (fail-closed)"
+    scope: "джерело → публікації"
+    severity: critical
+    check: {type: test, refs: [tests/test_source.py, tests/test_feed.py]}
+    requirements: [REQ-SRC-002]
+
+  - id: INV-SRC-002
+    statement: "Порожній зріз вважається справжнім лише за статусу ok, правильної дати й збігу SHA-256"
+    scope: "перевірка наборів"
+    severity: critical
+    check: {type: test, refs: [tests/test_source.py]}
+    requirements: [REQ-SRC-001, REQ-SRC-003]
+
+  - id: INV-TEL-001
+    statement: "До 12:00 Europe/Kyiv прогнозних матеріалів не існує"
+    scope: "Telegram, Facebook"
+    severity: major
+    check: {type: test, refs: [tests/test_telegram_materials.py]}
+    requirements: [REQ-TEL-007]
+
+  - id: INV-TEL-002
+    statement: "Після закриття доби прогнозних матеріалів за минулу дату немає, а денні матеріали мають стан archived"
+    scope: "Telegram, Facebook, памʼять"
+    severity: critical
+    check: {type: test, refs: []}
+    requirements: [REQ-TEL-006, REQ-TEL-008, REQ-FB-004]
+    adr: [ADR-0002, ADR-0003, ADR-0004]
+
+  - id: INV-TEL-003
+    statement: "Порядок матеріалів у каналі відповідає нормативному: обкладинка → денні тексти → ГПВ → прогноз → статус"
+    scope: "Telegram"
+    severity: major
+    check: {type: test, refs: [tests/test_telegram_apply.py]}
+    requirements: [REQ-TEL-005]
+
+  - id: INV-TEL-004
+    statement: "Службовий статус-пост завжди останній у наборі доби"
+    scope: "Telegram"
+    severity: minor
+    check: {type: test, refs: [tests/test_telegram_apply.py]}
+    requirements: [REQ-TEL-005]
+
+  - id: INV-STATE-001
+    statement: "Матеріал у стані frozen, unknown_outcome або archived не редагується і не видаляється паблішером"
+    scope: "памʼять і всі канали"
+    severity: critical
+    check: {type: test, refs: [tests/test_telegram_apply.py]}
+    requirements: [REQ-TEL-003, REQ-TEL-004, REQ-STATE-004]
+
+  - id: INV-STATE-002
+    statement: "Кожен запис памʼяті має ключ за шаблоном, дозволений стан і валідний хеш"
+    scope: "памʼять"
+    severity: major
+    check: {type: test, refs: [tests/test_state_report.py]}
+    requirements: [REQ-STATE-001]
+
+  - id: INV-JRN-001
+    statement: "Журнал подій доби містить кожну подію цільової дати, включно з тими, яких уже немає в останньому зрізі"
+    scope: "памʼять, фіналізація журналу"
+    severity: major
+    check: {type: test, refs: []}
+    requirements: [REQ-TEL-009, REQ-STATE-003]
+    adr: [ADR-0003, ADR-0006]
+
+  - id: INV-FEED-001
+    statement: "Канал даних не старіший за stale_after_minutes від часу останнього успішного запуску"
+    scope: "канал даних, сторож"
+    severity: critical
+    check: {type: monitor, refs: [tools/feed_watchdog.py]}
+    requirements: [REQ-FEED-005, REQ-FEED-006, REQ-FEED-007, REQ-OPS-003]
+    adr: [ADR-0005]
+
+  - id: INV-FEED-002
+    statement: "sha256 у meta.json дорівнює хешу опублікованих байтів daily.json"
+    scope: "канал даних"
+    severity: critical
+    check: {type: test, refs: [tests/test_feed.py]}
+    requirements: [REQ-FEED-001, REQ-FEED-004]
+
+  - id: INV-REP-001
+    statement: "Звіт запуску проходить схему і не містить секретів"
+    scope: "звіт запуску"
+    severity: major
+    check: {type: test, refs: [tests/test_state_report.py]}
+    requirements: [REQ-STATE-001]
+
+  - id: INV-GRAPH-001
+    statement: "Жодна картинка не рендериться без збігу MANIFEST.sha256, повторний рендер тих самих даних дає ідентичний файл"
+    scope: "графіка"
+    severity: major
+    check: {type: test, refs: [tests/test_graphics_render.py, tests/test_facebook_graphics.py]}
+    requirements: [REQ-GRAPH-001, REQ-GRAPH-002]
+
+  - id: INV-DOC-001
+    statement: "Кожна вимога зі статусом implemented має тест, а кожен тест документації — актуальний ID"
+    scope: "документація"
+    severity: major
+    check: {type: test, refs: [tools/doc_contract.py]}
+    requirements: [REQ-DOC-006]
+    adr: [ADR-0001]
