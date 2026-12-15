@@ -442,14 +442,10 @@ def _build_day_drafts(
 ) -> list[MaterialDraft]:
     drafts: list[MaterialDraft] = []
     date_iso = target.isoformat()
-    marker_line = f"<b>ПРОГНОЗ · {target.strftime('%d.%m.%Y')}</b>" if is_forecast else None
     trailer = (FORECAST_TRAILER,) if is_forecast else ()
 
     def header(title: str) -> tuple[str, ...]:
-        lines = [title]
-        if marker_line:
-            lines.insert(0, marker_line)
-        return tuple(lines)
+        return (title,)
 
     suffix = "tomorrow" if is_forecast else "today"
     slices = {cat: address_slices.get(f"{cat}/{suffix}") for cat in CATEGORY_ORDER}
@@ -465,7 +461,7 @@ def _build_day_drafts(
                 base_key=f"telegram:summary:{date_iso}",
                 role="summary",
                 target_date=date_iso,
-                header_lines=_with_marker(summary_lines, marker_line),
+                header_lines=tuple(summary_lines),
                 trailer_lines=trailer,
                 source_datasets=(
                     f"emergency/{suffix}",
@@ -535,10 +531,6 @@ def _build_day_drafts(
                 )
             )
     return drafts
-
-
-def _with_marker(lines: list[str], marker: str | None) -> tuple[str, ...]:
-    return (marker, *lines) if marker else tuple(lines)
 
 
 def _admin_settlement_ids(

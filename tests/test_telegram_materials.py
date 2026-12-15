@@ -25,9 +25,9 @@ REPO = Path(__file__).resolve().parents[1]
 CTX = RunContext.fix(now=datetime(2026, 12, 11, 10, 0, tzinfo=KYIV))
 
 
-def _drafts():
+def _drafts(ctx: RunContext = CTX):
     fetcher = FixtureFetcher(FIXTURES)
-    snapshot = SourceClient(fetcher, fetcher).collect(CTX)
+    snapshot = SourceClient(fetcher, fetcher).collect(ctx)
     slices = {}
     for key, item in snapshot.datasets.items():
         if item.usable and item.payload is not None and not key.startswith("gpv/"):
@@ -35,7 +35,7 @@ def _drafts():
     profile = parse_profile(snapshot.profile) if snapshot.profile else None
     months = load_months_genitive(REPO / "design" / "design.json")
     return snapshot, build_telegram_drafts(
-        snapshot=snapshot, address_slices=slices, profile=profile, ctx=CTX, months=months
+        snapshot=snapshot, address_slices=slices, profile=profile, ctx=ctx, months=months
     )
 
 
@@ -68,16 +68,39 @@ def test_build_fixture_drafts() -> None:
     assert not any(k.startswith("telegram:city:2026-12-11:emergency:") for k in keys)
     # Status post is a photo material since step 3, not a text draft.
     assert not any(k.startswith("telegram:monitor_status") for k in keys)
-    forecast = [d for d in drafts if d.target_date == "2026-12-12"]
-    for draft in forecast:
-        assert draft.header_lines[0].startswith("<b>ПРОГНОЗ · 12.12.2026</b>")
-        assert draft.trailer_lines[-1] == "Попередні дані, можливі зміни."
-
     desired = render_drafts(drafts)
     assert len({d.material_key for d in desired}) == len(desired)
     for item in desired:
         assert visible_len(item.text) <= 4096
         assert item.part is not None and item.material_key.endswith(f":part{item.part}")
+
+
+def test_forecast_posts_have_no_marker_line() -> None:
+    from dataclasses import replace as dc_replace
+
+    afternoon = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+    fetcher = FixtureFetcher(FIXTURES)
+    snapshot = SourceClient(fetcher, fetcher).collect(afternoon)
+    slices = {}
+    for key, item in snapshot.datasets.items():
+        if item.usable and item.payload is not None and not key.startswith("gpv/"):
+            slices[key] = parse_address_slice(key, item.payload)
+    # Fixture tomorrow slices are empty; reuse today's planned events as
+    # tomorrow's so forecast drafts are actually built.
+    slices["planned/tomorrow"] = dc_replace(slices["planned/today"], key="planned/tomorrow")
+    profile = parse_profile(snapshot.profile) if snapshot.profile else None
+    months = load_months_genitive(REPO / "design" / "design.json")
+    drafts = build_telegram_drafts(
+        snapshot=snapshot, address_slices=slices, profile=profile, ctx=afternoon, months=months
+    )
+    forecast = [d for d in drafts if d.target_date == "2026-12-12"]
+    assert forecast
+    for draft in forecast:
+        assert not any("ПРОГНОЗ ·" in line for line in draft.header_lines)
+        assert draft.trailer_lines[-1] == "Попередні дані, можливі зміни."
+    for item in render_drafts(forecast):
+        assert "ПРОГНОЗ ·" not in item.text
+        assert "Попередні дані, можливі зміни." in item.text
 
 
 def test_period_label_five_forms() -> None:
