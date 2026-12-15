@@ -27,7 +27,6 @@ from publisher.telegram_materials import (
     MONTHS_GENITIVE_FALLBACK,
     build_telegram_drafts,
     load_months_genitive,
-    render_drafts,
     summary_lines_for,
 )
 from publisher.timectx import KYIV, RunContext
@@ -107,14 +106,15 @@ def build_facebook_desireds(
     design = load_design(design_dir)
     design_version = str(design.get("design_version", ""))
     resolved_months = months or load_months_genitive(design_dir / "design.json")
-    drafts = render_drafts(
-        build_telegram_drafts(
-            snapshot=snapshot,
-            address_slices=address_slices,
-            profile=profile,
-            ctx=ctx,
-            months=resolved_months or MONTHS_GENITIVE_FALLBACK,
-        )
+    # Build FB text from raw drafts: rendered Telegram parts carry
+    # "продовження N/M" markers and repeated headers that are meaningless
+    # in a single Facebook post.
+    raw_drafts = build_telegram_drafts(
+        snapshot=snapshot,
+        address_slices=address_slices,
+        profile=profile,
+        ctx=ctx,
+        months=resolved_months or MONTHS_GENITIVE_FALLBACK,
     )
     community = str(design["texts"]["community"])
     desireds: list[DesiredFacebook] = []
@@ -161,11 +161,16 @@ def build_facebook_desireds(
         if summary is None:
             frozen.append(text_key)
         else:
-            sections = [
-                _strip_html(d.text)
-                for d in drafts
-                if d.target_date == target.isoformat() and d.role in {"city", "okrug"}
-            ]
+            sections: list[str] = []
+            for draft in raw_drafts:
+                if draft.target_date != target.isoformat() or draft.role not in ("city", "okrug"):
+                    continue
+                lines = [_strip_html(line) for line in draft.header_lines]
+                for section in draft.sections:
+                    if section.heading:
+                        lines.append(_strip_html(section.heading))
+                    lines.extend(_strip_html(line) for line in section.lines)
+                sections.append("\n".join(lines))
             body_lines = [_strip_html(line) for line in summary]
             body = "\n".join(body_lines)
             if sections:

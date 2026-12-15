@@ -6,7 +6,7 @@ from pathlib import Path
 
 from publisher.facebook_apply import apply_facebook
 from publisher.facebook_client import FacebookUnknownOutcome
-from publisher.facebook_materials import DesiredFacebook
+from publisher.facebook_materials import DesiredFacebook, build_facebook_desireds
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, SourceClient
 from publisher.state import empty_state
@@ -130,6 +130,40 @@ def test_unknown_creation_is_never_resent() -> None:
     second = apply_facebook(desireds=[desired], state=state, client=client, ctx=CTX, dry_run=False)
     assert second.frozen == [desired.material_key]
     assert len(client.uploads) == uploads_before
+
+
+def test_facebook_texts_have_no_telegram_continuation_markers() -> None:
+    """FB is a single post: no Telegram split markers or repeated trailers."""
+    fetcher = FixtureFetcher(FIXTURES)
+    ctx_pm = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+    snapshot = SourceClient(fetcher, fetcher).collect(ctx_pm)
+    from publisher.model import parse_address_slice, parse_gpv_slice, parse_profile
+
+    address_slices = {
+        key: parse_address_slice(key, item.payload)
+        for key, item in snapshot.datasets.items()
+        if item.usable and item.payload is not None and not key.startswith("gpv/")
+    }
+    gpv_slices = {
+        key: parse_gpv_slice(key, item.payload)
+        for key, item in snapshot.datasets.items()
+        if key.startswith("gpv/") and item.integrity_ok and item.payload is not None
+    }
+    profile = parse_profile(snapshot.profile) if snapshot.profile else None
+    desireds, _frozen = build_facebook_desireds(
+        snapshot=snapshot,
+        address_slices=address_slices,
+        gpv_slices=gpv_slices,
+        profile=profile,
+        ctx=ctx_pm,
+        existing_records={},
+    )
+    assert desireds
+    for desired in desireds:
+        assert "продовження" not in desired.message
+    forecast = next(d for d in desireds if "forecast_post" in d.material_key)
+    assert forecast.message.count("Попередні дані, можливі зміни") == 1
+    assert forecast.message.startswith("Прогноз на завтра. 12.12.2026.")
 
 
 def test_runner_dry_run_plans_facebook_without_calls() -> None:
