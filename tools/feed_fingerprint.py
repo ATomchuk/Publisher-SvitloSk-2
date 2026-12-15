@@ -4,6 +4,15 @@ Compares sha256 of the six used datasets in the live parser manifest with
 the previous run report stored on the state branch. Prints GitHub Actions
 outputs (``changed=true|false`` and ``reason=...``) to stdout; the reason
 also goes to stderr so it stays visible in step logs.
+
+The hash comparison alone is not time-aware: at 12:00 Europe/Kyiv the
+desired material set grows (the forecast set for tomorrow, TZ section 5)
+even when every dataset sha is unchanged since the last pre-noon run.
+The gate therefore also forces a run while the state has no published
+cover for the relevant day -- tomorrow's cover after 12:00, today's
+cover before 12:00 (rollover). Without this, a single dropped or
+delayed 12:00-12:30 window run would leave the forecast unpublished
+until the next data change (observed live on 2026-12-15).
 """
 
 from __future__ import annotations
@@ -13,7 +22,8 @@ import json
 import os
 import sys
 import urllib.request
-from datetime import datetime
+from collections.abc import Callable
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 USED_KEYS = (
@@ -69,17 +79,82 @@ def _in_gate_window(now: datetime) -> bool:
     return (now.hour == 12 or now.hour == 0) and now.minute < 30
 
 
-def main(argv: list[str] | None = None) -> int:
+def _state_covers(state_path: str | None) -> dict[str, bool] | None:
+    """Map material_key -> has published remote id, from the state file.
+
+    Returns None when the state is unavailable/unparsable, so the caller
+    falls back to the plain hash/time-window logic.
+    """
+    if not state_path:
+        return None
+    try:
+        with open(state_path, encoding="utf-8") as handle:
+            state = json.loads(handle.read())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(state, dict):
+        return None
+    materials = state.get("materials")
+    if not isinstance(materials, list):
+        return None
+    covers: dict[str, bool] = {}
+    for record in materials:
+        if not isinstance(record, dict):
+            continue
+        key = record.get("material_key")
+        if not isinstance(key, str):
+            continue
+        remote_id = record.get("remote_id")
+        covers[key] = isinstance(remote_id, str) and bool(remote_id)
+    return covers
+
+
+def _pending_reason(now: datetime, covers: dict[str, bool] | None) -> str | None:
+    """Reason to force a run while the relevant day's cover is unpublished.
+
+    After 12:00 Europe/Kyiv the forecast set for tomorrow must exist
+    (``forecast_pending``); before 12:00 today's journal must exist
+    (``today_pending``, covers the midnight rollover), including the
+    Facebook cover post when Facebook materials are in use at all.
+    """
+    if covers is None:
+        return None
+    if now.hour >= 12:
+        target = now.date() + timedelta(days=1)
+        telegram_key = f"telegram:cover:{target.isoformat()}"
+        facebook_key = f"facebook:forecast_post:{target.isoformat()}"
+        reason = "forecast_pending"
+    else:
+        target = now.date()
+        telegram_key = f"telegram:cover:{target.isoformat()}"
+        facebook_key = f"facebook:cover_post:{target.isoformat()}"
+        reason = "today_pending"
+    if not covers.get(telegram_key, False):
+        return reason
+    facebook_used = any(key.startswith("facebook:") for key in covers)
+    if facebook_used and not covers.get(facebook_key, False):
+        return reason
+    return None
+
+
+def main(
+    argv: list[str] | None = None,
+    *,
+    now: datetime | None = None,
+    fetch_shas: Callable[[str], dict[str, str] | None] = _manifest_shas,
+) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest-url", default=DEFAULT_MANIFEST_URL)
     parser.add_argument("--previous-report", default=None)
+    parser.add_argument("--previous-state", default=None)
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
 
     force = args.force or os.environ.get("PUBLISHER_FORCE") == "true"
-    now_kyiv = datetime.now(ZoneInfo("Europe/Kyiv"))
-    current = _manifest_shas(args.manifest_url)
+    now_kyiv = now or datetime.now(ZoneInfo("Europe/Kyiv"))
+    current = fetch_shas(args.manifest_url)
     previous = _previous_shas(args.previous_report)
+    pending = _pending_reason(now_kyiv, _state_covers(args.previous_state))
 
     if force:
         changed, reason = True, "forced"
@@ -91,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
         changed, reason = True, "time_gate"
     elif current != previous:
         changed, reason = True, "datasets_changed"
+    elif pending is not None:
+        changed, reason = True, pending
     else:
         changed, reason = False, "datasets_unchanged"
 

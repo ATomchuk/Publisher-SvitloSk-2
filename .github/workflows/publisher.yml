@@ -89,7 +89,9 @@ jobs:
         run: |
           PREV=""
           if [ -f state_branch/run-report.json ]; then PREV="--previous-report state_branch/run-report.json"; fi
-          python3 publisher/tools/feed_fingerprint.py $PREV | tee /tmp/fingerprint.out
+          PREV_STATE=""
+          if [ -f state_branch/state.json ]; then PREV_STATE="--previous-state state_branch/state.json"; fi
+          python3 publisher/tools/feed_fingerprint.py $PREV $PREV_STATE | tee /tmp/fingerprint.out
           cat /tmp/fingerprint.out >> "$GITHUB_OUTPUT"
 
       - name: Nothing changed, skipping heavy run
