@@ -1,0 +1,31 @@
+name: FB post probe (temp)
+
+# Manual-only read-only diagnostic: checks whether the forecast post
+# recorded in state still exists in the Graph API. Never scheduled.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout publisher code (main)
+        uses: actions/checkout@v4
+        with:
+          path: publisher
+
+      - name: Checkout state branch
+        uses: actions/checkout@v4
+        with:
+          ref: state
+          path: state_branch
+
+      - name: Probe forecast post in Graph API
+        env:
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
+          FACEBOOK_GRAPH_API_VERSION: ${{ vars.FACEBOOK_GRAPH_API_VERSION }}
+        run: python3 publisher/tools/fb_post_probe.py --state state_branch/state.json
