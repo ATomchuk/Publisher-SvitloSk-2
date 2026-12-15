@@ -1,5 +1,5 @@
 schema_version: "1.0"
-updated_at: "2026-12-12"
+updated_at: "2026-12-15"
 
 # Канонічний реєстр термінології Publisher-SvitloSk 2.
 # id — незмінний ASCII-ключ; uk/en — лише відображення.
@@ -1531,3 +1531,153 @@ terms:
     aliases_en: [carousel image]
     status: canonical
     since: "1.0"
+
+  # ────────────────────────────── Домен: журнал доби (додано 2026-12-15, ADR-0001…0006) ──────────────────────────────
+  - id: term.day_journal
+    kind: domain
+    uk: журнал доби
+    en: day journal
+    definition_uk: Набір матеріалів про відключення однієї локальної доби; протягом доби відображає поточний стан, після закриття стає незмінним історичним записом.
+    definition_en: A set of materials about outages of one local day; during the day it reflects the current state, after closing it becomes an immutable historical record.
+    aliases_uk: [журнал знеструмлень]
+    aliases_en: [outage journal, day journal set]
+    status: canonical
+    since: "1.0"
+    notes: Замінює неофіційний синонім «набір доби» (рішення власника 15.12.2026; ADR-0003).
+
+  - id: term.day_close
+    kind: process
+    uk: закриття доби
+    en: day close
+    definition_uk: Остання фаза циклу доби — фіналізація журналу за журналом подій, видалення прогнозного набору і службового статус-поста, створення журналу нової доби.
+    definition_en: The final phase of the day cycle — finalize the journal from the day log, delete the forecast set and the status post, create the new day journal.
+    aliases_uk: [естафета доби, ротація доби]
+    status: canonical
+    since: "1.0"
+    notes: Виконується першим запуском після 00:00; ADR-0002, ADR-0003.
+
+  - id: term.day_log
+    kind: domain
+    uk: журнал подій доби
+    en: day log
+    definition_uk: Накопичувальний запис усіх подій цільової дати, включно з тими, яких уже немає в останньому зрізі; сировина для фіналізації журналу й тижневої статистики.
+    definition_en: A cumulative record of all events of the target date, including events no longer present in the latest slice; the source for journal finalization and weekly statistics.
+    aliases_uk: [журнал подій]
+    aliases_en: [event log]
+    status: canonical
+    since: "1.0"
+    notes: ADR-0003, ADR-0006.
+
+  - id: term.forecast_set
+    kind: domain
+    uk: прогнозний набір
+    en: forecast set
+    definition_uk: Набір матеріалів про наступну добу, що з'являється після 12:00 і фізично видаляється в кінці доби.
+    definition_en: A set of materials about the next day that appears after noon and is physically deleted at the end of the day.
+    aliases_uk: [прогноз на завтра]
+    aliases_en: [tomorrow forecast set]
+    status: canonical
+    since: "1.0"
+    notes: Власні ключі telegram:forecast:* (ADR-0002).
+
+  - id: term.forecast_material
+    kind: domain
+    uk: прогнозний матеріал
+    en: forecast material
+    definition_uk: Один матеріал прогнозного набору — обкладинка, фото ГПВ або текст міста чи округу з трейлером «Попередні дані, можливі зміни.».
+    definition_en: One material of the forecast set — the cover, the GPV photo or a city/okrug text with the preliminary-data trailer.
+    status: canonical
+    since: "1.0"
+
+  - id: term.material_key
+    kind: field
+    uk: ключ матеріалу
+    en: material key
+    definition_uk: Стабільний ідентифікатор матеріалу в памʼяті станів; не залежить від часу запуску і не змінюється при перестворенні поста.
+    definition_en: A stable material identifier in the publication state; independent of run time and unchanged when a post is recreated.
+    aliases_uk: [material_key]
+    aliases_en: [material key]
+    status: canonical
+    since: "1.0"
+    notes: Шаблони ключів — docs/_data/naming.yml і docs/02-spec/material-keys.md.
+
+  - id: term.material_role
+    kind: field
+    uk: роль матеріалу
+    en: material role
+    definition_uk: Тип матеріалу в межах каналу — cover, gpv, city, okrug, summary, monitor_status, daily_contract.
+    definition_en: The material type within a channel.
+    status: canonical
+    since: "1.0"
+
+  - id: term.material_state
+    kind: field
+    uk: стан матеріалу
+    en: material state
+    definition_uk: Операційний стан матеріалу в памʼяті — active, frozen, pending_replace, cleanup_pending, unknown_outcome, archived, abandoned.
+    definition_en: The material operational state in the state store.
+    aliases_uk: [op_state]
+    aliases_en: [operational state]
+    status: canonical
+    since: "1.0"
+    notes: Явний стан archived — цільовий (ADR-0003); зараз емулюється frozen + op_reason.
+
+  - id: term.target_date
+    kind: field
+    uk: цільова дата
+    en: target date
+    definition_uk: Локальна дата Europe/Kyiv, до якої належить матеріал — сьогодні або завтра.
+    definition_en: The local Europe/Kyiv date the material belongs to — today or tomorrow.
+    status: canonical
+    since: "1.0"
+
+  - id: term.unknown_outcome
+    kind: domain
+    uk: невизначений результат
+    en: unknown outcome
+    definition_uk: Стан матеріалу, коли створення обірвалося і невідомо, чи пост існує; сліпий повтор заборонений до ручної звірки.
+    definition_en: The material state after an interrupted creation when it is unknown whether the post exists; blind retry is forbidden until manual reconciliation.
+    status: canonical
+    since: "1.0"
+    notes: Операційні дії — docs/03-operations/recovery.md.
+
+  - id: term.fail_closed
+    kind: process
+    uk: fail-closed
+    en: fail-closed
+    definition_uk: Правило — за сумнівних даних паблішер нічого не публікує й не видаляє, а не показує «відключень немає».
+    definition_en: The rule that on suspicious data the publisher publishes and deletes nothing instead of showing "no outages".
+    aliases_uk: [закрита відмова, краще промовчати]
+    status: canonical
+    since: "1.0"
+
+  - id: term.feed_freshness
+    kind: process
+    uk: свіжість каналу даних
+    en: feed freshness
+    definition_uk: Вік даних у meta.json; перевищення stale_after_minutes вважається аварією.
+    definition_en: The age of the data in meta.json; exceeding stale_after_minutes is an incident.
+    status: canonical
+    since: "1.0"
+    notes: Цільова модель — ADR-0005.
+
+  - id: term.render_determinism
+    kind: process
+    uk: детермінізм рендера
+    en: render determinism
+    definition_uk: Вимога — ті самі дані, той самий час створення і та сама версія дизайну дають ідентичний файл зображення.
+    definition_en: The requirement that identical data, creation time and design version produce a byte-identical image file.
+    aliases_uk: [повторюваність рендера]
+    status: canonical
+    since: "1.0"
+
+  - id: term.weekly_digest
+    kind: domain
+    uk: тижневий дайджест
+    en: weekly digest
+    definition_uk: Запланований четвертий вихід — статистика за тиждень, побудована з журналу подій за 35 діб.
+    definition_en: The planned fourth output — weekly statistics built from the 35-day day log.
+    aliases_uk: [тижнева статистика]
+    status: proposed
+    since: "1.0"
+    notes: Реалізація після стабілізації трьох наявних каналів (ADR-0006).
