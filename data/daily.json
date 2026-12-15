@@ -259,13 +259,64 @@
     {
       "date": "2026-12-16",
       "label": "tomorrow",
-      "localities": [],
-      "status": "waiting"
+      "localities": [
+        {
+          "events": [
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T17:00:00+02:00",
+              "id": "pl-UA68040390010084208-20261216T1000-e8c9a1",
+              "start_time": "10:00",
+              "starts_at": "2026-12-16T10:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Велика Закузьминська",
+                "вул. Кондратюка",
+                "вул. Михайла Стельмаха",
+                "вул. Партизанська",
+                "вул. Шевченка"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            }
+          ],
+          "id": "UA68040390010084208",
+          "name": "м. Старокостянтинів",
+          "type": "administrative_center"
+        },
+        {
+          "events": [
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T17:00:00+02:00",
+              "id": "pl-UA68040390150091945-20261216T0900-e39821",
+              "start_time": "09:00",
+              "starts_at": "2026-12-16T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Коцюбинського",
+                "вул. Миру",
+                "вул. Перемоги"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            }
+          ],
+          "id": "UA68040390150091945",
+          "name": "с. Грибенинка",
+          "type": "starostynskyi_okrug"
+        }
+      ],
+      "status": "ready"
     }
   ],
   "kind": "svitlosk.daily",
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-15T11:28:14.991432+02:00"
+  "updated_at": "2026-12-15T13:48:55.367133+02:00"
 }
