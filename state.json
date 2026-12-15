@@ -2,18 +2,18 @@
   "cover_published_date": null,
   "last_rotation_date": "2026-12-15",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-15T19:35:59.700884+02:00",
-    "source:emergency/tomorrow": "2026-12-15T19:35:59.700884+02:00",
-    "source:gpv/today": "2026-12-15T19:35:59.700884+02:00",
+    "source:emergency/today": "2026-12-15T21:21:05.942168+02:00",
+    "source:emergency/tomorrow": "2026-12-15T21:21:05.942168+02:00",
+    "source:gpv/today": "2026-12-15T21:21:05.942168+02:00",
     "source:gpv/tomorrow": "2026-12-14T22:01:36.856882+02:00",
-    "source:planned/today": "2026-12-15T19:35:59.700884+02:00",
-    "source:planned/tomorrow": "2026-12-15T19:35:59.700884+02:00"
+    "source:planned/today": "2026-12-15T21:21:05.942168+02:00",
+    "source:planned/tomorrow": "2026-12-15T21:21:05.942168+02:00"
   },
   "materials": [
     {
       "channel": "feed",
       "cleanup_attempts": 0,
-      "content_hash": "d49de8b07c66cac8af5ed9f5da31e1b5620a8561738634b439fa0b932a4be089",
+      "content_hash": "37fdc2b460ee9ce3280c0e4aff759a938cc791c2af13d2431f45e61009875437",
       "event_uids": [
         "em-UA68040390010084208-20261215T0325-97c86d",
         "em-UA68040390010084208-20261215T0921-6de7d0",
@@ -26,7 +26,7 @@
         "pl-UA68040390390071245-20261215T0900-556778"
       ],
       "first_published_at": "2026-12-13T15:51:11.324943+02:00",
-      "last_edited_at": "2026-12-15T13:48:55.367133+02:00",
+      "last_edited_at": "2026-12-15T21:21:05.942168+02:00",
       "last_error": null,
       "material_key": "feed:daily_contract",
       "op_state": "active",
@@ -535,14 +535,14 @@
       "target_date": "2026-12-16"
     },
     {
-      "caption_hash": "d71160feb708ead08e28ff5fb8204ddb31ca044d799731cdfd2490feb3bbc40f",
+      "caption_hash": "3ed35aa83b5a1e54743063b44803aab52168c69a5669b58adf0a410e9b93277e",
       "channel": "telegram",
       "cleanup_attempts": 0,
       "content_hash": "0674555d883d349af164c3092581f6d76f1dd237394dd421df3320b74580e853",
       "design_version": "1.8",
       "event_uids": [],
       "first_published_at": "2026-12-15T19:35:59.700884+02:00",
-      "last_edited_at": "2026-12-15T19:35:59.700884+02:00",
+      "last_edited_at": "2026-12-15T21:21:05.942168+02:00",
       "last_error": null,
       "material_key": "telegram:monitor_status:2026-12-15",
       "op_state": "active",

@@ -31,42 +31,45 @@
     },
     "planned/today": {
       "error": null,
-      "sha256": "f1f14da46958a973341429861d8c87970022e014088ac0dc12a89cd68c769ad9",
+      "sha256": "161220ee95a03154a24ddee271a28f4478ea44d60cd6cfb2c06dd69a9e367790",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "6ec4ebb81d04be5dab49b71f0f98b7f22b4fbd6f290c193556cc4a3e95e2b4d6",
+      "sha256": "40e5d34bc031289887b68cd06dfacda752c38aa7a7dffc76a56c68f407e9b092",
       "status": "ok"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-15T19:35:59.701061+02:00",
-  "frozen_materials": [],
+  "finished_at": "2026-12-15T21:21:05.942374+02:00",
+  "frozen_materials": [
+    "telegram:gpv:2026-12-16",
+    "facebook:gpv:2026-12-16"
+  ],
   "mode": "full",
   "outputs": {
     "facebook": {
       "created": 0,
-      "deleted": 1,
-      "edited": 1,
-      "skipped": 2
+      "deleted": 0,
+      "edited": 0,
+      "skipped": 3
     },
     "feed": {
       "created": 0,
       "deleted": 0,
-      "edited": 0,
-      "skipped": 1
+      "edited": 1,
+      "skipped": 0
     },
     "telegram": {
-      "created": 14,
-      "deleted": 14,
+      "created": 0,
+      "deleted": 0,
       "edited": 1,
-      "skipped": 11
+      "skipped": 12
     }
   },
   "result": "ok",
-  "run_id": "20261215T173559Z-992f40f8",
-  "started_at": "2026-12-15T19:35:59.700884+02:00",
+  "run_id": "20261215T192105Z-088c591d",
+  "started_at": "2026-12-15T21:21:05.942168+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
