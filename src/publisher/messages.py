@@ -27,9 +27,10 @@ class MessageError(RuntimeError):
     """The message catalog is missing a language, a key or a placeholder."""
 
 
-def available_languages(messages_dir: Path = MESSAGES_DIR) -> tuple[str, ...]:
+def available_languages(messages_dir: Path | None = None) -> tuple[str, ...]:
     """Languages with a catalog file, sorted."""
-    return tuple(sorted(path.stem for path in messages_dir.glob("*.yml")))
+    directory = messages_dir or MESSAGES_DIR
+    return tuple(sorted(path.stem for path in directory.glob("*.yml")))
 
 
 def current_language() -> str:
@@ -46,17 +47,18 @@ def _flatten(value: Any, prefix: str, out: dict[str, Any]) -> None:
         out[prefix] = value
 
 
-def load_catalog(lang: str | None = None, messages_dir: Path = MESSAGES_DIR) -> dict[str, Any]:
+def load_catalog(lang: str | None = None, messages_dir: Path | None = None) -> dict[str, Any]:
     """Load and flatten one catalog; cached per language."""
     language = lang or current_language()
-    cache_key = f"{messages_dir}::{language}"
+    directory = messages_dir or MESSAGES_DIR
+    cache_key = f"{directory}::{language}"
     if cache_key in _cache:
         return _cache[cache_key]
-    path = messages_dir / f"{language}.yml"
+    path = directory / f"{language}.yml"
     if not path.exists():
         raise MessageError(
             f"catalog {language!r} is missing ({path}); available: "
-            f"{', '.join(available_languages(messages_dir)) or 'none'}"
+            f"{', '.join(available_languages(directory)) or 'none'}"
         )
     try:
         loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -95,9 +97,11 @@ def msg(key: str, *, lang: str | None = None, **params: Any) -> str:
         raise MessageError(f"message key {key!r}: unfilled placeholder {exc}") from None
 
 
-def msg_list(key: str, *, lang: str | None = None) -> tuple[str, ...]:
+def msg_list(
+    key: str, *, lang: str | None = None, messages_dir: Path | None = None
+) -> tuple[str, ...]:
     """Return one catalog list (for fallbacks such as month names)."""
-    catalog = load_catalog(lang)
+    catalog = load_catalog(lang, messages_dir)
     if key not in catalog:
         raise MessageError(f"message key {key!r} is missing in catalog {current_language()!r}")
     value = catalog[key]

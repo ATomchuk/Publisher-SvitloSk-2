@@ -78,7 +78,7 @@ def test_unknown_language_is_rejected(tmp_path: Path) -> None:
     assert "uk" in messages.available_languages()
 
 
-def test_language_switch_uses_second_catalog(tmp_path: Path) -> None:
+def test_language_switch_uses_second_catalog(tmp_path: Path, monkeypatch) -> None:
     catalog = {
         "schema_version": 1,
         "lang": "en",
@@ -87,6 +87,8 @@ def test_language_switch_uses_second_catalog(tmp_path: Path) -> None:
     import json
 
     (tmp_path / "en.yml").write_text(json.dumps(catalog), encoding="utf-8")
+    monkeypatch.setattr(messages, "MESSAGES_DIR", tmp_path)
+    messages.reset_cache()
     assert messages.msg("telegram.cover.today", lang="en", date="x") == "Outage journal for x."
     messages.reset_cache()
 
