@@ -568,8 +568,8 @@ terms:
     kind: field
     uk: віддалений ідентифікатор
     en: remote ID
-    definition_uk: Telegram message_id або Facebook post_id у стані матеріалу (STATE_v1).
-    definition_en: The Telegram message_id or Facebook post_id in material state (STATE_v1).
+    definition_uk: Telegram message_id або Facebook post_id у стані матеріалу (STATE_v2).
+    definition_en: The Telegram message_id or Facebook post_id in material state (STATE_v2).
     status: canonical
     since: "1.0"
 
@@ -599,8 +599,8 @@ terms:
     kind: field
     uk: цільова дата
     en: target date
-    definition_uk: Локальна дата Europe/Kyiv, до якої належить матеріал — today або tomorrow; null для постійних службових матеріалів (ТЗ §1.5, STATE_v1).
-    definition_en: The Europe/Kyiv local date a material belongs to — today or tomorrow; null for permanent service materials (TZ §1.5, STATE_v1).
+    definition_uk: Локальна дата Europe/Kyiv, до якої належить матеріал — today або tomorrow; null для постійних службових матеріалів (ТЗ §1.5, STATE_v2).
+    definition_en: The Europe/Kyiv local date a material belongs to — today or tomorrow; null for permanent service materials (TZ §1.5, STATE_v2).
     aliases_uk: [target_date]
     aliases_en: [target_date]
     status: canonical
@@ -899,8 +899,8 @@ terms:
     kind: enum_set
     uk: операційний стан матеріалу
     en: material operational state
-    definition_uk: Операційний стан запису матеріалу в стані публікацій (ТЗ §6.2, STATE_v1.op_state).
-    definition_en: The operational state of a material record in publication state (TZ §6.2, STATE_v1.op_state).
+    definition_uk: Операційний стан запису матеріалу в стані публікацій (ТЗ §6.2, STATE_v2.op_state).
+    definition_en: The operational state of a material record in publication state (TZ §6.2, STATE_v2.op_state).
     values:
       - value: active
         uk: активний
@@ -917,6 +917,11 @@ terms:
       - value: frozen
         uk: заморожено
         en: frozen
+      - value: archived
+        uk: заархівовано
+        en: archived
+        definition_uk: Фіналізований запис історії доби, більше не редагується (ADR-0003).
+        definition_en: A finalized day-history record that is never edited again (ADR-0003).
       - value: abandoned
         uk: покинуто
         en: abandoned
@@ -927,8 +932,8 @@ terms:
     kind: enum_set
     uk: роль матеріалу
     en: material role
-    definition_uk: Функціональна роль матеріалу в каналі (STATE_v1.material.role).
-    definition_en: The functional role of a material in a channel (STATE_v1.material.role).
+    definition_uk: Функціональна роль матеріалу в каналі (STATE_v2.material.role).
+    definition_en: The functional role of a material in a channel (STATE_v2.material.role).
     values:
       - value: cover
         uk: обкладинка
@@ -961,8 +966,8 @@ terms:
     kind: enum_set
     uk: вихід (канал)
     en: output channel
-    definition_uk: Вихід паблішера, до якого належить матеріал (STATE_v1.material.channel).
-    definition_en: The publisher output a material belongs to (STATE_v1.material.channel).
+    definition_uk: Вихід паблішера, до якого належить матеріал (STATE_v2.material.channel).
+    definition_en: The publisher output a material belongs to (STATE_v2.material.channel).
     values:
       - value: telegram
         uk: Telegram
@@ -1490,8 +1495,8 @@ terms:
     kind: field
     uk: попередні ID матеріалу
     en: previous material IDs
-    definition_uk: Історичні remote ID матеріалу в STATE (поле previous_ids) для повторних спроб видалення й аудиту (STATE_v1).
-    definition_en: Historical material remote IDs in STATE (the previous_ids field) for deletion retries and audit (STATE_v1).
+    definition_uk: Історичні remote ID матеріалу в STATE (поле previous_ids) для повторних спроб видалення й аудиту (STATE_v2).
+    definition_en: Historical material remote IDs in STATE (the previous_ids field) for deletion retries and audit (STATE_v2).
     aliases_uk: [previous_ids матеріалу]
     aliases_en: [material previous_ids]
     status: canonical
@@ -1502,8 +1507,8 @@ terms:
     kind: field
     uk: останні успішні запуски
     en: last successful runs
-    definition_uk: Час останнього успіху за виходом і набором у стані паблішера (STATE_v1.last_successful_runs, ТЗ §6.2).
-    definition_en: The last success time per output and dataset in publisher state (STATE_v1.last_successful_runs, TZ §6.2).
+    definition_uk: Час останнього успіху за виходом і набором у стані паблішера (STATE_v2.last_successful_runs, ТЗ §6.2).
+    definition_en: The last success time per output and dataset in publisher state (STATE_v2.last_successful_runs, TZ §6.2).
     aliases_uk: [last_successful_runs]
     aliases_en: [last_successful_runs]
     status: canonical

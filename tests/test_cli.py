@@ -78,7 +78,7 @@ def test_full_updates_state_on_fixtures(tmp_path: Path) -> None:
 
 def test_state_dump_empty_and_filled(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["state", "dump", "--state-dir", str(tmp_path)]) == 0
-    assert json.loads(capsys.readouterr().out)["schema_version"] == 1
+    assert json.loads(capsys.readouterr().out)["schema_version"] == 2
     assert (
         main(
             [

@@ -10,9 +10,10 @@ deleting them. Photo materials are step 3 and are untouched here.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, time
 from typing import Any
 
+from publisher.daylog import events_for_date
 from publisher.errors import PublisherError
 from publisher.model import Profile
 from publisher.photo_materials import DesiredPhoto
@@ -22,8 +23,18 @@ from publisher.telegram_client import (
     TelegramTextClient,
     TelegramUnknownOutcome,
 )
-from publisher.telegram_materials import DesiredMaterial, content_hash, esc
-from publisher.timectx import RunContext
+from publisher.telegram_materials import (
+    MONTHS_GENITIVE_FALLBACK,
+    DesiredMaterial,
+    build_history_drafts,
+    content_hash,
+    cover_caption,
+    esc,
+    history_slices,
+    render_drafts,
+    summary_lines_for,
+)
+from publisher.timectx import RunContext, parse_dt
 
 TEXT_ROLES = frozenset({"summary", "city", "okrug", "monitor_status"})
 
@@ -311,7 +322,7 @@ def _handle_orphans(
         key = str(record.get("material_key", ""))
         if key in desired_keys or record.get("op_state") == "unknown_outcome":
             continue
-        if record.get("op_reason") == "day archived":
+        if record.get("op_state") == "archived" or record.get("op_reason") == "day archived":
             continue
         if summary_merged and record.get("role") == "summary":
             # Summary now lives in the cover caption: delete the separate post.
@@ -390,22 +401,258 @@ def _handle_orphans(
         outcome.edited += 1
 
 
+def _merge_into(target: ApplyOutcome, source: ApplyOutcome) -> None:
+    """Add counters and problem lists of one pass into another."""
+    target.created += source.created
+    target.edited += source.edited
+    target.deleted += source.deleted
+    target.skipped += source.skipped
+    target.frozen.extend(source.frozen)
+    target.unknown.extend(source.unknown)
+    target.created_keys.extend(source.created_keys)
+    target.warnings.extend(source.warnings)
+
+
+def finalize_day(
+    *,
+    state: StateData,
+    client: TelegramTextClient | None,
+    ctx: RunContext,
+    profile: Profile | None = None,
+    months: tuple[str, ...] | None = None,
+    dry_run: bool = False,
+) -> ApplyOutcome | None:
+    """Finalize yesterday's journal from the cumulative day log (ADR-0003).
+
+    Returns ``None`` when the log holds no events for yesterday, so the caller
+    can fall back to restoring ``last_text`` (migration path). Otherwise the
+    posts of the closed day are edited to the complete day text built from all
+    logged events (including completed, restored and canceled ones), missing
+    parts are created at the channel end, parts that no longer exist are
+    deleted, and every touched record becomes ``op_state="archived"``.
+    """
+    outcome = ApplyOutcome()
+    if not dry_run and client is None:
+        raise PublisherError("telegram client required when not dry-run")
+    yesterday = date.fromordinal(ctx.today.toordinal() - 1)
+    yesterday_iso = yesterday.isoformat()
+    grouped = events_for_date(state, yesterday_iso)
+    if not any(grouped.values()):
+        return None
+    started_raw = state.get("day_log_started_at")
+    started = parse_dt(started_raw) if isinstance(started_raw, str) else None
+    day_start = datetime.combine(yesterday, time.min, tzinfo=ctx.now.tzinfo)
+    if started is None or started >= day_start:
+        # The log does not cover the whole closed day (migration/first run):
+        # keep the last_text path so events from before the deploy are kept.
+        return None
+    resolved_months = months or MONTHS_GENITIVE_FALLBACK
+    slices = history_slices(grouped, target=yesterday)
+    drafts = build_history_drafts(
+        events=grouped, profile=profile, target=yesterday, months=resolved_months
+    )
+    wanted: dict[str, dict[int, DesiredMaterial]] = {}
+    for item in render_drafts(drafts):
+        base, _, part_text = item.material_key.rpartition(":part")
+        if not base or not part_text.isdigit():
+            continue
+        wanted.setdefault(base, {})[int(part_text)] = item
+    stamp = ctx.now.strftime("%H:%M")
+
+    # Cover caption of the closed day carries the full summary from the log.
+    summary = summary_lines_for(
+        {
+            "emergency": slices["emergency/today"],
+            "planned": slices["planned/today"],
+        },
+        profile,
+    )
+    caption = cover_caption(yesterday, is_forecast=False, summary_lines=summary)
+    for record in _materials(state):
+        if record.get("channel") != "telegram" or record.get("role") != "cover":
+            continue
+        if record.get("target_date") != yesterday_iso:
+            continue
+        remote_id = record.get("remote_id")
+        caption_hash = content_hash(caption)
+        if record.get("caption_hash") != caption_hash and isinstance(remote_id, str):
+            if dry_run:
+                outcome.edited += 1
+            else:
+                try:
+                    client.edit_caption(remote_id, caption)  # type: ignore[union-attr]
+                except TelegramUnknownOutcome as exc:
+                    record.update({"op_state": "unknown_outcome", "last_error": str(exc)[:300]})
+                    outcome.unknown.append(str(record.get("material_key", "")))
+                    continue
+                except PublisherError as exc:
+                    record.update({"op_state": "frozen", "last_error": str(exc)[:300]})
+                    outcome.frozen.append(str(record.get("material_key", "")))
+                    continue
+                record.update({"caption_hash": caption_hash, "last_edited_at": ctx.now.isoformat()})
+                outcome.edited += 1
+        if not dry_run:
+            record.update({"op_state": "archived", "op_reason": "day closed", "last_error": None})
+
+    # Text posts of the closed day: edit to the full text, create missing parts.
+    handled: set[tuple[str, int]] = set()
+    for record in list(_materials(state)):
+        if record.get("channel") != "telegram":
+            continue
+        if record.get("role") not in {"city", "okrug", "summary"}:
+            continue
+        if record.get("target_date") != yesterday_iso:
+            continue
+        key = str(record.get("material_key", ""))
+        base, _, part_text = key.rpartition(":part")
+        part = int(part_text) if part_text.isdigit() else 1
+        handled.add((base, part))
+        if record.get("op_state") == "unknown_outcome":
+            outcome.unknown.append(key)
+            outcome.skipped += 1
+            continue
+        wanted_item = wanted.get(base, {}).get(part)
+        if wanted_item is None:
+            # No place in the final set (e.g. a category that never existed).
+            remote_id = record.get("remote_id")
+            if dry_run:
+                outcome.deleted += 1
+                continue
+            if not isinstance(remote_id, str):
+                outcome.skipped += 1
+                continue
+            try:
+                client.delete_message(remote_id)  # type: ignore[union-attr]
+            except TelegramUnknownOutcome as exc:
+                record.update({"op_state": "unknown_outcome", "last_error": str(exc)[:300]})
+                outcome.unknown.append(key)
+                continue
+            except PublisherError as exc:
+                record.update({"op_state": "frozen", "last_error": str(exc)[:300]})
+                outcome.frozen.append(key)
+                continue
+            materials = state.get("materials")
+            if isinstance(materials, list) and record in materials:
+                materials.remove(record)
+            outcome.deleted += 1
+            continue
+        final_text = f"{wanted_item.text}\nОновлено: {stamp}"
+        final_hash = content_hash(final_text)
+        remote_id = record.get("remote_id")
+        if record.get("content_hash") == final_hash:
+            if not dry_run:
+                record.update(
+                    {"op_state": "archived", "op_reason": "day closed", "last_error": None}
+                )
+            outcome.skipped += 1
+            continue
+        if dry_run:
+            outcome.edited += 1
+            continue
+        if not isinstance(remote_id, str):
+            outcome.frozen.append(key)
+            outcome.skipped += 1
+            continue
+        try:
+            client.edit_message(remote_id, final_text)  # type: ignore[union-attr]
+        except TelegramUnknownOutcome as exc:
+            record.update({"op_state": "unknown_outcome", "last_error": str(exc)[:300]})
+            outcome.unknown.append(key)
+            continue
+        except PublisherError as exc:
+            record.update({"op_state": "frozen", "last_error": str(exc)[:300]})
+            outcome.frozen.append(key)
+            continue
+        record.update(
+            {
+                "content_hash": final_hash,
+                "last_text": wanted_item.text,
+                "event_uids": list(wanted_item.event_uids),
+                "last_edited_at": ctx.now.isoformat(),
+                "op_state": "archived",
+                "op_reason": "day closed",
+                "last_error": None,
+            }
+        )
+        outcome.edited += 1
+
+    for base, parts in wanted.items():
+        if not base.startswith("telegram:") or base.startswith("telegram:forecast:"):
+            continue
+        for part, item in parts.items():
+            if (base, part) in handled:
+                continue
+            if dry_run:
+                outcome.created += 1
+                continue
+            try:
+                new_id = client.send_message(f"{item.text}\nОновлено: {stamp}")  # type: ignore[union-attr]
+            except TelegramUnknownOutcome as exc:
+                outcome.unknown.append(item.material_key)
+                outcome.warnings.append(
+                    f"{item.material_key}: created after day close, outcome unknown"
+                )
+                del exc
+                continue
+            except PublisherError as exc:
+                outcome.frozen.append(item.material_key)
+                outcome.warnings.append(
+                    f"{item.material_key}: missing history part not created ({exc})"
+                )
+                continue
+            materials = state.get("materials")
+            if isinstance(materials, list):
+                materials.append(
+                    {
+                        "material_key": item.material_key,
+                        "channel": "telegram",
+                        "target_date": yesterday_iso,
+                        "role": item.role,
+                        "part": part,
+                        "remote_id": new_id,
+                        "content_hash": content_hash(f"{item.text}\nОновлено: {stamp}"),
+                        "last_text": item.text,
+                        "last_edited_at": ctx.now.isoformat(),
+                        "first_published_at": ctx.now.isoformat(),
+                        "op_state": "archived",
+                        "op_reason": "day closed",
+                    }
+                )
+            outcome.created += 1
+            outcome.created_keys.append(item.material_key)
+
+    # Remaining yesterday materials (GPV photo) simply become history.
+    if not dry_run:
+        for record in _materials(state):
+            if record.get("channel") != "telegram":
+                continue
+            if record.get("target_date") != yesterday_iso:
+                continue
+            if record.get("role") in {"gpv"}:
+                record.update(
+                    {"op_state": "archived", "op_reason": "day closed", "last_error": None}
+                )
+    return outcome
+
+
 def close_yesterday(
     *,
     state: StateData,
     client: TelegramTextClient | None,
     ctx: RunContext,
     dry_run: bool = False,
+    profile: Profile | None = None,
+    months: tuple[str, ...] | None = None,
 ) -> ApplyOutcome:
-    """Day rollover for text posts: restore yesterday's full journal texts.
+    """Day rollover for text posts: finalize yesterday's journal.
 
-    Posts shortened to the "no outages" text during yesterday are edited
-    back to their last full text (position in the channel is preserved),
-    then marked archived (``op_state=frozen``, ``op_reason="day archived"``)
-    and never touched again. State records older than yesterday are purged
-    from memory only; the posts themselves stay in the channel forever.
-    No successor posts are created here: a failed restore edit freezes the
-    record for the next run instead of moving history to the channel end.
+    When the cumulative day log has events for yesterday, the journal is
+    finalized from the log: posts are edited to the complete day text (all
+    events, including completed/restored/canceled), missing parts are created at
+    the channel end, and every record becomes ``op_state="archived"``
+    (ADR-0003). Without log data (migration path) the previous behaviour
+    applies: ``last_text`` is restored and the record is archived. State records
+    older than yesterday are purged from memory only; posts stay in the channel.
     """
     outcome = ApplyOutcome()
     if not dry_run and client is None:
@@ -473,6 +720,18 @@ def close_yesterday(
             materials_list.remove(record)
         outcome.deleted += 1
 
+    finalized = finalize_day(
+        state=state,
+        client=client,
+        ctx=ctx,
+        profile=profile,
+        months=months,
+        dry_run=dry_run,
+    )
+    if finalized is not None:
+        _merge_into(outcome, finalized)
+        return outcome
+
     for record in records:
         if record.get("channel") != "telegram" or record.get("role") not in TEXT_ROLES:
             continue
@@ -488,13 +747,13 @@ def close_yesterday(
         if not isinstance(last_text, str) or not isinstance(remote_id, str):
             # Nothing to restore (never had a full version); freeze as history.
             if not dry_run:
-                record.update({"op_state": "frozen", "op_reason": "day archived"})
+                record.update({"op_state": "archived", "op_reason": "day closed"})
             outcome.skipped += 1
             continue
         final_hash = content_hash(last_text)
         if record.get("content_hash") == final_hash:
             if not dry_run:
-                record.update({"op_state": "frozen", "op_reason": "day archived"})
+                record.update({"op_state": "archived", "op_reason": "day closed"})
             outcome.skipped += 1
             continue
         if dry_run:
@@ -518,8 +777,8 @@ def close_yesterday(
             {
                 "content_hash": final_hash,
                 "last_edited_at": ctx.now.isoformat(),
-                "op_state": "frozen",
-                "op_reason": "day archived",
+                "op_state": "archived",
+                "op_reason": "day closed",
                 "last_error": None,
             }
         )
@@ -654,7 +913,11 @@ def apply_telegram_photos(
             pending_record["cleanup_attempts"] = (
                 int(pending_record.get("cleanup_attempts") or 0) + 1
             )
-            if not remaining and pending_record.get("op_reason") != "day archived":
+            if (
+                not remaining
+                and pending_record.get("op_state") != "archived"
+                and pending_record.get("op_reason") != "day archived"
+            ):
                 pending_record["op_state"] = "active"
 
     created_this_call: set[str] = set()

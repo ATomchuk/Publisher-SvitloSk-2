@@ -106,10 +106,10 @@
 | `field.sha256` *(shared:parser)* | хеш SHA-256 | SHA-256 hash | Хеш канонічного JSON-подання файлу (не байтів із пробілами). |
 | `field.material_key` | ключ матеріалу | material key | Стабільний ключ матеріалу — канал, цільова дата, тип, область, категорія й індекс частини; не залежить від часу запуску (ТЗ §6.1). |
 | `field.content_hash` | хеш вмісту | content hash | SHA-256 корисного навантаження матеріалу; підпис фото хешується окремо (ТЗ §6.2). |
-| `field.remote_id` | віддалений ідентифікатор | remote ID | Telegram message_id або Facebook post_id у стані матеріалу (STATE_v1). |
+| `field.remote_id` | віддалений ідентифікатор | remote ID | Telegram message_id або Facebook post_id у стані матеріалу (STATE_v2). |
 | `field.message_id` | ідентифікатор повідомлення | message ID | ID повідомлення Telegram; записується в стан лише після підтвердженого створення (ТЗ §4.1). |
 | `field.post_id` | ідентифікатор поста | post ID | ID поста Facebook з відповіді photos; саме post_id, не id об'єкта фото (ТЗ §4.3.3). |
-| `field.target_date` | цільова дата | target date | Локальна дата Europe/Kyiv, до якої належить матеріал — today або tomorrow; null для постійних службових матеріалів (ТЗ §1.5, STATE_v1). |
+| `field.target_date` | цільова дата | target date | Локальна дата Europe/Kyiv, до якої належить матеріал — today або tomorrow; null для постійних службових матеріалів (ТЗ §1.5, STATE_v2). |
 | `field.cover_published_date` | дата опублікованої обкладинки доби | cover published date | Дата доби, для якої обкладинку вже успішно опубліковано; саме вона визначає потребу в обкладинці (ТЗ §4.1, §6.2). |
 | `field.last_rotation_date` | дата останньої естафети доби | last rollover date | Дата останнього виконаного переносу tomorrow → today; забезпечує ідемпотентність естафети доби (ТЗ §5, §6.2). |
 | `field.design_version` | версія дизайну | design version | Версія дизайн-пакета у форматі major.minor, з якою зрендерено зображення (ТЗ §6.2; дизайн-пакет §12). |
@@ -124,8 +124,8 @@
 | `field.starts_at` | повний час початку події | event start time | RFC 3339 час початку події з джерела зі зміщенням, без обрізання до меж цільової доби (ТЗ §4.2). |
 | `field.ends_at` | повний час кінця події | event end time | RFC 3339 час кінця події з джерела або null для відкритого інтервалу до відновлення (ТЗ §2.3, §4.2). |
 | `field.resolved_at` | час завершення події | event resolution time | Час завершення події джерела; обов’язковий для станів completed, restored, canceled (ТЗ §2.3). |
-| `field.material_previous_ids` | попередні ID матеріалу | previous material IDs | Історичні remote ID матеріалу в STATE (поле previous_ids) для повторних спроб видалення й аудиту (STATE_v1). |
-| `field.last_successful_runs` | останні успішні запуски | last successful runs | Час останнього успіху за виходом і набором у стані паблішера (STATE_v1.last_successful_runs, ТЗ §6.2). |
+| `field.material_previous_ids` | попередні ID матеріалу | previous material IDs | Історичні remote ID матеріалу в STATE (поле previous_ids) для повторних спроб видалення й аудиту (STATE_v2). |
+| `field.last_successful_runs` | останні успішні запуски | last successful runs | Час останнього успіху за виходом і набором у стані паблішера (STATE_v2.last_successful_runs, ТЗ §6.2). |
 | `term.material_key` | ключ матеріалу | material key | Стабільний ідентифікатор матеріалу в памʼяті станів; не залежить від часу запуску і не змінюється при перестворенні поста. |
 | `term.material_role` | роль матеріалу | material role | Тип матеріалу в межах каналу — cover, gpv, city, okrug, summary, monitor_status, daily_contract. |
 | `term.material_state` | стан матеріалу | material state | Операційний стан матеріалу в памʼяті — active, frozen, pending_replace, cleanup_pending, unknown_outcome, archived, abandoned. |
@@ -242,7 +242,7 @@
 
 ### `enum.material.state` — операційний стан матеріалу / material operational state
 
-Операційний стан запису матеріалу в стані публікацій (ТЗ §6.2, STATE_v1.op_state).
+Операційний стан запису матеріалу в стані публікацій (ТЗ §6.2, STATE_v2.op_state).
 
 | Значення | Українською | English |
 |---|---|---|
@@ -251,11 +251,12 @@
 | `cleanup_pending` | очікує очищення | pending cleanup |
 | `unknown_outcome` | невідомий результат | unknown outcome |
 | `frozen` | заморожено | frozen |
+| `archived` | заархівовано | archived |
 | `abandoned` | покинуто | abandoned |
 
 ### `enum.material.role` — роль матеріалу / material role
 
-Функціональна роль матеріалу в каналі (STATE_v1.material.role).
+Функціональна роль матеріалу в каналі (STATE_v2.material.role).
 
 | Значення | Українською | English |
 |---|---|---|
@@ -270,7 +271,7 @@
 
 ### `enum.output.channel` — вихід (канал) / output channel
 
-Вихід паблішера, до якого належить матеріал (STATE_v1.material.channel).
+Вихід паблішера, до якого належить матеріал (STATE_v2.material.channel).
 
 | Значення | Українською | English |
 |---|---|---|

@@ -42,6 +42,26 @@ def test_file_state_rejects_corrupt_content(tmp_path: Path) -> None:
         store.write({"unexpected": True})
 
 
+def test_state_v1_is_migrated_on_read(tmp_path: Path) -> None:
+    """ADR-0003: old v1 state documents are upgraded in memory, not rejected."""
+    path = tmp_path / "state.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "cover_published_date": None,
+                "last_rotation_date": None,
+                "last_successful_runs": {},
+                "materials": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    state = FileStateStore(path).read()
+    assert state["schema_version"] == 2
+    assert state["day_log"] == []
+
+
 def test_core_report_matches_schema_and_hides_secrets() -> None:
     fetcher = FixtureFetcher(FIXTURES)
     source = SourceClient(fetcher, fetcher)

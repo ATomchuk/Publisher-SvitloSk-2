@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from publisher.daylog import merge_day_log
 from publisher.errors import PublisherError, SchemaInvalid, SourceUnavailable
 from publisher.facebook_apply import FacebookOutcome, apply_facebook
 from publisher.facebook_client import FacebookClient
@@ -321,6 +322,11 @@ def run_core(
     elif mode in TEXT_MODES or mode == "facebook-only":
         state_data = empty_state()
 
+    if state_data is not None and address_slices and mode != "dry-run":
+        # ADR-0003: every verified slice feeds the cumulative day log.
+        merge_day_log(state_data, address_slices=address_slices, ctx=ctx)
+    resolved_months = months or load_months_genitive(REPO_ROOT / "design" / "design.json")
+
     telegram_outcome: ApplyOutcome | None = None
     facebook_outcome: FacebookOutcome | None = None
     facebook_build_frozen: list[str] = []
@@ -365,7 +371,12 @@ def run_core(
             # freeze them as history before creating today's materials.
             if state_data.get("last_rotation_date") != ctx.today.isoformat():
                 closing = close_yesterday(
-                    state=state_data, client=telegram_client, ctx=ctx, dry_run=dry
+                    state=state_data,
+                    client=telegram_client,
+                    ctx=ctx,
+                    dry_run=dry,
+                    profile=profile,
+                    months=resolved_months,
                 )
                 merge(closing)
                 purged, purged_facebook = _purge_rotation_leftovers(
@@ -473,9 +484,6 @@ def run_core(
                 ]
                 status_photos = [p for p in photos_all if p.role == "monitor_status"]
 
-                resolved_months = months or load_months_genitive(
-                    REPO_ROOT / "design" / "design.json"
-                )
                 drafts = build_telegram_drafts(
                     snapshot=snapshot,
                     address_slices=address_slices,

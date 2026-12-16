@@ -18,18 +18,31 @@ from publisher.errors import StateCorrupt
 from publisher.validation import SchemaValidator
 
 StateData = dict[str, Any]
-STATE_SCHEMA = "STATE_v1.schema.json"
+STATE_SCHEMA = "STATE_v2.schema.json"
+STATE_SCHEMA_VERSION = 2
 
 
 def empty_state() -> StateData:
     """Return a fresh, schema-valid empty state."""
     return {
-        "schema_version": 1,
+        "schema_version": STATE_SCHEMA_VERSION,
         "cover_published_date": None,
         "last_rotation_date": None,
         "last_successful_runs": {},
+        "day_log": [],
+        "day_log_started_at": None,
         "materials": [],
     }
+
+
+def migrate_state(loaded: dict[str, Any]) -> dict[str, Any]:
+    """Upgrade an older state document in memory (ADR-0003 schema v2)."""
+    version = loaded.get("schema_version")
+    if version == 1:
+        loaded = dict(loaded)
+        loaded["schema_version"] = STATE_SCHEMA_VERSION
+        loaded.setdefault("day_log", [])
+    return loaded
 
 
 class StateStore(Protocol):
@@ -65,10 +78,11 @@ class FileStateStore:
             raise StateCorrupt(f"state unreadable: {exc}") from exc
         if not isinstance(loaded, dict):
             raise StateCorrupt("state is not a JSON object")
-        errors = self._validator.validate_own(STATE_SCHEMA, loaded)
+        migrated = migrate_state(loaded)
+        errors = self._validator.validate_own(STATE_SCHEMA, migrated)
         if errors:
             raise StateCorrupt(f"state schema: {errors[0]}")
-        return loaded
+        return migrated
 
     def write(self, state: StateData) -> None:
         """Validate, then replace the state file atomically."""

@@ -80,7 +80,7 @@ invariants:
     statement: "Журнал подій доби містить кожну подію цільової дати, включно з тими, яких уже немає в останньому зрізі"
     scope: "памʼять, фіналізація журналу"
     severity: major
-    check: {type: test, refs: []}
+    check: {type: test, refs: [tests/test_daylog.py, tests/test_telegram_apply.py]}
     requirements: [REQ-TEL-009, REQ-STATE-003]
     adr: [ADR-0003, ADR-0006]
 

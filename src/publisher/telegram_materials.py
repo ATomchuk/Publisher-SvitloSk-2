@@ -27,7 +27,7 @@ TELEGRAM_TEXT_LIMIT = 4096
 MONTHS_GENITIVE_FALLBACK = (
     "січня",
     "лютого",
-    "беремення",
+    "березня",
     "квітня",
     "травня",
     "червня",
@@ -383,6 +383,38 @@ def build_telegram_drafts(
         )
     # Status post is a photo material since step 3 (photo_materials.py).
     return drafts
+
+
+def history_slices(events: dict[str, list[Event]], *, target: date) -> dict[str, AddressSlice]:
+    """Wrap day-log events as address slices for the closed day (ADR-0003)."""
+    date_iso = target.isoformat()
+    return {
+        f"{category}/today": AddressSlice(
+            key=f"{category}/history",
+            date=date_iso,
+            status="ok",
+            events=tuple(events.get(category, [])),
+        )
+        for category in CATEGORY_ORDER
+    }
+
+
+def build_history_drafts(
+    *,
+    events: dict[str, list[Event]],
+    profile: Profile | None,
+    target: date,
+    months: tuple[str, ...] = MONTHS_GENITIVE_FALLBACK,
+) -> list[MaterialDraft]:
+    """Build the final archive drafts of one closed day from the day log."""
+    return _build_day_drafts(
+        SourceSnapshot(),
+        history_slices(events, target=target),
+        profile,
+        target,
+        False,
+        months,
+    )
 
 
 def summary_lines_for(

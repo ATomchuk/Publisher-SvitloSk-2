@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:svitlosk:publisher:state:v2",
+  "title": "SvitloSk publisher state (v2)",
+  "description": "Постійний стан паблішера. Зберігається поза ефемерним runner-ом. Пошкоджений або частково записаний стан не використовується для рішень. Секрети й персональні дані не зберігаються. Версія 2 додає журнал подій доби (day_log) для повної фіналізації журналу та явний стан archived (ADR-0003).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "cover_published_date",
+    "last_successful_runs",
+    "last_rotation_date",
+    "day_log",
+    "materials"
+  ],
+  "properties": {
+    "schema_version": { "const": 2 },
+    "cover_published_date": {
+      "type": ["string", "null"],
+      "format": "date",
+      "description": "Локальна дата Europe/Kyiv, для якої обкладинку доби вже успішно опубліковано. null — ще не публікувалася (поле лишається для сумісності; актуальність обкладинки визначається записом матеріалу)."
+    },
+    "last_rotation_date": {
+      "type": ["string", "null"],
+      "format": "date",
+      "description": "Дата останнього виконаного переносу tomorrow → today. Забезпечує ідемпотентність естафети доби."
+    },
+    "last_successful_runs": {
+      "type": "object",
+      "description": "Час останнього успіху окремо за виходом і набором. Ключ — '<вихід>:<набір>' або '<вихід>'.",
+      "additionalProperties": { "type": "string", "format": "date-time" }
+    },
+    "journal_retention_days": {
+      "const": 35,
+      "description": "Строк зберігання журналу подій доби й операційних журналів (ADR-0006; прибирання впроваджується разом із retention)."
+    },
+    "day_log": {
+      "type": "array",
+      "description": "Накопичувальний журнал подій за цільовими датами: подія не зникає, навіть якщо її вже немає в останньому зрізі (ADR-0003). Використовується для фіналізації журналу доби й майбутньої статистики.",
+      "items": { "$ref": "#/$defs/dayLogEntry" }
+    },
+    "day_log_started_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Момент, коли журнал подій почав накопичуватися. День повністю покритий журналом, лише якщо цей момент раніший за його 00:00; інакше фіналізація йде резервним шляхом last_text (ADR-0003)."
+    },
+    "materials": {
+      "type": "array",
+      "description": "Записи матеріалів. Зберігаються, поки матеріал актуальний; історія минулих діб позначається станом archived.",
+      "items": { "$ref": "#/$defs/material" }
+    }
+  },
+  "$defs": {
+    "dayLogEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date", "category", "event_uid", "event", "first_seen_at", "last_seen_at"],
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "Цільова дата події (локальна Europe/Kyiv)."
+        },
+        "category": {
+          "enum": ["emergency", "planned"],
+          "description": "Категорія події."
+        },
+        "event_uid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Незмінний ідентифікатор події з джерела; ключ журналу."
+        },
+        "event": {
+          "$ref": "#/$defs/eventSnapshot"
+        },
+        "first_seen_at": { "type": "string", "format": "date-time" },
+        "last_seen_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "eventSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_uid", "kind", "state", "territory", "addresses"],
+      "properties": {
+        "event_uid": { "type": "string", "minLength": 1 },
+        "event_id": { "type": "string" },
+        "kind": { "enum": ["emergency", "planned"] },
+        "state": {
+          "enum": ["upcoming", "active", "completed", "restored", "canceled"]
+        },
+        "is_overdue": { "type": "boolean" },
+        "starts_at": { "type": ["string", "null"], "format": "date-time" },
+        "ends_at": { "type": ["string", "null"], "format": "date-time" },
+        "resolved_at": { "type": ["string", "null"], "format": "date-time" },
+        "territory": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["settlement_id"],
+          "properties": {
+            "community_id": { "type": "string" },
+            "settlement_id": { "type": "string" },
+            "settlement": { "type": "string" },
+            "unit_type": { "type": "string" },
+            "okrug_id": { "type": ["string", "null"] },
+            "okrug_name": { "type": ["string", "null"] }
+          }
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["street"],
+            "properties": {
+              "street": { "type": "string" },
+              "houses": { "type": "array", "items": { "type": "string" } },
+              "houses_display": { "type": "string" },
+              "address_status": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["material_key", "channel", "target_date", "role", "content_hash", "op_state"],
+      "properties": {
+        "material_key": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Стабільний ключ: канал, цільова дата, тип, область, категорія, індекс частини. Не залежить від часу запуску."
+        },
+        "channel": { "enum": ["telegram", "facebook", "feed"] },
+        "target_date": {
+          "type": ["string", "null"],
+          "format": "date",
+          "description": "Цільова дата матеріалу; null для постійних службових матеріалів (статус-пост, файли каналу даних)."
+        },
+        "role": {
+          "enum": [
+            "cover",
+            "summary",
+            "city",
+            "okrug",
+            "gpv",
+            "monitor_status",
+            "digest",
+            "daily_contract"
+          ]
+        },
+        "part": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "Номер частини для розбитого тексту."
+        },
+        "channel_id": {
+          "type": ["string", "null"],
+          "description": "ID каналу/сторінки. Секретом не є, але до публічних файлів не потрапляє."
+        },
+        "remote_id": {
+          "type": ["string", "null"],
+          "description": "Telegram message_id або Facebook post_id (саме post_id, не id об'єкта фото)."
+        },
+        "remote_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Facebook: упорядкований список id фото альбому каруселі (для постів із одним фото — одне значення). Відсутнє у старих записах Telegram."
+        },
+        "successor_id": {
+          "type": ["string", "null"],
+          "description": "ID поста-продовжувача, якщо створений після помилки редагування."
+        },
+        "previous_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Історичні ID, потрібні для повторної спроби видалення й аудиту."
+        },
+        "content_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "caption_hash": {
+          "anyOf": [
+            { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            { "type": "null" }
+          ]
+        },
+        "source_datasets": { "type": "array", "items": { "type": "string" } },
+        "event_uids": { "type": "array", "items": { "type": "string" } },
+        "first_published_at": { "type": ["string", "null"], "format": "date-time" },
+        "last_edited_at": { "type": ["string", "null"], "format": "date-time" },
+        "design_version": { "type": ["string", "null"] },
+        "render_created_at": {
+          "type": ["string", "null"],
+          "description": "Фіксований час версії зображення (формат 'ДД.ММ.РРРР, ГГ:ХХ'). Входить у системний ID."
+        },
+        "op_state": {
+          "enum": [
+            "active",
+            "pending_replace",
+            "cleanup_pending",
+            "unknown_outcome",
+            "frozen",
+            "archived",
+            "abandoned"
+          ],
+          "description": "active — опубліковано й чинне; pending_replace — нове медіа надіслано, чекає видалення старого; cleanup_pending — не вдалося видалити; unknown_outcome — результат створення невідомий, сліпий повтор заборонений; frozen — залежність у заморожуванні; archived — фіналізований запис історії, більше не редагується; abandoned — повторів більше не буде."
+        },
+        "op_reason": { "type": ["string", "null"] },
+        "cleanup_attempts": { "type": "integer", "minimum": 0 },
+        "last_error": {
+          "type": ["string", "null"],
+          "description": "Текст помилки без токенів і URL із секретами."
+        },
+        "last_text": {
+          "type": ["string", "null"],
+          "description": "Останній повний (не скорочений до «немає») текст матеріалу без службових додатків; резервний шлях фіналізації, коли журнал подій порожній."
+        }
+      }
+    }
+  }
+}

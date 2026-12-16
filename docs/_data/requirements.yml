@@ -120,11 +120,13 @@ requirements:
 
   - id: REQ-TEL-009
     title: "Фінальний текст журналу доби містить усі події доби з журналу подій"
-    status: decided
-    tests: []
+    status: implemented
+    coverage: full
+    tests: [tests/test_telegram_apply.py, tests/test_daylog.py]
     invariants: [INV-JRN-001, INV-TEL-002]
     adr: [ADR-0003]
     spec: 01-product/day-journal.md
+    notes: "Журнал подій накопичується в state.day_log; фіналізація будує повний текст, створює відсутні частини й архівує записи. Резервний шлях last_text — для станів до міграції."
 
   - id: REQ-TEL-010
     title: "Графік ГПВ малюється лише за узгодженими grid_48 та intervals і за повного розбору"
@@ -269,11 +271,13 @@ requirements:
     adr: [ADR-0006, ADR-0003]
     invariants: [INV-JRN-001]
     spec: 02-spec/material-states.md
+    notes: "Схема STATE_v2 уже містить journal_retention_days=35, але прибирання ще не впроваджено — це ADR-0006."
 
   - id: REQ-STATE-004
     title: "Фіналізований матеріал має явний стан archived і не редагується"
-    status: decided
-    tests: []
+    status: implemented
+    coverage: full
+    tests: [tests/test_telegram_apply.py]
     adr: [ADR-0003, ADR-0006]
     invariants: [INV-STATE-001]
     spec: 02-spec/material-states.md

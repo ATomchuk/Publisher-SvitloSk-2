@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "cover_published_date": "2026-12-11",
   "last_rotation_date": "2026-12-11",
   "last_successful_runs": {
@@ -7,7 +7,42 @@
     "telegram:emergency/today": "2026-12-11T08:05:12+02:00",
     "feed": "2026-12-11T08:05:14+02:00"
   },
-  "journal_retention_days": 14,
+  "day_log": [
+    {
+      "date": "2026-12-11",
+      "category": "emergency",
+      "event_uid": "em-UA68040390010084208-20261211T0310-abc123",
+      "event": {
+        "event_uid": "em-UA68040390010084208-20261211T0310-abc123",
+        "event_id": "em-UA68040390010084208-20261211T0310-abc123",
+        "kind": "emergency",
+        "state": "completed",
+        "is_overdue": false,
+        "starts_at": "2026-12-11T03:10:00+02:00",
+        "ends_at": "2026-12-11T07:10:00+02:00",
+        "resolved_at": null,
+        "territory": {
+          "community_id": "UA68040390000011141",
+          "settlement_id": "UA68040390010084208",
+          "settlement": "м. Старокостянтинів",
+          "unit_type": "administrative_center",
+          "okrug_id": null,
+          "okrug_name": null
+        },
+        "addresses": [
+          {
+            "street": "вул. Миру",
+            "houses": ["1", "2"],
+            "houses_display": "1, 2",
+            "address_status": "verified"
+          }
+        ]
+      },
+      "first_seen_at": "2026-12-11T08:05:12+02:00",
+      "last_seen_at": "2026-12-11T08:35:12+02:00"
+    }
+  ],
+  "day_log_started_at": "2026-12-10T00:03:00+02:00",
   "materials": [
     {
       "material_key": "tg:2026-12-11:cover",

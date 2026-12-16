@@ -10,7 +10,15 @@ import pytest
 import requests
 
 from publisher.canonical import sha256_of_dataset
-from publisher.model import parse_address_slice, parse_gpv_slice, parse_profile
+from publisher.daylog import event_to_record
+from publisher.model import (
+    Address,
+    Event,
+    Territory,
+    parse_address_slice,
+    parse_gpv_slice,
+    parse_profile,
+)
 from publisher.photo_materials import DesiredPhoto, build_photo_desireds
 from publisher.runner import _purge_stale_forecasts, run_core
 from publisher.source import FixtureFetcher, SourceClient
@@ -167,7 +175,7 @@ def test_close_yesterday_restores_full_text_and_freezes() -> None:
     assert outcome.edited == 1 and outcome.frozen == []
     assert client.calls[-1][0] == "edit"
     assert client.calls[-1][2].startswith(CITY.text)
-    assert record["op_state"] == "frozen" and record["op_reason"] == "day archived"
+    assert record["op_state"] == "archived" and record["op_reason"] == "day closed"
     assert record["content_hash"] == content_hash(CITY.text)
 
     again = close_yesterday(state=state, client=client, ctx=CTX2)
@@ -238,7 +246,7 @@ def test_runner_rollover_closes_yesterday(tmp_path: Path) -> None:
         for m in final_state["materials"]
         if m.get("material_key", "").startswith("telegram:city:2026-12-11:")
     ]
-    assert city_records and all(m.get("op_reason") == "day archived" for m in city_records)
+    assert city_records and all(m.get("op_reason") == "day closed" for m in city_records)
     assert any(call[0] == "edit" and "Миру" in call[2] for call in day12_client.calls)
 
 
@@ -805,3 +813,90 @@ def test_stale_forecast_records_are_deleted_on_any_pass() -> None:
     assert [call[1] for call in telegram.calls] == ["9010"]
     keys = {str(m.get("material_key")) for m in state["materials"]}
     assert keys == {"telegram:cover:2026-12-11"}
+
+
+def _logged_event(
+    uid: str, *, kind: str = "emergency", state: str = "completed", street: str = "вул. Миру"
+) -> dict:
+    event = Event(
+        event_uid=uid,
+        event_id=uid,
+        kind=kind,
+        state=state,
+        is_overdue=False,
+        starts_at=datetime(2026, 12, 10, 3, 25, tzinfo=KYIV),
+        ends_at=datetime(2026, 12, 10, 4, 25, tzinfo=KYIV),
+        resolved_at=None,
+        territory=Territory(
+            community_id="UA68040390000011141",
+            settlement_id="UA68040390010084208",
+            settlement="м. Старокостянтинів",
+            unit_type="administrative_center",
+            okrug_id=None,
+            okrug_name=None,
+        ),
+        addresses=(
+            Address(street=street, houses=("1",), houses_display="1", address_status="verified"),
+        ),
+        changes=(),
+    )
+    return event_to_record(event)
+
+
+def test_finalize_day_builds_full_history_from_day_log() -> None:
+    """ADR-0003: a closed day is rebuilt from the log, not from the last slice."""
+    state = empty_state()
+    state["day_log"] = [
+        {
+            "date": "2026-12-10",
+            "category": "emergency",
+            "event_uid": "em-a",
+            "event": _logged_event("em-a", street="вул. Миру"),
+            "first_seen_at": "2026-12-10T09:00:00+02:00",
+            "last_seen_at": "2026-12-10T20:00:00+02:00",
+        },
+        {
+            "date": "2026-12-10",
+            "category": "planned",
+            "event_uid": "pl-b",
+            "event": _logged_event("pl-b", kind="planned", state="restored", street="вул. Лісова"),
+            "first_seen_at": "2026-12-10T09:00:00+02:00",
+            "last_seen_at": "2026-12-10T18:00:00+02:00",
+        },
+    ]
+    state["day_log_started_at"] = "2026-12-09T00:05:00+02:00"
+    shortened = "Станом на 20:00 знеструмлень немає."
+    state["materials"] = [
+        {
+            "material_key": "telegram:city:2026-12-10:emergency:UA68040390010084208:part1",
+            "channel": "telegram",
+            "target_date": "2026-12-10",
+            "role": "city",
+            "part": 1,
+            "remote_id": "700",
+            "content_hash": content_hash(shortened),
+            "last_text": shortened,
+            "op_state": "active",
+        }
+    ]
+    client = FakeClient()
+    ctx_after_midnight = RunContext.fix(now=datetime(2026, 12, 11, 0, 10, tzinfo=KYIV))
+    outcome = close_yesterday(state=state, client=client, ctx=ctx_after_midnight)
+    edited = [call for call in client.calls if call[0] == "edit"]
+    assert edited and edited[-1][1] == "700"
+    assert "вул. Миру" in edited[-1][2]
+    assert "Оновлено: 00:10" in edited[-1][2]
+    archived = [
+        m
+        for m in state["materials"]
+        if m.get("material_key") == "telegram:city:2026-12-10:emergency:UA68040390010084208:part1"
+    ][0]
+    assert archived["op_state"] == "archived"
+    # The planned city post had no live record: the complete history is created.
+    planned = [
+        m
+        for m in state["materials"]
+        if m.get("material_key") == "telegram:city:2026-12-10:planned:UA68040390010084208:part1"
+    ]
+    assert planned and planned[0]["op_state"] == "archived"
+    assert outcome.created >= 1

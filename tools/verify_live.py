@@ -10,8 +10,8 @@
 
 Друкує звіт у markdown і зберігає у ЗВІРКА_З_ЖИВИМИ_ДАНИМИ_v1.md
 """
+
 import hashlib
-import io
 import json
 import os
 import urllib.request
@@ -60,8 +60,10 @@ def derive_intervals(grid):
 say("# Звірка специфікації з живими даними `Parser-SvitloSk-2`")
 say()
 man = json.loads(get(RAW + "data/manifest.json").decode("utf-8"))
-say(f"**Маніфест:** `schema_version` = `{man.get('schema_version')}`, "
-    f"`generated_at` = `{man.get('generated_at')}`")
+say(
+    f"**Маніфест:** `schema_version` = `{man.get('schema_version')}`, "
+    f"`generated_at` = `{man.get('generated_at')}`"
+)
 say()
 
 # ---------------------------------------------------------------- 1
@@ -69,8 +71,15 @@ say("## 1. Канонічний SHA-256 (алгоритм §2.4 ТЗ)")
 say()
 say("| Набір | Статус | Дата | SHA-256 |")
 say("|---|---|---|---|")
-USED = ["emergency/today", "emergency/tomorrow", "planned/today", "planned/tomorrow",
-        "gpv/today", "gpv/tomorrow", "planned/upcoming"]
+USED = [
+    "emergency/today",
+    "emergency/tomorrow",
+    "planned/today",
+    "planned/tomorrow",
+    "gpv/today",
+    "gpv/tomorrow",
+    "planned/upcoming",
+]
 payloads = {}
 ok_count = 0
 for key in USED:
@@ -181,9 +190,11 @@ for key in ("gpv/today", "gpv/tomorrow"):
     grid_ok = all(len(v.get("grid_48", "")) == 48 for v in sq.values())
     mism = [k for k, v in sq.items() if derive_intervals(v["grid_48"]) != v.get("intervals", [])]
     stub = g.get("status") == "waiting" and all(v["grid_48"] == "1" * 48 for v in sq.values())
-    say(f"- `{key}`: статус `{g.get('status')}`, підчерг **{len(sq)}**, "
+    say(
+        f"- `{key}`: статус `{g.get('status')}`, підчерг **{len(sq)}**, "
         f"порядок {'✅' if keys_ok else '❌'}, 48 бітів {'✅' if grid_ok else '❌'}, "
-        f"розбіжностей grid↔intervals **{len(mism)}**, заглушка waiting {'✅' if stub else '—'}")
+        f"розбіжностей grid↔intervals **{len(mism)}**, заглушка waiting {'✅' if stub else '—'}"
+    )
     if not keys_ok:
         problems.append(f"{key}: порядок підчерг не за схемою 1.1..6.2")
     if mism:
@@ -198,8 +209,10 @@ okruhy = prof.get("starostynski_okruhy", [])
 settlements = [s for o in okruhy for s in o.get("settlements", [])]
 say(f"- громада: `{prof['community']['community_id']}` — {prof['community']['name']}")
 say(f"- округів: **{len(okruhy)}**, населених пунктів: **{len(settlements)}**")
-say(f"- КАТОТТГ-формат `settlement_id`: "
-    f"{'✅' if all(len(s['settlement_id']) == 19 and s['settlement_id'].startswith('UA') for s in settlements) else '❌'}")
+say(
+    f"- КАТОТТГ-формат `settlement_id`: "
+    f"{'✅' if all(len(s['settlement_id']) == 19 and s['settlement_id'].startswith('UA') for s in settlements) else '❌'}"
+)
 say()
 
 # ---------------------------------------------------------------- 6
@@ -208,7 +221,9 @@ say()
 for key in ("stats/daily", "stats/weekly"):
     meta = man["datasets"].get(key)
     if meta:
-        say(f"- `{key}`: присутній у маніфесті, `date` = `{meta['date']}`, статус `{meta['status']}`")
+        say(
+            f"- `{key}`: присутній у маніфесті, `date` = `{meta['date']}`, статус `{meta['status']}`"
+        )
     else:
         problems.append(f"{key} відсутній у маніфесті")
 say()
@@ -221,13 +236,15 @@ if problems:
     for p in problems:
         say(f"- {p}")
 else:
-    say("**Усі перевірки пройдено.** Специфікація відповідає фактичним даним парсера "
-        "на момент звірки; жодних розбіжностей не виявлено.")
+    say(
+        "**Усі перевірки пройдено.** Специфікація відповідає фактичним даним парсера "
+        "на момент звірки; жодних розбіжностей не виявлено."
+    )
 
 text = "\n".join(out) + "\n"
 REPORT = "_archive/history/work/ЗВІРКА_З_ЖИВИМИ_ДАНИМИ_v1.md"
 os.makedirs(os.path.dirname(REPORT), exist_ok=True)
-with io.open(REPORT, "w", encoding="utf-8", newline="\n") as f:
+with open(REPORT, "w", encoding="utf-8", newline="\n") as f:
     f.write(text)
 print(f"\nзбережено {REPORT} ({len(text)} симв.)")
 if problems:

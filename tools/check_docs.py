@@ -13,8 +13,8 @@
   7. приклад із Додатка A структурно валідний;
   8. внутрішні посилання в документах ведуть на наявні файли.
 """
+
 import hashlib
-import io
 import json
 import os
 import re
@@ -42,16 +42,40 @@ FEED_PAGE = "docs/02-spec/data-feed.md"
 SCHEMAS_DIR = "schemas"
 DAILY = os.path.join(SCHEMAS_DIR, "DATA_FEED_DAILY_v1.schema.json")
 META = os.path.join(SCHEMAS_DIR, "DATA_FEED_META_v2.schema.json")
-STATE = os.path.join(SCHEMAS_DIR, "STATE_v1.schema.json")
+STATE = os.path.join(SCHEMAS_DIR, "STATE_v2.schema.json")
 REPORT = os.path.join(SCHEMAS_DIR, "RUN_REPORT_v1.schema.json")
 
 # ------------------------------------------------------------------ 1
 print("1) склад пакета")
 ALLOWED_ROOT = {
     README,
-    ".gitignore", ".gitattributes", "pyproject.toml", "uv.lock", ".python-version",
+    ".gitignore",
+    ".gitattributes",
+    "pyproject.toml",
+    "uv.lock",
+    ".python-version",
 }
-ALLOWED_DIRS = {"design", "fixtures", "tools", "_archive", ".git", "tmp", "terminology", "docs", ".venv", "venv", ".opencode", "src", "tests", "schemas", ".github", ".ruff_cache", ".mypy_cache", ".pytest_cache", "moderation-worker"}
+ALLOWED_DIRS = {
+    "design",
+    "fixtures",
+    "tools",
+    "_archive",
+    ".git",
+    "tmp",
+    "terminology",
+    "docs",
+    ".venv",
+    "venv",
+    ".opencode",
+    "src",
+    "tests",
+    "schemas",
+    ".github",
+    ".ruff_cache",
+    ".mypy_cache",
+    ".pytest_cache",
+    "moderation-worker",
+}
 for entry in sorted(os.listdir(".")):
     if os.path.isdir(entry):
         if entry not in ALLOWED_DIRS:
@@ -63,14 +87,23 @@ for f in REQUIRED:
     if not os.path.exists(f):
         fail(f"відсутній обов'язковий файл: {f}")
 if not any(p.startswith(("зайвий", "відсутній")) for p in problems):
-    ok(f"корінь містить рівно {len(REQUIRED)} обов'язкових файлів + design/, fixtures/, tools/, _archive/, tmp/, .git/, terminology/, docs/, .opencode/")
+    ok(
+        f"корінь містить рівно {len(REQUIRED)} обов'язкових файлів + design/, fixtures/, tools/, _archive/, tmp/, .git/, terminology/, docs/, .opencode/"
+    )
 
 # ------------------------------------------------------------------ 2
 print("2) самодостатність документів")
 FORBIDDEN = [
-    "PWA", "pwa:", "cutover", "Cutover",
-    "старий паблішер", "старого паблішера", "старому паблішеру",
-    "OutagesSk", "realtomchuk-source/SvitloSk", "@pwa",
+    "PWA",
+    "pwa:",
+    "cutover",
+    "Cutover",
+    "старий паблішер",
+    "старого паблішера",
+    "старому паблішеру",
+    "OutagesSk",
+    "realtomchuk-source/SvitloSk",
+    "@pwa",
 ]
 ALLOW_MARKERS = ["Редакція 1.0", "редакції 1.0", "Редакція 1.1", "редакції 1.1"]
 # docs/07-history/ і docs/05-decisions/ свідомо не скануються: там історія
@@ -78,7 +111,7 @@ ALLOW_MARKERS = ["Редакція 1.0", "редакції 1.0", "Редакці
 for path in [README, DOCS_INDEX, DESIGN_PAGE, FEED_PAGE]:
     if not os.path.exists(path):
         continue
-    for i, line in enumerate(io.open(path, encoding="utf-8").read().splitlines(), 1):
+    for i, line in enumerate(open(path, encoding="utf-8").read().splitlines(), 1):
         if any(m in line for m in ALLOW_MARKERS):
             continue
         for bad in FORBIDDEN:
@@ -89,7 +122,11 @@ if not any("заборонений маркер" in p for p in problems):
 
 # ------------------------------------------------------------------ 3
 print("3) дизайн-пакет")
-manifest = [l.split() for l in io.open("design/MANIFEST.sha256", encoding="utf-8").read().splitlines() if l.strip()]
+manifest = [
+    l.split()
+    for l in open("design/MANIFEST.sha256", encoding="utf-8").read().splitlines()
+    if l.strip()
+]
 if len(manifest) != 15:
     fail(f"MANIFEST: очікувалося 15 записів, знайдено {len(manifest)}")
 bad = 0
@@ -99,13 +136,13 @@ for h, name in manifest:
         fail(f"MANIFEST: файл відсутній {name}")
         bad += 1
         continue
-    if hashlib.sha256(io.open(p, "rb").read()).hexdigest() != h:
+    if hashlib.sha256(open(p, "rb").read()).hexdigest() != h:
         fail(f"MANIFEST: хеш не збігається для {name}")
         bad += 1
 if not bad:
     ok(f"MANIFEST: {len(manifest)}/{len(manifest)} хешів збігаються")
 
-params = json.load(io.open("design/golden/fixtures/render-params.json", encoding="utf-8"))
+params = json.load(open("design/golden/fixtures/render-params.json", encoding="utf-8"))
 bad = 0
 for name, meta in params.items():
     if not isinstance(meta, dict) or "expected_sha256" not in meta:
@@ -115,7 +152,7 @@ for name, meta in params.items():
         fail(f"golden: файл відсутній {name}")
         bad += 1
         continue
-    if hashlib.sha256(io.open(p, "rb").read()).hexdigest() != meta["expected_sha256"]:
+    if hashlib.sha256(open(p, "rb").read()).hexdigest() != meta["expected_sha256"]:
         fail(f"golden: хеш не збігається для {name}")
         bad += 1
 if not bad:
@@ -127,7 +164,7 @@ try:
 
     # Expected sizes come from design.json canvases (single source of truth);
     # a hardcoded copy here drifted once already (2464 -> 2308 in design 1.6).
-    design_doc = json.load(io.open(os.path.join("design", "design.json"), encoding="utf-8"))
+    design_doc = json.load(open(os.path.join("design", "design.json"), encoding="utf-8"))
     canvases = design_doc.get("canvases") or {}
     expectations = [
         ("gpv-today.png", "gpv_graphic"),
@@ -167,10 +204,14 @@ except ImportError:
 # ------------------------------------------------------------------ 4
 print("4) канонічний JSON + SHA-256")
 VECTORS = [
-    ({"b": 1, "a": "\u0407", "c": [True, None]},
-     "73dd12a29c0c040fb03a50c9fdcc701e23ed462d07177e3c7a7327c1db51d6c7"),
-    ({"schema_version": "1.0", "status": "ok", "events": [], "summary": {"total_events": 0}},
-     "77c0af07186a663dbdb68068cae79766bd64ed02867cbf63a733974bf6692032"),
+    (
+        {"b": 1, "a": "\u0407", "c": [True, None]},
+        "73dd12a29c0c040fb03a50c9fdcc701e23ed462d07177e3c7a7327c1db51d6c7",
+    ),
+    (
+        {"schema_version": "1.0", "status": "ok", "events": [], "summary": {"total_events": 0}},
+        "77c0af07186a663dbdb68068cae79766bd64ed02867cbf63a733974bf6692032",
+    ),
 ]
 for payload, expected in VECTORS:
     canon = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -184,14 +225,14 @@ print("5) машинні схеми")
 SCHEMAS = {
     DAILY: "urn:svitlosk:feed:daily:v1",
     META: "urn:svitlosk:feed:daily-meta:v2",
-    STATE: "urn:svitlosk:publisher:state:v1",
+    STATE: "urn:svitlosk:publisher:state:v2",
     REPORT: "urn:svitlosk:publisher:run-report:v1",
 }
 for name, uid in SCHEMAS.items():
     if not os.path.exists(name):
         continue
     try:
-        s = json.load(io.open(name, encoding="utf-8"))
+        s = json.load(open(name, encoding="utf-8"))
     except Exception as exc:
         fail(f"схема {name}: не валідний JSON — {exc}")
         continue
@@ -203,24 +244,36 @@ if not any(p.startswith("схема") for p in problems):
     ok(f"схеми: {len(SCHEMAS)}/4 на місці, $id правильні")
 
 TERMINOLOGY_FILES = [
-    "terminology/terms.yaml", "terminology/terms.schema.json",
-    "terminology/README.md", "terminology/naming-rules.md",
-    "docs/terminology.md", "tools/term_lint.py", "tools/term_render.py",
+    "terminology/terms.yaml",
+    "terminology/terms.schema.json",
+    "terminology/README.md",
+    "terminology/naming-rules.md",
+    "docs/terminology.md",
+    "tools/term_lint.py",
+    "tools/term_render.py",
 ]
 missing_terms = [f for f in TERMINOLOGY_FILES if not os.path.exists(f)]
 if missing_terms:
     fail(f"термінологія: відсутні файли {missing_terms}")
 else:
     try:
-        ts = json.load(io.open("terminology/terms.schema.json", encoding="utf-8"))
+        ts = json.load(open("terminology/terms.schema.json", encoding="utf-8"))
         if ts.get("$id") != "urn:svitlosk:publisher:terminology:terms:v1":
-            fail(f"термінологія: $id = {ts.get('$id')}, очікувалося urn:svitlosk:publisher:terminology:terms:v1")
+            fail(
+                f"термінологія: $id = {ts.get('$id')}, очікувалося urn:svitlosk:publisher:terminology:terms:v1"
+            )
     except Exception as exc:
         fail(f"термінологія: не валідний JSON схеми реєстру — {exc}")
 if not any(p.startswith("термінологія") for p in problems):
-    ok(f"термінологія: {len(TERMINOLOGY_FILES)}/{len(TERMINOLOGY_FILES)} файлів реєстру й інструментів на місці")
+    ok(
+        f"термінологія: {len(TERMINOLOGY_FILES)}/{len(TERMINOLOGY_FILES)} файлів реєстру й інструментів на місці"
+    )
 
-root_dupes = [os.path.basename(name) for name in (DAILY, META, STATE, REPORT) if os.path.exists(os.path.basename(name))]
+root_dupes = [
+    os.path.basename(name)
+    for name in (DAILY, META, STATE, REPORT)
+    if os.path.exists(os.path.basename(name))
+]
 if root_dupes:
     fail(f"схеми: у корені залишилися дублікати {root_dupes}; єдиний дім — schemas/")
 else:
@@ -229,15 +282,25 @@ else:
 # ------------------------------------------------------------------ 6
 print("6) фікстури")
 FIXTURES = [
-    "manifest.json", "synthetic-manifest-bad-sha.json",
-    "emergency-today.json", "emergency-tomorrow.json",
-    "planned-today.json", "planned-tomorrow.json",
-    "synthetic-address-empty-ok.json", "synthetic-address-waiting.json",
-    "synthetic-address-canceled-with-active.json", "synthetic-address-overdue-open.json",
-    "gpv-today.json", "gpv-tomorrow.json",
-    "synthetic-gpv-waiting.json", "synthetic-gpv-unparsed-notice.json",
-    "synthetic-gpv-seven-periods.json", "synthetic-gpv-full-day-outage.json",
-    "community-profile.json", "state-example.json", "README.md",
+    "manifest.json",
+    "synthetic-manifest-bad-sha.json",
+    "emergency-today.json",
+    "emergency-tomorrow.json",
+    "planned-today.json",
+    "planned-tomorrow.json",
+    "synthetic-address-empty-ok.json",
+    "synthetic-address-waiting.json",
+    "synthetic-address-canceled-with-active.json",
+    "synthetic-address-overdue-open.json",
+    "gpv-today.json",
+    "gpv-tomorrow.json",
+    "synthetic-gpv-waiting.json",
+    "synthetic-gpv-unparsed-notice.json",
+    "synthetic-gpv-seven-periods.json",
+    "synthetic-gpv-full-day-outage.json",
+    "community-profile.json",
+    "state-example.json",
+    "README.md",
 ]
 missing = [f for f in FIXTURES if not os.path.exists(os.path.join("fixtures", f))]
 if missing:
@@ -260,24 +323,31 @@ for f in FIXTURES:
         continue
     p = os.path.join("fixtures", f)
     try:
-        json.loads(io.open(p, encoding="utf-8").read(), object_pairs_hook=no_dup)
+        json.loads(open(p, encoding="utf-8").read(), object_pairs_hook=no_dup)
     except Exception as exc:
         fail(f"фікстура {f}: {exc}")
 
 # перевірка вмісту ключових фікстур
 try:
-    sev = json.load(io.open("fixtures/synthetic-gpv-seven-periods.json", encoding="utf-8"))
+    sev = json.load(open("fixtures/synthetic-gpv-seven-periods.json", encoding="utf-8"))
     n = len(sev["subqueues"]["1.1"]["intervals"])
     if n != 7:
         fail(f"фікстура 7 періодів: очікувалося 7, знайдено {n}")
-    full = json.load(io.open("fixtures/synthetic-gpv-full-day-outage.json", encoding="utf-8"))
+    full = json.load(open("fixtures/synthetic-gpv-full-day-outage.json", encoding="utf-8"))
     if set(full["subqueues"]["1.1"]["grid_48"]) != {"0"}:
         fail("фікстура 48 нулів: grid_48 має бути з самих нулів")
-    ca = json.load(io.open("fixtures/synthetic-address-canceled-with-active.json", encoding="utf-8"))
+    ca = json.load(open("fixtures/synthetic-address-canceled-with-active.json", encoding="utf-8"))
     if ca["status"] != "canceled" or not any(e["state"] == "active" for e in ca["events"]):
         fail("фікстура canceled-with-active: очікувався статус canceled і подія active")
-    st = json.load(io.open("fixtures/state-example.json", encoding="utf-8"))
-    for field in ("schema_version", "cover_published_date", "last_successful_runs", "last_rotation_date", "materials"):
+    st = json.load(open("fixtures/state-example.json", encoding="utf-8"))
+    for field in (
+        "schema_version",
+        "cover_published_date",
+        "last_successful_runs",
+        "last_rotation_date",
+        "day_log",
+        "materials",
+    ):
         if field not in st:
             fail(f"state-example: бракує поля {field}")
     if not any("фікстура" in p or "state-example" in p for p in problems):
@@ -287,7 +357,7 @@ except Exception as exc:
 
 # ------------------------------------------------------------------ 7
 print("7) приклад із Додатка A")
-feed_text = io.open(FEED_PAGE, encoding="utf-8").read()
+feed_text = open(FEED_PAGE, encoding="utf-8").read()
 m = re.search(r"## Додаток A\..*?```json\n(.*?)```", feed_text, re.S)
 if not m:
     fail("Додаток A: не знайдено json-блоку")
@@ -298,7 +368,7 @@ else:
         fail(f"Додаток A: {exc}")
         example = None
     if example:
-        schema = json.load(io.open(DAILY, encoding="utf-8"))
+        schema = json.load(open(DAILY, encoding="utf-8"))
         required = schema.get("required", [])
         missing = [k for k in required if k not in example]
         if missing:

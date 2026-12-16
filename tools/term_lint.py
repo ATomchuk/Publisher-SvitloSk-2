@@ -36,17 +36,17 @@ SKIP_DOC_NAMES = {"terminology.md", "CHANGELOG.md"}
 LOCAL_ENUM_CHECKS: list[tuple[str, str, list[str]]] = [
     (
         "enum.output.channel",
-        "schemas/STATE_v1.schema.json",
+        "schemas/STATE_v2.schema.json",
         ["$defs", "material", "properties", "channel", "enum"],
     ),
     (
         "enum.material.role",
-        "schemas/STATE_v1.schema.json",
+        "schemas/STATE_v2.schema.json",
         ["$defs", "material", "properties", "role", "enum"],
     ),
     (
         "enum.material.state",
-        "schemas/STATE_v1.schema.json",
+        "schemas/STATE_v2.schema.json",
         ["$defs", "material", "properties", "op_state", "enum"],
     ),
     ("enum.run.mode", "schemas/RUN_REPORT_v1.schema.json", ["properties", "mode", "enum"]),

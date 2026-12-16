@@ -60,7 +60,7 @@
 Запис у памʼяті містить: `material_key`, `channel`, `target_date`, `role`,
 `part`, `remote_id` (для Facebook — `remote_id` поста й `remote_ids` фото),
 `content_hash`, `caption_hash`, `op_state`, `last_text`, `design_version`,
-`render_created_at`. Повний перелік — у схемі стану (`schemas/STATE_v1.schema.json`
+`render_created_at`. Повний перелік — у схемі стану (`schemas/STATE_v2.schema.json`
 до кроку 3, далі `STATE_v2`).
 
 ## 5. Інваріанти

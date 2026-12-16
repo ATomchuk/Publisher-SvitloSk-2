@@ -19,8 +19,9 @@ import json
 import os
 import sys
 import urllib.request
+from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any, Callable
+from typing import Any
 
 TELEGRAM_BASE = "https://api.telegram.org/bot"
 META_URL_TEMPLATE = "https://raw.githubusercontent.com/{repo}/feed/data/meta.json"
