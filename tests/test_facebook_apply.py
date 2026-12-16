@@ -135,7 +135,9 @@ def test_unknown_creation_is_never_resent() -> None:
 
     uploads_before = len(client.uploads)
     second = apply_facebook(desireds=[desired], state=state, client=client, ctx=CTX, dry_run=False)
-    assert second.frozen == [desired.material_key]
+    # ADR-0004: unknown outcome is terminal (manual reconciliation), not a data freeze.
+    assert second.unknown == [desired.material_key]
+    assert second.frozen == []
     assert len(client.uploads) == uploads_before
 
 
