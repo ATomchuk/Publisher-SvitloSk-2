@@ -131,32 +131,23 @@ def _source_data_age(snapshot: SourceSnapshot, ctx: RunContext) -> int:
     return max(int((ctx.now - parsed).total_seconds()), 0)
 
 
-def _purge_rotation_leftovers(
+def _purge_materials(
     state: StateData,
     *,
-    ctx: RunContext,
+    predicate: Any,
     telegram_client: TelegramTextClient | None,
     facebook_client: FacebookClient | None,
     dry_run: bool,
 ) -> tuple[ApplyOutcome, int]:
-    """Remove yesterday's forecast materials that now carry today's target date.
-
-    Before ADR-0002 the forecast set reused the day keys, so after rollover the
-    previous forecast materials sit under today's target date. The new scheme
-    creates today's set from scratch, therefore every material with today's
-    target date is deleted (post removed, record dropped). Returns the Telegram
-    outcome plus the number of Facebook posts deleted; records whose deletion
-    failed stay frozen for the next attempt.
-    """
+    """Delete materials matching ``predicate``; returns (telegram outcome, fb count)."""
     outcome = ApplyOutcome()
     facebook_deleted = 0
     materials = state.get("materials")
     if not isinstance(materials, list):
         return outcome, facebook_deleted
-    today = ctx.today.isoformat()
     keep: list[Any] = []
     for record in list(materials):
-        if not isinstance(record, dict) or record.get("target_date") != today:
+        if not isinstance(record, dict) or not predicate(record):
             keep.append(record)
             continue
         channel = record.get("channel")
@@ -199,6 +190,62 @@ def _purge_rotation_leftovers(
     if not dry_run:
         state["materials"] = keep
     return outcome, facebook_deleted
+
+
+def _purge_rotation_leftovers(
+    state: StateData,
+    *,
+    ctx: RunContext,
+    telegram_client: TelegramTextClient | None,
+    facebook_client: FacebookClient | None,
+    dry_run: bool,
+) -> tuple[ApplyOutcome, int]:
+    """Remove yesterday's forecast materials that now carry today's target date.
+
+    Before ADR-0002 the forecast set reused the day keys, so after rollover the
+    previous forecast materials sit under today's target date. The new scheme
+    creates today's set from scratch, therefore every material with today's
+    target date is deleted (post removed, record dropped).
+    """
+    today = ctx.today.isoformat()
+    return _purge_materials(
+        state,
+        predicate=lambda record: record.get("target_date") == today,
+        telegram_client=telegram_client,
+        facebook_client=facebook_client,
+        dry_run=dry_run,
+    )
+
+
+def _purge_stale_forecasts(
+    state: StateData,
+    *,
+    ctx: RunContext,
+    telegram_client: TelegramTextClient | None,
+    facebook_client: FacebookClient | None,
+    dry_run: bool,
+) -> tuple[ApplyOutcome, int]:
+    """Delete forecast materials whose target date is today or already past.
+
+    Legacy forecast posts (published before ADR-0002 under day keys) are not
+    reachable by the rollover rule: a post for a day that has already ended
+    keeps its old target date. This rule runs on every pass and cleans both
+    channels, so an old "ПРОГНОЗ" post never stays on the page.
+    """
+    today = ctx.today.isoformat()
+
+    def stale(record: dict[str, Any]) -> bool:
+        key = str(record.get("material_key", ""))
+        target = record.get("target_date")
+        return ":forecast" in key and isinstance(target, str) and target <= today
+
+    return _purge_materials(
+        state,
+        predicate=stale,
+        telegram_client=telegram_client,
+        facebook_client=facebook_client,
+        dry_run=dry_run,
+    )
 
 
 def run_core(
@@ -279,8 +326,25 @@ def run_core(
     facebook_build_frozen: list[str] = []
     graphics_frozen: list[str] = []
     rotation_facebook_deleted = 0
+    stale_telegram_deleted = 0
+    stale_facebook_deleted = 0
+    stale_frozen: list[str] = []
+    stale_unknown: list[str] = []
     if state_data is not None and (mode in TEXT_MODES or mode == "facebook-only"):
         dry = mode == "dry-run" or telegram_client is None
+        # ADR-0002 cleanup: forecast posts whose day is over must not decorate
+        # the channel any longer. Runs on every pass, before the rollover.
+        stale_outcome, stale_fb_count = _purge_stale_forecasts(
+            state_data,
+            ctx=ctx,
+            telegram_client=telegram_client,
+            facebook_client=facebook_client,
+            dry_run=mode == "dry-run",
+        )
+        stale_telegram_deleted += stale_outcome.deleted
+        stale_facebook_deleted += stale_fb_count
+        stale_frozen.extend(stale_outcome.frozen)
+        stale_unknown.extend(stale_outcome.unknown)
         if mode == "dry-run" or telegram_client is not None:
 
             def merge(outcome: ApplyOutcome) -> None:
@@ -665,10 +729,14 @@ def run_core(
             result = "failed"
             fatal_error = f"state: {exc}"
 
+    telegram_counters = (
+        telegram_outcome.telegram_counters() if telegram_outcome else empty_counters()
+    )
+    telegram_counters["deleted"] += stale_telegram_deleted
     facebook_counters = facebook_outcome.counters() if facebook_outcome else empty_counters()
-    facebook_counters["deleted"] += rotation_facebook_deleted
+    facebook_counters["deleted"] += rotation_facebook_deleted + stale_facebook_deleted
     outputs = {
-        "telegram": telegram_outcome.telegram_counters() if telegram_outcome else empty_counters(),
+        "telegram": telegram_counters,
         "facebook": facebook_counters,
         "feed": feed_counters,
     }
@@ -691,11 +759,13 @@ def run_core(
                 + (list(telegram_outcome.warnings) if telegram_outcome else [])
                 + (list(facebook_outcome.frozen) if facebook_outcome else [])
                 + (list(facebook_outcome.warnings) if facebook_outcome else [])
+                + stale_frozen
             )
         ),
         unknown_outcomes=(
             (list(telegram_outcome.unknown) if telegram_outcome else [])
             + (list(facebook_outcome.unknown) if facebook_outcome else [])
+            + stale_unknown
         ),
         data_quality=_data_quality(address_slices, profile),
     )

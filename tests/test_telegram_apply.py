@@ -12,7 +12,7 @@ import requests
 from publisher.canonical import sha256_of_dataset
 from publisher.model import parse_address_slice, parse_gpv_slice, parse_profile
 from publisher.photo_materials import DesiredPhoto, build_photo_desireds
-from publisher.runner import run_core
+from publisher.runner import _purge_stale_forecasts, run_core
 from publisher.source import FixtureFetcher, SourceClient
 from publisher.state import FileStateStore, empty_state
 from publisher.telegram_apply import (
@@ -746,3 +746,62 @@ def test_rotation_purges_legacy_forecast_materials(tmp_path: Path) -> None:
     assert after["last_rotation_date"] == "2026-12-11"
     surviving_ids = {str(m.get("remote_id")) for m in after["materials"]}
     assert not ({"9001", "9002", "9003"} & surviving_ids)
+
+
+class _FakeFacebookDeleter:
+    """Minimal Facebook client surface for purge tests."""
+
+    def __init__(self) -> None:
+        self.deleted: list[str] = []
+
+    def delete_post(self, post_id: str) -> None:
+        self.deleted.append(post_id)
+
+
+def test_stale_forecast_records_are_deleted_on_any_pass() -> None:
+    """ADR-0002: a forecast post for a day that is over never stays on the page."""
+    state = empty_state()
+    state["materials"] = [
+        {
+            "material_key": "telegram:forecast:cover:2026-12-10",
+            "channel": "telegram",
+            "target_date": "2026-12-10",
+            "role": "cover",
+            "remote_id": "9010",
+            "content_hash": "0" * 64,
+            "op_state": "active",
+        },
+        {
+            "material_key": "facebook:forecast_post:2026-12-10",
+            "channel": "facebook",
+            "target_date": "2026-12-10",
+            "role": "cover",
+            "remote_id": "9020",
+            "content_hash": "0" * 64,
+            "op_state": "active",
+        },
+        {
+            "material_key": "telegram:cover:2026-12-11",
+            "channel": "telegram",
+            "target_date": "2026-12-11",
+            "role": "cover",
+            "remote_id": "9030",
+            "content_hash": "0" * 64,
+            "op_state": "active",
+        },
+    ]
+    telegram = FakeClient()
+    facebook = _FakeFacebookDeleter()
+    outcome, facebook_deleted = _purge_stale_forecasts(
+        state,
+        ctx=CTX,
+        telegram_client=telegram,
+        facebook_client=facebook,  # type: ignore[arg-type]
+        dry_run=False,
+    )
+    assert outcome.deleted == 1
+    assert facebook_deleted == 1
+    assert facebook.deleted == ["9020"]
+    assert [call[1] for call in telegram.calls] == ["9010"]
+    keys = {str(m.get("material_key")) for m in state["materials"]}
+    assert keys == {"telegram:cover:2026-12-11"}
