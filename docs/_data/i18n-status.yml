@@ -21,7 +21,7 @@ pages:
   03-operations/recovery.md: 58a637f1765697823bf3101692b4546e6c02b4db1971a54ed606d3c13f373c10
   03-operations/runbook.md: b7461120b0ed907fe7a563f65cf50b066ea163e4a48ff524a5be5d13f0ce6a3c
   04-reference/cli.md: 51c983b461a1ca1d65e7fd5e2fafc78bec65ba2a5aabbfc28d7266fd6833436d
-  04-reference/configuration.md: 233466030eb254f619e688415fdbba429c9eaba4c66bbeed4273d677452011c7
+  04-reference/configuration.md: a5176316a3644ae8221da9176de21fe16c5468977a74b980db6f6661120c0c36
   04-reference/generated/invariants.md: 1927e1c9c13041091568e604ffae6090039f1094174118886a10034a5dc40d1e
   04-reference/generated/requirements-matrix.md: 0e741d6a82015a4d29ce1f0c096c36975962d339c0a9d545fecac2e62e9bf477
   04-reference/messages.md: b34e7933c10ee7fe26238f95e481adf67932e149b91fc3e2eddd1c15bd6886c5
@@ -38,9 +38,9 @@ pages:
   05-decisions/README.md: 29d0d8667430fb5d85c2875330e01d7cfc144705ebead4d2332f1015e2fca1f0
   06-design/design-package.md: 9dae81dd9d3e2c3107c50dd01d475354f69cf40e2f0bf6e19c3e45d4abc9b6a7
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
-  07-history/changelog.md: 99c726c8e8993ed35e4fdec1b51d3fc2a94b85c7f733f218ffc269cdba430ec5
+  07-history/changelog.md: 218ee6335634e636aa44d86d93c33ec8ab94ffb97cf4264f938df38ff590b2ad
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: 877d471a5deb4f0ed6d2eb45f73062bcec752aa2ba42b96d6d4e7d552dd0d1a4
+  07-history/worklog.md: 4f33ace1a581d9d1e782083e45667870971d574783445a18968bae152ed47845
   README.md: d0d6e014346f0cbbac80def6378e056057ab0fbabb0e5993500e6ecfcbdd36d4
   terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
 schema_version: 1
