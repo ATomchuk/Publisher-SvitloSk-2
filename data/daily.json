@@ -11,16 +11,16 @@
         {
           "events": [
             {
-              "end_time": "22:01",
+              "end_time": "22:00",
               "ends_after_day": false,
-              "ends_at": "2026-12-16T22:01:00+02:00",
-              "id": "em-UA68040390010084208-20261216T1601-b7abd9",
-              "start_time": "16:01",
-              "starts_at": "2026-12-16T16:01:00+02:00",
+              "ends_at": "2026-12-16T22:00:00+02:00",
+              "id": "em-UA68040390010084208-20261216T1700-4221cf",
+              "start_time": "17:00",
+              "starts_at": "2026-12-16T17:00:00+02:00",
               "starts_before_day": false,
               "state": "active",
               "streets": [
-                "вул. Франка"
+                "вул. Житомирська"
               ],
               "time_status": "scheduled",
               "type": "emergency"
@@ -57,11 +57,57 @@
               ],
               "time_status": "scheduled",
               "type": "emergency"
+            },
+            {
+              "end_time": "22:01",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T22:01:00+02:00",
+              "id": "em-UA68040390010084208-20261216T1601-b7abd9",
+              "start_time": "16:01",
+              "starts_at": "2026-12-16T16:01:00+02:00",
+              "starts_before_day": false,
+              "state": "restored",
+              "streets": [
+                "вул. Франка"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
             }
           ],
           "id": "UA68040390010084208",
           "name": "м. Старокостянтинів",
           "type": "administrative_center"
+        },
+        {
+          "events": [
+            {
+              "end_time": "22:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T22:00:00+02:00",
+              "id": "em-UA68040390110078230-20261216T1700-bad1e6",
+              "start_time": "17:00",
+              "starts_at": "2026-12-16T17:00:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Василишина",
+                "вул. Василишина імені",
+                "вул. Весела",
+                "вул. Газопровідна",
+                "вул. Зарічна",
+                "вул. Набережна",
+                "вул. Польова",
+                "вул. Січових Стрільців",
+                "вул. Центральна",
+                "вул. Шкільна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390110078230",
+          "name": "с. Веснянка",
+          "type": "starostynskyi_okrug"
         },
         {
           "events": [
@@ -152,6 +198,30 @@
         {
           "events": [
             {
+              "end_time": "22:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T22:00:00+02:00",
+              "id": "em-UA68040390290019433-20261216T1700-a63330",
+              "start_time": "17:00",
+              "starts_at": "2026-12-16T17:00:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Караїмівка",
+                "вул. Лісова",
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390290019433",
+          "name": "с. Караїмівка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
               "end_time": "24:00",
               "ends_after_day": true,
               "ends_at": "2026-12-17T08:00:00+02:00",
@@ -168,10 +238,59 @@
               ],
               "time_status": "scheduled",
               "type": "emergency"
+            },
+            {
+              "end_time": "22:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T22:00:00+02:00",
+              "id": "em-UA68040390320027104-20261216T1700-fdfd0e",
+              "start_time": "17:00",
+              "starts_at": "2026-12-16T17:00:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Кар'єрна",
+                "вул. Лесі Українки",
+                "вул. Миру",
+                "вул. Молодіжна",
+                "вул. Набережна",
+                "вул. Незалежності",
+                "вул. Центральна",
+                "вул. Шевченка",
+                "вул. Юрія Клена",
+                "пров. Миру"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
             }
           ],
           "id": "UA68040390320027104",
           "name": "с. Красносілка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "22:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T22:00:00+02:00",
+              "id": "em-UA68040390370046600-20261216T1700-f10f22",
+              "start_time": "17:00",
+              "starts_at": "2026-12-16T17:00:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Дорожна",
+                "вул. Залізнична",
+                "вул. Карєрна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390370046600",
+          "name": "с. Ланок",
           "type": "starostynskyi_okrug"
         },
         {
@@ -230,6 +349,28 @@
           ],
           "id": "UA68040390570015583",
           "name": "с. Раштівка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "22:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T22:00:00+02:00",
+              "id": "em-UA68040390610077858-20261216T1700-b5ed2b",
+              "start_time": "17:00",
+              "starts_at": "2026-12-16T17:00:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390610077858",
+          "name": "с. Сахнівці",
           "type": "starostynskyi_okrug"
         },
         {
@@ -521,5 +662,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-16T18:01:45.365480+02:00"
+  "updated_at": "2026-12-16T18:32:49.653739+02:00"
 }
