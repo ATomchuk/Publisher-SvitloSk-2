@@ -2,12 +2,12 @@
   "cover_published_date": null,
   "last_rotation_date": "2026-12-16",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-16T09:06:26.210745+02:00",
-    "source:emergency/tomorrow": "2026-12-16T09:06:26.210745+02:00",
-    "source:gpv/today": "2026-12-16T09:06:26.210745+02:00",
+    "source:emergency/today": "2026-12-16T10:05:20.503202+02:00",
+    "source:emergency/tomorrow": "2026-12-16T10:05:20.503202+02:00",
+    "source:gpv/today": "2026-12-16T10:05:20.503202+02:00",
     "source:gpv/tomorrow": "2026-12-15T21:31:22.083577+02:00",
-    "source:planned/today": "2026-12-16T09:06:26.210745+02:00",
-    "source:planned/tomorrow": "2026-12-16T09:06:26.210745+02:00"
+    "source:planned/today": "2026-12-16T10:05:20.503202+02:00",
+    "source:planned/tomorrow": "2026-12-16T10:05:20.503202+02:00"
   },
   "materials": [
     {
@@ -176,36 +176,6 @@
       ],
       "successor_id": null,
       "target_date": "2026-12-15"
-    },
-    {
-      "caption_hash": "17cff0081eab0366c807322d24094bbc8575710f4c5105b96a5badbaedd7cf32",
-      "channel": "facebook",
-      "channel_id": null,
-      "cleanup_attempts": 0,
-      "content_hash": "7420d826f1bee6618e7eca2d0a34ed88643c1d54b7e025c952147b121dd8b7ff",
-      "design_version": "1.8",
-      "event_uids": [],
-      "first_published_at": "2026-12-15T13:48:55.367133+02:00",
-      "last_edited_at": "2026-12-15T14:04:04.288298+02:00",
-      "last_error": null,
-      "last_text": "Журнал знеструмлень на 16.12.2026 середа ПРОГНОЗ.\nПланові: м. Старокостянтинів, с. Грибенинка\nАварійні: відсутні\n\nм. Старокостянтинів\n\nПЛАНОВІ ЗНЕСТРУМЛЕННЯ (10:00–17:00)\n- вул. Велика Закузьминська, буд. 75, 77, 79, 80/1, 81, 81/1, 82, 83, 83А, 84, 85, 87, 88, 89, 90, 91, 92, 92/1, 94, 96, 96/1, 98, 98/1\n- вул. Кондратюка, буд. 1, 1/1, 2, 2/1, 3, 4, 5/1, 6, 7/1, 9, 10, 11, 12, 13, 14, 14/1, 15, 15/1, 16, 17, 17/1, 18, 19, 21, 23, 25, 27/1, 27/2\n- вул. Михайла Стельмаха, буд. 4/1\n- вул. Партизанська, буд. 18, 20, 20/1, 22, 29/1, 35, 37, 39, 39/1, 41\n- вул. Шевченка, буд. 29, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 42/1, 43, 43/1, 44А, 44Б, 45, 46/1, 47, 47/1, 48, 48/2, 49, 50, 51, 53, 53/1, 55\n\nПашковецький старостинський округ\n\nс. Грибенинка\n\nПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–17:00)\n- вул. Коцюбинського, буд. 1, 2, 3, 4, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 19/1, 19/2, 20, 23, 24, 25, 26, 28, 29, 30, 31, 32, 34\n- вул. Миру, буд. 1, 1А, 2, 3, 5, 6, 10, 12, 14, 16, 18\n- вул. Перемоги, буд. 1/1\n\nПопередні дані, можливі зміни.",
-      "material_key": "facebook:forecast_post:2026-12-16",
-      "op_reason": null,
-      "op_state": "active",
-      "part": null,
-      "previous_ids": [],
-      "remote_id": "1358327224024741_122133818193479201",
-      "remote_ids": [
-        "122133818157479201"
-      ],
-      "render_created_at": "15.12.2026, 13:48",
-      "role": "cover",
-      "source_datasets": [
-        "emergency/tomorrow",
-        "planned/tomorrow"
-      ],
-      "successor_id": null,
-      "target_date": "2026-12-16"
     },
     {
       "caption_hash": "fecdf029596f6e49f615f8ddaa63c0e7c4f075ec9edf7d5cae4c7438a59ed768",
@@ -553,14 +523,14 @@
       "target_date": "2026-12-16"
     },
     {
-      "caption_hash": "f184dba4ce14c7cd8f6618fb944ea5f3031e9a0c1a230968819015c860856a55",
+      "caption_hash": "66362e3fa7c714c0aed5099e5293155ce9a231d8a8de2aff3f783900eb5bc5e5",
       "channel": "telegram",
       "cleanup_attempts": 0,
       "content_hash": "25cf6f6b2c00699858c0c974602f6ce406e46b3cfe04449bf7e947f5790635be",
       "design_version": "1.8",
       "event_uids": [],
       "first_published_at": "2026-12-16T01:05:58.008117+02:00",
-      "last_edited_at": "2026-12-16T06:21:08.800995+02:00",
+      "last_edited_at": "2026-12-16T10:05:20.503202+02:00",
       "last_error": null,
       "material_key": "telegram:monitor_status:2026-12-16",
       "op_state": "active",
