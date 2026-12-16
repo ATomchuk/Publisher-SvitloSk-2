@@ -37,7 +37,7 @@
               "start_time": "14:18",
               "starts_at": "2026-12-16T14:18:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Ессенська",
                 "вул. Софійська"
@@ -72,6 +72,178 @@
           ],
           "id": "UA68040390150091945",
           "name": "с. Грибенинка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "20:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T20:00:00+02:00",
+              "id": "em-UA68040390190072798-20261216T1530-e8bcd4",
+              "start_time": "15:30",
+              "starts_at": "2026-12-16T15:30:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Леніна",
+                "вул. Мирна",
+                "вул. Подільська",
+                "вул. Сагайдачного",
+                "вул. Світанкова",
+                "вул. Соколина",
+                "вул. Трудова",
+                "вул. Урожайна",
+                "пров. Кленовий",
+                "пров. Травневий"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390190072798",
+          "name": "с. Демківці",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "20:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T20:00:00+02:00",
+              "id": "em-UA68040390230066077-20261216T1530-a89d4d",
+              "start_time": "15:30",
+              "starts_at": "2026-12-16T15:30:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Дружби",
+                "вул. Козацька",
+                "вул. Миру",
+                "вул. Польова",
+                "вул. Садова",
+                "вул. Свободи",
+                "вул. Урожайна",
+                "вул. Шемчука",
+                "вул. Шкільна",
+                "пров. Слави"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390230066077",
+          "name": "с. Жабче",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "24:00",
+              "ends_after_day": true,
+              "ends_at": "2026-12-17T08:00:00+02:00",
+              "id": "em-UA68040390320027104-20261216T1319-9e42b9",
+              "start_time": "13:19",
+              "starts_at": "2026-12-16T13:19:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Лесі Українки",
+                "вул. Центральна",
+                "вул. Шевченка"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390320027104",
+          "name": "с. Красносілка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "20:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T20:00:00+02:00",
+              "id": "em-UA68040390560094489-20261216T1530-a44534",
+              "start_time": "15:30",
+              "starts_at": "2026-12-16T15:30:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Барвінкова",
+                "вул. Квітнева",
+                "вул. Ланковецька",
+                "вул. Перемоги",
+                "вул. Радісна",
+                "вул. Яснозірна",
+                "пров. Весняний"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390560094489",
+          "name": "с. Радківці",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "20:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T20:00:00+02:00",
+              "id": "em-UA68040390570015583-20261216T1530-85c905",
+              "start_time": "15:30",
+              "starts_at": "2026-12-16T15:30:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Климбівка",
+                "вул. Кобеева",
+                "вул. Культури",
+                "вул. Молодіжна",
+                "вул. Набережна",
+                "вул. Польова",
+                "вул. Центральна",
+                "вул. Шкільна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390570015583",
+          "name": "с. Раштівка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "20:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T20:00:00+02:00",
+              "id": "em-UA68040390650033566-20261216T1530-9944df",
+              "start_time": "15:30",
+              "starts_at": "2026-12-16T15:30:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Колгоспна",
+                "вул. Незалежності",
+                "вул. Польова",
+                "вул. Садова",
+                "вул. Хмельницького"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390650033566",
+          "name": "с. Хутори",
           "type": "starostynskyi_okrug"
         }
       ],
@@ -198,6 +370,31 @@
         {
           "events": [
             {
+              "end_time": "08:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-17T08:00:00+02:00",
+              "id": "em-UA68040390320027104-20261216T1319-9e42b9",
+              "start_time": "00:00",
+              "starts_at": "2026-12-16T13:19:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Лесі Українки",
+                "вул. Центральна",
+                "вул. Шевченка"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390320027104",
+          "name": "с. Красносілка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-17T17:00:00+02:00",
@@ -254,5 +451,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-16T15:32:56.885595+02:00"
+  "updated_at": "2026-12-16T16:03:10.416874+02:00"
 }
