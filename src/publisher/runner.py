@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +31,12 @@ from publisher.feed import (
     read_existing_daily_bytes,
     read_existing_meta,
     write_feed,
+)
+from publisher.history import (
+    HISTORY_RETENTION_DAYS,
+    apply_retention,
+    archive_legacy_records,
+    write_journal,
 )
 from publisher.model import (
     AddressSlice,
@@ -281,6 +287,7 @@ def run_core(
     config: dict[str, Any] | None = None,
     finished_at: datetime | None = None,
     months: tuple[str, ...] | None = None,
+    history_dir: Path | None = None,
 ) -> CoreRun:
     """Verify sources, build models, optionally publish Telegram texts, report.
 
@@ -646,6 +653,25 @@ def run_core(
             )
             if fb_final is not None:
                 _merge_facebook(fb_rotation_outcome, fb_final)
+        if rotation_due and state_data is not None and mode != "dry-run":
+            # ADR-0006: legacy records become history, the operational window is
+            # pruned, and the closed day is snapshotted outside state.json.
+            yesterday_iso = (ctx.today - timedelta(days=1)).isoformat()
+            archived_legacy = archive_legacy_records(state_data, ctx=ctx)
+            retention = apply_retention(state_data, ctx=ctx)
+            journal_path = (
+                write_journal(state_data, date_iso=yesterday_iso, history_dir=history_dir)
+                if history_dir is not None
+                else None
+            )
+            run_config.setdefault("history", {}).update(
+                {
+                    "retention_days": HISTORY_RETENTION_DAYS,
+                    "archived_legacy": archived_legacy,
+                    "retention": retention,
+                    "journal": journal_path.as_posix() if journal_path is not None else None,
+                }
+            )
 
         if mode in ("full", "dry-run", "facebook-only") and (
             facebook_client is not None or mode == "dry-run"

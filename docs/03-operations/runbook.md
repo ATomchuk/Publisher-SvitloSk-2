@@ -78,7 +78,7 @@ uv run python -m publisher.cli <режим> \
 | Гілка | Файли | Хто пише |
 |---|---|---|
 | `main` | код і документація | люди й агенти |
-| `state` | `state.json`, `run-report.json` | воркфлоу паблішера |
+| `state` | `state.json`, `run-report.json`, `journal/<дата>.json`, `reports/<дата>.jsonl` | воркфлоу паблішера |
 | `feed` | `data/daily.json`, `data/meta.json` | воркфлоу паблішера (обслуговує GitHub Pages) |
 
 Кожен коміт гілки `state` — знімок памʼяті. Це і є засобом відновлення.

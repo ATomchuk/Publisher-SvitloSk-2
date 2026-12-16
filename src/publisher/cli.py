@@ -19,6 +19,7 @@ from pathlib import Path
 from publisher.alerts import ALERT_MODES, notify_alert
 from publisher.errors import PublisherError
 from publisher.facebook_client import DEFAULT_API_VERSION, RealFacebookClient
+from publisher.history import append_report
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, RawFetcher, SourceClient
 from publisher.state import FileStateStore
@@ -151,6 +152,7 @@ def _run_core(args: argparse.Namespace) -> int:
         feed_dir=args.feed_dir,
         rebuild_forecast=args.rebuild_forecast,
         rebuild_day=args.rebuild_day,
+        history_dir=args.state_dir,
         config={
             "source": "fixtures" if args.fixtures is not None else "raw",
             "telegram": "configured" if telegram_client is not None else "not-configured",
@@ -165,6 +167,11 @@ def _run_core(args: argparse.Namespace) -> int:
             json.dumps(run.report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
         )
+    if mode != "dry-run":
+        try:
+            append_report(run.report, history_dir=args.state_dir, run_date=ctx.today)
+        except OSError as exc:  # report history must never break a live run
+            print(f"  report history: skipped ({exc.__class__.__name__})", file=sys.stderr)
     print(f"publisher {mode}: result={run.result} run_id={run.report['run_id']}")
     if alert_client is not None:
         # TZ section 9.2: one admin alert per run, best-effort (dry-run excluded).

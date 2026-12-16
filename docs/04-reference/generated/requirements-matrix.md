@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **50** · `decided`: 2 · `implemented`: 44 · `planned`: 4 · покриття: `full`: 26 · `missing`: 5 · `partial`: 13
+Усього вимог: **50** · `decided`: 1 · `implemented`: 45 · `planned`: 4 · покриття: `full`: 26 · `missing`: 5 · `partial`: 14
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -40,7 +40,7 @@
 | REQ-FEED-007 | Сторож свіжості перевіряє вік даних у meta.json і результат останнього запуску | `implemented` | `full` | `tests/test_feed_watchdog.py` | ADR-0005 | — |
 | REQ-STATE-001 | Памʼять читається й пишеться атомарно, валідується схемою; пошкоджена — публікацій немає | `implemented` | `full` | `tests/test_state_report.py` | — | — |
 | REQ-STATE-002 | Памʼять і звіт лежать на гілці state, а не в кеші чи артефактах | `implemented` | `missing` | — | ADR-0001 | Не перевіряється автоматично: це властивість воркфлоу, не коду. |
-| REQ-STATE-003 | Історія в системі обмежена 35 добами; журнал подій і добові звіти зберігаються на гілці state | `decided` | `—` | — | ADR-0006, ADR-0003 | Схема STATE_v2 уже містить journal_retention_days=35, але прибирання ще не впроваджено — це ADR-0006. |
+| REQ-STATE-003 | Історія в системі обмежена 35 добами; журнал подій і добові звіти зберігаються на гілці state | `implemented` | `partial` | `tests/test_history.py` | ADR-0006, ADR-0003 | Прибирання, архівування старих записів, journal/<дата>.json і reports/<дата>.jsonl реалізовано; інтеграційний шлях через воркфлоу перевіряється наживо, тому покриття часткове. |
 | REQ-STATE-004 | Фіналізований матеріал має явний стан archived і не редагується | `implemented` | `full` | `tests/test_telegram_apply.py` | ADR-0003, ADR-0006 | — |
 | REQ-GRAPH-001 | Рендер виконується лише після збігу MANIFEST.sha256 дизайн-пакету | `implemented` | `full` | `tests/test_graphics_render.py` | — | — |
 | REQ-GRAPH-002 | Ті самі дані, той самий час створення й та сама версія дизайну дають ідентичний PNG | `implemented` | `full` | `tests/test_graphics_render.py`, `tests/test_facebook_graphics.py` | — | — |

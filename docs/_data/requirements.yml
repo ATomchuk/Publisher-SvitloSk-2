@@ -266,12 +266,13 @@ requirements:
 
   - id: REQ-STATE-003
     title: "Історія в системі обмежена 35 добами; журнал подій і добові звіти зберігаються на гілці state"
-    status: decided
-    tests: []
+    status: implemented
+    coverage: partial
+    tests: [tests/test_history.py]
     adr: [ADR-0006, ADR-0003]
     invariants: [INV-JRN-001]
     spec: 02-spec/material-states.md
-    notes: "Схема STATE_v2 уже містить journal_retention_days=35, але прибирання ще не впроваджено — це ADR-0006."
+    notes: "Прибирання, архівування старих записів, journal/<дата>.json і reports/<дата>.jsonl реалізовано; інтеграційний шлях через воркфлоу перевіряється наживо, тому покриття часткове."
 
   - id: REQ-STATE-004
     title: "Фіналізований матеріал має явний стан archived і не редагується"
