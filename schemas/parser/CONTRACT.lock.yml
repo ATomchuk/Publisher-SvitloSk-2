@@ -3,7 +3,7 @@ source:
   repo: ATomchuk/Parser-SvitloSk-2
   schema_ref: main
   commit: 98c4916aadb609fd48f0952883f1f5ba498d5d0e
-  fetched_at: '2026-12-16T13:59:25.568217+00:00'
+  fetched_at: '2026-12-16T14:26:10.786278+00:00'
 manifest:
   branch: data
   path: data/manifest.json

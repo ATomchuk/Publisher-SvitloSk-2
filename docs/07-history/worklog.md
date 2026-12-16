@@ -77,6 +77,8 @@
 | 2026-12-16 15:40 | 4 | Беклог: пункти 1, 2, 3, 4, 5, 6, 7, 9 виконано. Лишилися: 8 (лок, задокументовано) і ADR-0007/0008 (`proposed`) | — |
 | 2026-12-16 15:55 | 5 | ADR-0008: лок і знімок схем (`CONTRACT.lock.yml`, `CONTRACT.md`), інструмент `sync_parser_contract.py` з трьома режимами; згенеровано лок від `98c4916aadb6` | `--local-only` і `--check` — без drift |
 | 2026-12-16 16:10 | 5 | Додано `--local-only` у CI, створено щоденний `parser-contract-drift.yml`, тести `tests/test_parser_contract.py`; ADR-0008 → `accepted`, `REQ-DOC-005` → `implemented` | ruff, mypy — зелені |
+| 2026-12-16 16:22 | 5 | Коміт `734ee89`; CI `49818695886` — success, крок «Check parser contract snapshot against its lock» зелений | — |
+| 2026-12-16 16:26 | 5 | Ручний запуск `parser-contract-drift` `49819500676` — success: `drift не виявлено (98c4916aadb6, manifest 1.0)`; лок переписано з LF | — |
 
 ## Наступний запис
 

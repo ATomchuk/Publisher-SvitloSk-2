@@ -262,7 +262,9 @@ def main(
             manifest=manifest,
         )
         LOCK_PATH.write_text(
-            yaml.safe_dump(new_lock, allow_unicode=True, sort_keys=False), encoding="utf-8"
+            yaml.safe_dump(new_lock, allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+            newline="\n",
         )
         print(
             f"parser-contract: snapshot written from {PARSER_REPO}@"
