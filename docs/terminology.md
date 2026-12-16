@@ -373,7 +373,7 @@
 | `dataset.manifest` *(shared:parser)* | маніфест | manifest | Зведений індекс наборів із хешами. | `data/manifest.json` |
 | `dataset.reference` *(shared:parser)* | довідники | reference data | Профіль громади, правила адрес і виключення. | `data/reference/` |
 | `dataset.daily_feed` | файл каналу даних daily.json | daily.json data feed file | Публічний щоденний файл каналу даних за схемою DATA_FEED_DAILY_v1 (ТЗ §4.2). | `data/daily.json` |
-| `dataset.feed_meta` | метадані каналу даних meta.json | data feed metadata meta.json | Службовий файл метаданих поруч із daily.json за схемою DATA_FEED_META_v1 (ТЗ §4.2). | `data/meta.json` |
+| `dataset.feed_meta` | метадані каналу даних meta.json | data feed metadata meta.json | Службовий файл метаданих поруч із daily.json за схемою DATA_FEED_META_v2 — heartbeat, сума опублікованих байтів daily.json, результат запуску й політика свіжості (ADR-0005). | `data/meta.json` |
 | `dataset.status_page` | сторінка статусу | status page | Генерований статичний HTML-звіт status/index.html у власному репозиторії паблішера (ТЗ §9.4). | `status/index.html` |
 | `dataset.stats` *(shared:parser)* | аналітика відключень | outage analytics | Похідні добові та тижневі зведення з наявних архівів. | `data/stats/, data/archive/stats/` |
 | `dataset.subqueues` *(shared:parser)* | довідник підчерг | subqueue directory | Ізольований довідник «адреса → підчерга» і журнал змін. | `data/subqueues/, data/status/subqueues-sync.json, data/status/subqueues-review.json, data/status/subqueues-excluded.json` |

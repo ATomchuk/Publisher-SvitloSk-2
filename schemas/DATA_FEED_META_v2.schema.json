@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:svitlosk:feed:daily-meta:v2",
+  "title": "SvitloSk daily data feed metadata (v2)",
+  "description": "Службовий файл, що публікується поруч із daily.json. Містить heartbeat останнього успішного запуску, контрольну суму опублікованих байтів daily.json, стан останнього запуску й політику свіжості. Клієнт читає meta.json першим, перевіряє суму daily.json і оцінює вік generated_at (ADR-0005).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "dates", "daily", "publisher", "freshness"],
+  "properties": {
+    "schema_version": {
+      "const": 2,
+      "description": "Версія контракту meta.json; daily.json має власну версію."
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "Heartbeat останнього успішного запуску, що перерахував канал даних. Оновлюється не частіше ніж раз на годину, навіть коли вміст daily.json не змінився."
+    },
+    "dates": {
+      "type": "array",
+      "description": "Дати обох днів у тому самому порядку, що days[] у daily.json: [today, tomorrow].",
+      "items": { "type": "string", "format": "date" },
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true
+    },
+    "daily": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "bytes", "schema_version"],
+      "properties": {
+        "path": {
+          "const": "data/daily.json",
+          "description": "Шлях опублікованого файлу вмісту в гілці feed."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 рівно тих байтів daily.json, які опубліковано (не канонічного JSON)."
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Розмір опублікованих байтів daily.json."
+        },
+        "schema_version": {
+          "const": 1,
+          "description": "Версія контракту daily.json."
+        }
+      }
+    },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run_id", "result", "data_age_seconds"],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ідентифікатор запуску, що оновив цей файл."
+        },
+        "result": {
+          "enum": ["ok", "partial", "failed"],
+          "description": "Результат останнього запуску: failed або partial означають, що дані можуть бути неповними."
+        },
+        "data_age_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Вік даних джерела (маніфесту парсера) на момент запуску, у секундах."
+        }
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expect_update_every_minutes", "stale_after_minutes"],
+      "properties": {
+        "expect_update_every_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Очікуваний інтервал heartbeat; клієнт може показувати «оновлюється кожні N хвилин»."
+        },
+        "stale_after_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Поріг: файл, старіший за це значення, клієнт показує як застарілий, а сторож надсилає алерт."
+        }
+      }
+    }
+  }
+}

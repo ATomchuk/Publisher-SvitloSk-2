@@ -41,7 +41,7 @@ CHANGELOG_PAGE = "docs/07-history/changelog.md"
 FEED_PAGE = "docs/02-spec/data-feed.md"
 SCHEMAS_DIR = "schemas"
 DAILY = os.path.join(SCHEMAS_DIR, "DATA_FEED_DAILY_v1.schema.json")
-META = os.path.join(SCHEMAS_DIR, "DATA_FEED_META_v1.schema.json")
+META = os.path.join(SCHEMAS_DIR, "DATA_FEED_META_v2.schema.json")
 STATE = os.path.join(SCHEMAS_DIR, "STATE_v1.schema.json")
 REPORT = os.path.join(SCHEMAS_DIR, "RUN_REPORT_v1.schema.json")
 
@@ -183,7 +183,7 @@ if not any("канонічний вектор" in p for p in problems):
 print("5) машинні схеми")
 SCHEMAS = {
     DAILY: "urn:svitlosk:feed:daily:v1",
-    META: "urn:svitlosk:feed:daily-meta:v1",
+    META: "urn:svitlosk:feed:daily-meta:v2",
     STATE: "urn:svitlosk:publisher:state:v1",
     REPORT: "urn:svitlosk:publisher:run-report:v1",
 }

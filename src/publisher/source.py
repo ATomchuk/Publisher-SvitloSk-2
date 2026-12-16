@@ -157,6 +157,8 @@ class SourceSnapshot:
     profile: dict[str, Any] | None = None
     profile_error: str | None = None
     unknown_datasets: list[str] = field(default_factory=list)
+    #: ``generated_at`` of the parser manifest; the age of the source data.
+    manifest_generated_at: str | None = None
 
 
 class SourceClient:
@@ -266,6 +268,7 @@ class SourceClient:
         manifest = self.load_manifest()
         snapshot = SourceSnapshot(
             unknown_datasets=sorted(set(manifest.entries) - set(USED_KEYS)),
+            manifest_generated_at=manifest.generated_at,
         )
         for key in USED_KEYS:
             snapshot.datasets[key] = self.verify_dataset(key, ctx, manifest)

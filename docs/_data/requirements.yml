@@ -216,25 +216,28 @@ requirements:
 
   - id: REQ-FEED-005
     title: "meta.json містить heartbeat, блок publisher, блок daily і політику свіжості"
-    status: decided
-    tests: []
+    status: implemented
+    coverage: full
+    tests: [tests/test_feed.py]
     adr: [ADR-0005]
     invariants: [INV-FEED-001]
     spec: 01-product/channels.md
 
   - id: REQ-FEED-006
     title: "Канал даних перераховується кожним запуском незалежно від fingerprint-гейта"
-    status: decided
-    tests: []
+    status: implemented
+    coverage: partial
+    tests: [tests/test_feed.py]
     adr: [ADR-0005]
     invariants: [INV-FEED-001]
     spec: 01-product/channels.md
-    notes: "Воркфлоу комітить фід лише за changed і за цим самим прапорцем пропускає запуск, тому поділ фаз має включати зміну publisher.yml."
+    notes: "Дешева фаза (feed-only) у publisher.yml іде до гейта, а коміти гілок feed/state більше не залежать від changed. Сам воркфлоу юніт-тестами не покритий — перевіряється наживо."
 
   - id: REQ-FEED-007
     title: "Сторож свіжості перевіряє вік даних у meta.json і результат останнього запуску"
-    status: decided
-    tests: []
+    status: implemented
+    coverage: full
+    tests: [tests/test_feed_watchdog.py]
     adr: [ADR-0005]
     invariants: [INV-FEED-001]
     spec: 03-operations/runbook.md
@@ -310,9 +313,9 @@ requirements:
     spec: 03-operations/runbook.md
 
   - id: REQ-OPS-003
-    title: "Сторож свіжості повідомляє про відсутність запусків понад 90 хв"
+    title: "Сторож свіжості повідомляє, коли канал даних старіший за поріг або останній запуск невдалий"
     status: implemented
-    coverage: partial
+    coverage: full
     tests: [tests/test_feed_watchdog.py]
     invariants: [INV-FEED-001]
     spec: 03-operations/runbook.md

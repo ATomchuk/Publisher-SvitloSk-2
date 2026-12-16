@@ -88,7 +88,7 @@ invariants:
     statement: "Канал даних не старіший за stale_after_minutes від часу останнього успішного запуску"
     scope: "канал даних, сторож"
     severity: critical
-    check: {type: monitor, refs: [tools/feed_watchdog.py]}
+    check: {type: monitor, refs: [tools/feed_watchdog.py, tests/test_feed_watchdog.py]}
     requirements: [REQ-FEED-005, REQ-FEED-006, REQ-FEED-007, REQ-OPS-003]
     adr: [ADR-0005]
 

@@ -81,6 +81,30 @@ jobs:
           path: state_branch
           fetch-depth: 1
 
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Sync dependencies (cheap phase)
+        working-directory: publisher
+        run: uv sync --frozen
+
+      # ADR-0005: the data feed is rebuilt by every run (cheap phase) and is
+      # never gated; the fingerprint gate below only decides the heavy phase.
+      # The cheap report goes to /tmp so the gate still compares against the
+      # previous heavy run report from the state branch checkout.
+      - name: Publish data feed and heartbeat
+        if: steps.branches.outputs.feed == 'true' && inputs.mode != 'dry-run'
+        working-directory: publisher
+        run: |
+          mkdir -p ../feed_branch ../state_branch
+          uv run python -m publisher.cli feed-only \
+            --state-dir ../state_branch \
+            --feed-dir ../feed_branch \
+            --report-out /tmp/feed-report.json
+
       - name: Manifest fingerprint gate
         id: fingerprint
         if: steps.branches.outputs.feed == 'true' || steps.branches.outputs.state == 'true'
@@ -99,14 +123,7 @@ jobs:
         run: echo "::warning::feed/state branches do not exist yet (launch preparation pending); heavy run skipped."
       - name: No dataset changes, skipping heavy run
         if: steps.fingerprint.outputs.changed == 'false'
-        run: echo "Datasets unchanged since previous run (${{ steps.fingerprint.outputs.reason }}); skipping."
-
-      - name: Set up uv and Python 3.12
-        if: steps.fingerprint.outputs.changed == 'true'
-        uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-          python-version: "3.12"
+        run: echo "Datasets unchanged since previous run (${{ steps.fingerprint.outputs.reason }}); feed refreshed, heavy phase skipped."
 
       - name: Cache Chromium for Playwright
         if: steps.fingerprint.outputs.changed == 'true'
@@ -118,16 +135,10 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-playwright-
 
-      - name: Sync dependencies and install Chromium
+      - name: Install Chromium for graphics rendering
         if: steps.fingerprint.outputs.changed == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: publisher
-        run: |
-          uv sync --frozen
-          uv run playwright install --with-deps chromium
-      - name: Sync dependencies (Chromium cache hit)
-        if: steps.fingerprint.outputs.changed == 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
-        working-directory: publisher
-        run: uv sync --frozen
+        run: uv run playwright install --with-deps chromium
 
       - name: Run publisher
         if: steps.fingerprint.outputs.changed == 'true'
@@ -160,7 +171,7 @@ jobs:
             $REBUILD_ARG
 
       - name: Commit feed branch
-        if: steps.fingerprint.outputs.changed == 'true' && steps.branches.outputs.feed == 'true' && inputs.mode != 'dry-run'
+        if: steps.branches.outputs.feed == 'true' && inputs.mode != 'dry-run'
         working-directory: feed_branch
         run: |
           git config user.name "github-actions[bot]"
@@ -181,7 +192,7 @@ jobs:
           exit 1
 
       - name: Commit state branch
-        if: steps.fingerprint.outputs.changed == 'true' && steps.branches.outputs.state == 'true' && inputs.mode != 'dry-run'
+        if: steps.branches.outputs.state == 'true' && inputs.mode != 'dry-run'
         working-directory: state_branch
         run: |
           git config user.name "github-actions[bot]"

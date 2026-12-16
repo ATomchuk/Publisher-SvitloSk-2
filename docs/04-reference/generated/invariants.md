@@ -17,7 +17,7 @@
 | INV-STATE-001 | Матеріал у стані frozen, unknown_outcome або archived не редагується і не видаляється паблішером | памʼять і всі канали | `critical` | `test` `tests/test_telegram_apply.py` | REQ-TEL-003, REQ-TEL-004, REQ-STATE-004 |
 | INV-STATE-002 | Кожен запис памʼяті має ключ за шаблоном, дозволений стан і валідний хеш | памʼять | `major` | `test` `tests/test_state_report.py` | REQ-STATE-001 |
 | INV-JRN-001 | Журнал подій доби містить кожну подію цільової дати, включно з тими, яких уже немає в останньому зрізі | памʼять, фіналізація журналу | `major` | `test`  | REQ-TEL-009, REQ-STATE-003 |
-| INV-FEED-001 | Канал даних не старіший за stale_after_minutes від часу останнього успішного запуску | канал даних, сторож | `critical` | `monitor` `tools/feed_watchdog.py` | REQ-FEED-005, REQ-FEED-006, REQ-FEED-007, REQ-OPS-003 |
+| INV-FEED-001 | Канал даних не старіший за stale_after_minutes від часу останнього успішного запуску | канал даних, сторож | `critical` | `monitor` `tools/feed_watchdog.py`, `tests/test_feed_watchdog.py` | REQ-FEED-005, REQ-FEED-006, REQ-FEED-007, REQ-OPS-003 |
 | INV-FEED-002 | sha256 у meta.json дорівнює хешу опублікованих байтів daily.json | канал даних | `critical` | `test` `tests/test_feed.py` | REQ-FEED-001, REQ-FEED-004 |
 | INV-REP-001 | Звіт запуску проходить схему і не містить секретів | звіт запуску | `major` | `test` `tests/test_state_report.py` | REQ-STATE-001 |
 | INV-GRAPH-001 | Жодна картинка не рендериться без збігу MANIFEST.sha256, повторний рендер тих самих даних дає ідентичний файл | графіка | `major` | `test` `tests/test_graphics_render.py`, `tests/test_facebook_graphics.py` | REQ-GRAPH-001, REQ-GRAPH-002 |

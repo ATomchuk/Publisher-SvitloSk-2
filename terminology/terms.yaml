@@ -1167,8 +1167,8 @@ terms:
     kind: dataset
     uk: метадані каналу даних meta.json
     en: data feed metadata meta.json
-    definition_uk: Службовий файл метаданих поруч із daily.json за схемою DATA_FEED_META_v1 (ТЗ §4.2).
-    definition_en: The service metadata file published next to daily.json per the DATA_FEED_META_v1 schema (TZ §4.2).
+    definition_uk: Службовий файл метаданих поруч із daily.json за схемою DATA_FEED_META_v2 — heartbeat, сума опублікованих байтів daily.json, результат запуску й політика свіжості (ADR-0005).
+    definition_en: The service metadata file published next to daily.json per the DATA_FEED_META_v2 schema — heartbeat, the published daily.json hash, the run result and the freshness policy (ADR-0005).
     data_paths: [data/meta.json]
     data_branch: true
     status: canonical

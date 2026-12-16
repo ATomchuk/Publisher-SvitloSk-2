@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **50** · `decided`: 9 · `implemented`: 37 · `planned`: 4 · покриття: `full`: 19 · `missing`: 5 · `partial`: 13
+Усього вимог: **50** · `decided`: 6 · `implemented`: 40 · `planned`: 4 · покриття: `full`: 22 · `missing`: 5 · `partial`: 13
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -35,9 +35,9 @@
 | REQ-FEED-002 | Незмінний вміст фіду не переписується | `implemented` | `full` | `tests/test_feed.py` | — | — |
 | REQ-FEED-003 | День tomorrow у фіді waiting до 12:00, ready після, unavailable при технічній помилці | `implemented` | `full` | `tests/test_feed.py` | — | Схема обіцяє алерт для tomorrow: unavailable, але код не надсилає його: canceled/stale завтрашній набір дає unavailable без error, і алерт мовчить. |
 | REQ-FEED-004 | Застаріла дата дає статус stale; помилка сьогоднішніх наборів лишає останній добрий файл | `implemented` | `full` | `tests/test_feed.py` | — | — |
-| REQ-FEED-005 | meta.json містить heartbeat, блок publisher, блок daily і політику свіжості | `decided` | `—` | — | ADR-0005 | — |
-| REQ-FEED-006 | Канал даних перераховується кожним запуском незалежно від fingerprint-гейта | `decided` | `—` | — | ADR-0005 | Воркфлоу комітить фід лише за changed і за цим самим прапорцем пропускає запуск, тому поділ фаз має включати зміну publisher.yml. |
-| REQ-FEED-007 | Сторож свіжості перевіряє вік даних у meta.json і результат останнього запуску | `decided` | `—` | — | ADR-0005 | — |
+| REQ-FEED-005 | meta.json містить heartbeat, блок publisher, блок daily і політику свіжості | `implemented` | `full` | `tests/test_feed.py` | ADR-0005 | — |
+| REQ-FEED-006 | Канал даних перераховується кожним запуском незалежно від fingerprint-гейта | `implemented` | `partial` | `tests/test_feed.py` | ADR-0005 | Дешева фаза (feed-only) у publisher.yml іде до гейта, а коміти гілок feed/state більше не залежать від changed. Сам воркфлоу юніт-тестами не покритий — перевіряється наживо. |
+| REQ-FEED-007 | Сторож свіжості перевіряє вік даних у meta.json і результат останнього запуску | `implemented` | `full` | `tests/test_feed_watchdog.py` | ADR-0005 | — |
 | REQ-STATE-001 | Памʼять читається й пишеться атомарно, валідується схемою; пошкоджена — публікацій немає | `implemented` | `full` | `tests/test_state_report.py` | — | — |
 | REQ-STATE-002 | Памʼять і звіт лежать на гілці state, а не в кеші чи артефактах | `implemented` | `missing` | — | ADR-0001 | Не перевіряється автоматично: це властивість воркфлоу, не коду. |
 | REQ-STATE-003 | Історія в системі обмежена 35 добами; журнал подій і добові звіти зберігаються на гілці state | `decided` | `—` | — | ADR-0006, ADR-0003 | — |
@@ -47,7 +47,7 @@
 | REQ-GRAPH-003 | Зображення відповідають golden-еталонам у межах допуску | `implemented` | `partial` | `tests/test_facebook_graphics.py` | — | Etalony Telegram (обкладинки, ГПВ) мають хеші, але тести їх не порівнюють. |
 | REQ-OPS-001 | Перелік режимів CLI фіксований; незавершені режими повідомляють про заглушку | `implemented` | `partial` | `tests/test_cli.py` | — | Тести покривають перелік і загальну поведінку; окремих тестів для telegram-only/facebook-only немає. |
 | REQ-OPS-002 | Алерт адміністратору надсилається одним повідомленням без секретів і не валить запуск | `implemented` | `partial` | `tests/test_alerts.py` | — | — |
-| REQ-OPS-003 | Сторож свіжості повідомляє про відсутність запусків понад 90 хв | `implemented` | `partial` | `tests/test_feed_watchdog.py` | — | — |
+| REQ-OPS-003 | Сторож свіжості повідомляє, коли канал даних старіший за поріг або останній запуск невдалий | `implemented` | `full` | `tests/test_feed_watchdog.py` | — | — |
 | REQ-OPS-004 | Fingerprint-гейт пропускає важку фазу за відсутності змін і враховує часові вікна та стан | `implemented` | `full` | `tests/test_feed_fingerprint.py` | — | Гейт пропускає весь запуск, а не лише важку фазу — причина проблем зі свіжістю (ADR-0005). |
 | REQ-OPS-005 | Коди виходу CLI стабільні: 0 для ok і partial, 1 для failed, 2 для заглушок | `implemented` | `partial` | `tests/test_cli.py` | — | Окремих тестів на код 2 і на exit 1 для failed немає. |
 | REQ-OPS-006 | Кожен клас збою має документовану дію оператора й перевірку після відновлення | `implemented` | `missing` | — | — | Процедури описані в recovery.md; автоматичної перевірки немає. |

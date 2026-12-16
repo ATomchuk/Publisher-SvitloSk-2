@@ -1,9 +1,14 @@
-"""Data feed generation (TZ section 4.2): daily.json + meta.json.
+"""Data feed generation (ADR-0005): daily.json + meta.json v2 with heartbeat.
 
-Publication order is atomic: daily.json first, then its SHA-256 in
-meta.json. An invalid today slice keeps the last good file, except the
-stale-date rule which replaces an outdated file with an explicit
-``stale`` day so clients never mistake yesterday for today.
+Publication order is atomic: daily.json first, then its SHA-256 in meta.json.
+An invalid today slice keeps the last good file, except the stale-date rule which
+replaces an outdated file with an explicit ``stale`` day so clients never mistake
+yesterday for today.
+
+ADR-0005 adds a heartbeat: every successful run refreshes ``meta.json`` (at most
+once per ``FEED_HEARTBEAT_MINUTES``) even when ``daily.json`` content is
+unchanged, so clients and the watchdog can tell "nothing changed" from "publisher
+is dead". ``daily.json`` itself is rewritten only when its content changes.
 """
 
 from __future__ import annotations
@@ -22,20 +27,36 @@ from publisher.errors import PublisherError
 from publisher.model import AddressSlice, Event, Profile
 from publisher.source import SourceSnapshot
 from publisher.telegram_materials import _settlement_display, uk_sort_key
-from publisher.timectx import KYIV, RunContext
+from publisher.timectx import KYIV, RunContext, parse_dt
 from publisher.validation import SchemaValidator
 
 DAILY_SCHEMA = "DATA_FEED_DAILY_v1.schema.json"
-META_SCHEMA = "DATA_FEED_META_v1.schema.json"
+META_SCHEMA = "DATA_FEED_META_v2.schema.json"
 FEED_MATERIAL_KEY = "feed:daily_contract"
 STATE_RANK = {"upcoming": 0, "active": 0, "completed": 1, "restored": 1, "canceled": 1}
+
+#: How often ``meta.generated_at`` is refreshed when daily content is unchanged.
+FEED_HEARTBEAT_MINUTES = 60
+#: Client-facing expectation advertised in ``meta.freshness``.
+EXPECT_UPDATE_EVERY_MINUTES = 60
+#: Age threshold after which the feed is considered stale (watchdog and clients).
+STALE_AFTER_MINUTES = 90
 
 
 @dataclass
 class FeedBuild:
-    """Outcome of one feed build attempt."""
+    """Outcome of one feed build attempt.
 
-    action: str  # created | edited | unchanged | frozen
+    ``daily_bytes`` and ``meta_bytes`` are the bytes to publish; ``None`` means
+    "keep the file that is already on the branch". Actions:
+
+    * ``created`` / ``edited`` — daily content changed, both files are written;
+    * ``heartbeat`` — daily content unchanged, only meta.json is refreshed;
+    * ``unchanged`` — nothing to write (heartbeat window not reached);
+    * ``frozen`` — today's datasets are not usable, existing file kept.
+    """
+
+    action: str  # created | edited | heartbeat | unchanged | frozen
     daily: dict[str, Any] | None = None
     daily_bytes: bytes | None = None
     meta_bytes: bytes | None = None
@@ -183,6 +204,21 @@ def _today_usable(snapshot: SourceSnapshot) -> bool:
     )
 
 
+def _heartbeat_due(
+    existing_meta: dict[str, Any] | None,
+    now: datetime,
+    heartbeat_minutes: int,
+) -> bool:
+    """True when ``meta.json`` must be refreshed even without content changes."""
+    if existing_meta is None:
+        return True
+    raw = existing_meta.get("generated_at") or existing_meta.get("updated_at")
+    parsed = parse_dt(raw) if isinstance(raw, str) else None
+    if parsed is None:
+        return True
+    return (now - parsed).total_seconds() >= heartbeat_minutes * 60
+
+
 def build_daily(
     *,
     snapshot: SourceSnapshot,
@@ -190,11 +226,19 @@ def build_daily(
     profile: Profile | None,
     ctx: RunContext,
     existing_daily: dict[str, Any] | None,
+    existing_daily_bytes: bytes | None = None,
+    existing_meta: dict[str, Any] | None = None,
+    run_id: str = "",
+    result: str = "ok",
+    data_age_seconds: int = 0,
+    heartbeat_minutes: int = FEED_HEARTBEAT_MINUTES,
+    expect_update_every_minutes: int = EXPECT_UPDATE_EVERY_MINUTES,
+    stale_after_minutes: int = STALE_AFTER_MINUTES,
     community_id: str = "UA68040390000011141",
     community_name: str = "Старокостянтинівська міська територіальна громада",
     validator: SchemaValidator | None = None,
 ) -> FeedBuild:
-    """Build the next daily.json payload honouring readiness/freeze rules."""
+    """Build the next feed files honouring readiness, freeze and heartbeat rules."""
     validator = validator or SchemaValidator()
     tomorrow = _tomorrow_day(
         snapshot=snapshot, address_slices=address_slices, profile=profile, ctx=ctx
@@ -243,47 +287,100 @@ def build_daily(
         "days": [today, tomorrow],
     }
 
+    daily_changed = True
     if existing_daily is not None:
         existing_cmp = copy.deepcopy(existing_daily)
         candidate_cmp = copy.deepcopy(candidate)
         existing_cmp.pop("updated_at", None)
         candidate_cmp.pop("updated_at", None)
-        if existing_cmp == candidate_cmp:
-            return FeedBuild(action="unchanged", daily=existing_daily, reason="payload_unchanged")
+        daily_changed = existing_cmp != candidate_cmp
 
-    daily_errors = validator.validate_own(DAILY_SCHEMA, candidate)
-    if daily_errors:
-        raise PublisherError(f"daily schema: {daily_errors[0]}")
-    daily_bytes = serialize_feed(candidate)
+    published_bytes: bytes
+    if daily_changed:
+        daily_errors = validator.validate_own(DAILY_SCHEMA, candidate)
+        if daily_errors:
+            raise PublisherError(f"daily schema: {daily_errors[0]}")
+        published_bytes = serialize_feed(candidate)
+        published_daily = candidate
+    else:
+        # Content is identical: keep published bytes untouched and hash exactly
+        # the bytes that are already on the branch.
+        assert existing_daily is not None
+        published_daily = existing_daily
+        published_bytes = existing_daily_bytes or serialize_feed(existing_daily)
+
+    heartbeat_due = _heartbeat_due(existing_meta, ctx.now, heartbeat_minutes)
+    if not daily_changed and not heartbeat_due:
+        return FeedBuild(
+            action="unchanged",
+            daily=published_daily,
+            reason="payload_unchanged_heartbeat_fresh",
+        )
     meta: dict[str, Any] = {
-        "version": 1,
-        "updated_at": candidate["updated_at"],
+        "schema_version": 2,
+        "generated_at": ctx.now.isoformat(),
         "dates": [ctx.today.isoformat(), ctx.tomorrow.isoformat()],
-        "sha256": hashlib.sha256(daily_bytes).hexdigest(),
+        "daily": {
+            "path": "data/daily.json",
+            "sha256": hashlib.sha256(published_bytes).hexdigest(),
+            "bytes": len(published_bytes),
+            "schema_version": 1,
+        },
+        "publisher": {
+            "run_id": run_id or ctx.run_id(),
+            "result": result,
+            "data_age_seconds": max(int(data_age_seconds), 0),
+        },
+        "freshness": {
+            "expect_update_every_minutes": expect_update_every_minutes,
+            "stale_after_minutes": stale_after_minutes,
+        },
     }
     meta_errors = validator.validate_own(META_SCHEMA, meta)
     if meta_errors:
         raise PublisherError(f"meta schema: {meta_errors[0]}")
+    action = "heartbeat"
+    if daily_changed:
+        action = "created" if existing_daily is None else "edited"
     return FeedBuild(
-        action="created" if existing_daily is None else "edited",
-        daily=candidate,
-        daily_bytes=daily_bytes,
+        action=action,
+        daily=published_daily,
+        daily_bytes=published_bytes if daily_changed else None,
         meta_bytes=serialize_feed(meta),
     )
 
 
-def read_existing_daily(feed_dir: Path) -> dict[str, Any] | None:
-    """Read the currently published daily.json, if any."""
-    path = feed_dir / "data" / "daily.json"
+def _read_json(path: Path, what: str) -> dict[str, Any] | None:
     if not path.exists():
         return None
     try:
         loaded = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        raise PublisherError(f"existing daily.json unreadable: {exc}") from exc
+        raise PublisherError(f"existing {what} unreadable: {exc}") from exc
     if not isinstance(loaded, dict):
-        raise PublisherError("existing daily.json is not an object")
+        raise PublisherError(f"existing {what} is not an object")
     return loaded
+
+
+def read_existing_daily(feed_dir: Path) -> dict[str, Any] | None:
+    """Read the currently published daily.json, if any."""
+    return _read_json(feed_dir / "data" / "daily.json", "daily.json")
+
+
+def read_existing_daily_bytes(feed_dir: Path) -> bytes | None:
+    """Read the raw bytes of the published daily.json (the hashed artifact)."""
+    path = feed_dir / "data" / "daily.json"
+    if not path.exists():
+        return None
+    try:
+        return path.read_bytes()
+    except OSError as exc:
+        raise PublisherError(f"existing daily.json unreadable: {exc}") from exc
+
+
+def read_existing_meta(feed_dir: Path) -> dict[str, Any] | None:
+    """Read the currently published meta.json, if any."""
+    return _read_json(feed_dir / "data" / "meta.json", "meta.json")
 
 
 def _atomic_write(path: Path, payload: bytes) -> None:
@@ -299,9 +396,9 @@ def _atomic_write(path: Path, payload: bytes) -> None:
 
 
 def write_feed(feed_dir: Path, build: FeedBuild) -> None:
-    """Publish daily.json then meta.json atomically (meta only after daily)."""
-    if build.daily_bytes is None or build.meta_bytes is None:
-        return
+    """Publish changed files in order: daily.json first, then meta.json."""
     data_dir = feed_dir / "data"
-    _atomic_write(data_dir / "daily.json", build.daily_bytes)
-    _atomic_write(data_dir / "meta.json", build.meta_bytes)
+    if build.daily_bytes is not None:
+        _atomic_write(data_dir / "daily.json", build.daily_bytes)
+    if build.meta_bytes is not None:
+        _atomic_write(data_dir / "meta.json", build.meta_bytes)

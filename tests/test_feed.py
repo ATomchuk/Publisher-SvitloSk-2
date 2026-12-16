@@ -1,13 +1,21 @@
-"""Data feed builder tests (TZ section 4.2, phase 1 step 4)."""
+"""Data feed builder tests (TZ section 4.2; contract v2 — ADR-0005)."""
 
 import hashlib
 import json
 import shutil
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from publisher.canonical import sha256_of_dataset
-from publisher.feed import build_daily, read_existing_daily, serialize_feed, write_feed
+from publisher.feed import (
+    EXPECT_UPDATE_EVERY_MINUTES,
+    FEED_HEARTBEAT_MINUTES,
+    STALE_AFTER_MINUTES,
+    build_daily,
+    read_existing_daily,
+    serialize_feed,
+    write_feed,
+)
 from publisher.model import parse_address_slice, parse_profile
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, SourceClient
@@ -18,6 +26,8 @@ from publisher.validation import SchemaValidator
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CTX_AM = RunContext.fix(now=datetime(2026, 12, 11, 10, 0, tzinfo=KYIV))
 CTX_PM = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+CTX_AM_LATER = RunContext.fix(now=datetime(2026, 12, 11, 11, 30, tzinfo=KYIV))
+VALIDATOR = SchemaValidator()
 
 
 def _snapshot_and_slices(root: Path, ctx: RunContext):
@@ -32,7 +42,17 @@ def _snapshot_and_slices(root: Path, ctx: RunContext):
     return snapshot, slices, profile
 
 
-def _build(root: Path, ctx: RunContext, existing=None):
+def _build(
+    root: Path,
+    ctx: RunContext,
+    existing=None,
+    *,
+    existing_bytes: bytes | None = None,
+    existing_meta: dict | None = None,
+    run_id: str = "20261211T080000Z-test",
+    result: str = "ok",
+    data_age_seconds: int = 5,
+):
     snapshot, slices, profile = _snapshot_and_slices(root, ctx)
     return build_daily(
         snapshot=snapshot,
@@ -40,7 +60,17 @@ def _build(root: Path, ctx: RunContext, existing=None):
         profile=profile,
         ctx=ctx,
         existing_daily=existing,
+        existing_daily_bytes=existing_bytes,
+        existing_meta=existing_meta,
+        run_id=run_id,
+        result=result,
+        data_age_seconds=data_age_seconds,
     )
+
+
+def _meta_of(build) -> dict:
+    assert build.meta_bytes is not None
+    return json.loads(build.meta_bytes.decode("utf-8"))
 
 
 def test_build_before_noon_tomorrow_waiting() -> None:
@@ -51,16 +81,32 @@ def test_build_before_noon_tomorrow_waiting() -> None:
     assert daily["days"][0]["status"] == "ready"
     assert daily["days"][1]["status"] == "waiting"
     assert daily["days"][1]["localities"] == []
-    validator = SchemaValidator()
-    assert validator.validate_own("DATA_FEED_DAILY_v1.schema.json", daily) == []
+    assert VALIDATOR.validate_own("DATA_FEED_DAILY_v1.schema.json", daily) == []
     events = [e for loc in daily["days"][0]["localities"] for e in loc["events"]]
     assert events and all(e["id"].startswith(("em-", "pl-")) for e in events)
     assert all(isinstance(s, str) for e in events for s in e["streets"])
-    meta = json.loads(build.meta_bytes.decode("utf-8"))
-    assert meta["sha256"] == hashlib.sha256(build.daily_bytes).hexdigest()
+    meta = _meta_of(build)
+    assert meta["schema_version"] == 2
+    assert meta["daily"]["sha256"] == hashlib.sha256(build.daily_bytes).hexdigest()
+    assert meta["daily"]["bytes"] == len(build.daily_bytes)
+    assert meta["daily"]["schema_version"] == 1
     assert meta["dates"] == ["2026-12-11", "2026-12-12"]
-    assert validator.validate_own("DATA_FEED_META_v1.schema.json", meta) == []
+    assert meta["publisher"]["run_id"] == "20261211T080000Z-test"
+    assert meta["publisher"]["result"] == "ok"
+    assert meta["publisher"]["data_age_seconds"] == 5
+    assert meta["freshness"] == {
+        "expect_update_every_minutes": EXPECT_UPDATE_EVERY_MINUTES,
+        "stale_after_minutes": STALE_AFTER_MINUTES,
+    }
+    assert VALIDATOR.validate_own("DATA_FEED_META_v2.schema.json", meta) == []
     assert build.daily_bytes.endswith(b"\n") and not build.daily_bytes.endswith(b"\n\n")
+
+
+def test_meta_reports_run_result_and_age() -> None:
+    build = _build(FIXTURES, CTX_AM, result="partial", data_age_seconds=420)
+    meta = _meta_of(build)
+    assert meta["publisher"]["result"] == "partial"
+    assert meta["publisher"]["data_age_seconds"] == 420
 
 
 def test_tomorrow_ready_after_noon() -> None:
@@ -99,6 +145,7 @@ def test_frozen_when_today_invalid_and_stale_on_old_file(tmp_path: Path) -> None
 
     frozen = _build(root, CTX_AM, existing=None)
     assert frozen.action == "frozen" and frozen.daily is None
+    assert frozen.meta_bytes is None
 
     valid = _build(FIXTURES, CTX_AM)
     assert valid.daily is not None
@@ -121,13 +168,62 @@ def test_write_and_unchanged_roundtrip(tmp_path: Path) -> None:
     write_feed(feed_dir, build)
     daily_bytes = (feed_dir / "data" / "daily.json").read_bytes()
     meta = json.loads((feed_dir / "data" / "meta.json").read_text(encoding="utf-8"))
-    assert meta["sha256"] == hashlib.sha256(daily_bytes).hexdigest()
+    assert meta["daily"]["sha256"] == hashlib.sha256(daily_bytes).hexdigest()
 
     existing = read_existing_daily(feed_dir)
     assert existing == build.daily
-    again = _build(FIXTURES, CTX_AM, existing=existing)
+    # Same content, heartbeat still fresh: nothing is rewritten.
+    again = _build(
+        FIXTURES, CTX_AM, existing=existing, existing_bytes=daily_bytes, existing_meta=meta
+    )
     assert again.action == "unchanged"
+    assert again.daily_bytes is None and again.meta_bytes is None
     assert serialize_feed(existing) == daily_bytes
+
+
+def test_heartbeat_updates_meta_when_content_unchanged(tmp_path: Path) -> None:
+    feed_dir = tmp_path / "feed"
+    build = _build(FIXTURES, CTX_AM)
+    write_feed(feed_dir, build)
+    daily_bytes = (feed_dir / "data" / "daily.json").read_bytes()
+    meta_before = json.loads((feed_dir / "data" / "meta.json").read_text(encoding="utf-8"))
+
+    # Content identical but the previous heartbeat is older than the window.
+    stale_meta = dict(meta_before)
+    heartbeat_old = CTX_AM.now - timedelta(minutes=FEED_HEARTBEAT_MINUTES + 5)
+    stale_meta["generated_at"] = heartbeat_old.isoformat()
+    heartbeat = _build(
+        FIXTURES,
+        CTX_AM_LATER,
+        existing=read_existing_daily(feed_dir),
+        existing_bytes=daily_bytes,
+        existing_meta=stale_meta,
+        run_id="later-run",
+    )
+    assert heartbeat.action == "heartbeat"
+    assert heartbeat.daily_bytes is None  # daily.json is not rewritten
+    assert heartbeat.daily is not None
+    write_feed(feed_dir, heartbeat)
+    assert (feed_dir / "data" / "daily.json").read_bytes() == daily_bytes
+    meta_after = json.loads((feed_dir / "data" / "meta.json").read_text(encoding="utf-8"))
+    assert meta_after["generated_at"] == CTX_AM_LATER.now.isoformat()
+    assert meta_after["publisher"]["run_id"] == "later-run"
+    assert meta_after["daily"]["sha256"] == hashlib.sha256(daily_bytes).hexdigest()
+    assert VALIDATOR.validate_own("DATA_FEED_META_v2.schema.json", meta_after) == []
+
+
+def test_heartbeat_suppressed_within_window() -> None:
+    build = _build(FIXTURES, CTX_AM)
+    meta = _meta_of(build)
+    again = _build(
+        FIXTURES,
+        CTX_AM,
+        existing=build.daily,
+        existing_bytes=build.daily_bytes,
+        existing_meta=meta,
+    )
+    assert again.action == "unchanged"
+    assert again.meta_bytes is None
 
 
 def test_runner_feed_only_publishes_and_records_state(tmp_path: Path) -> None:
@@ -164,3 +260,31 @@ def test_runner_feed_only_publishes_and_records_state(tmp_path: Path) -> None:
     )
     assert second.feed_action == "unchanged"
     assert second.report["outputs"]["feed"]["skipped"] == 1
+
+
+def test_runner_heartbeat_keeps_daily_bytes(tmp_path: Path) -> None:
+    fetcher = FixtureFetcher(FIXTURES)
+    store = FileStateStore(tmp_path / "state.json")
+    feed_dir = tmp_path / "feed"
+    run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX_AM,
+        mode="feed-only",
+        state_store=store,
+        write_state=True,
+        feed_dir=feed_dir,
+    )
+    daily_before = (feed_dir / "data" / "daily.json").read_bytes()
+    heartbeat = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX_AM_LATER,
+        mode="feed-only",
+        state_store=store,
+        write_state=True,
+        feed_dir=feed_dir,
+    )
+    assert heartbeat.feed_action == "heartbeat"
+    assert heartbeat.report["outputs"]["feed"]["edited"] == 1
+    assert (feed_dir / "data" / "daily.json").read_bytes() == daily_before
+    meta = json.loads((feed_dir / "data" / "meta.json").read_text(encoding="utf-8"))
+    assert meta["generated_at"] == CTX_AM_LATER.now.isoformat()

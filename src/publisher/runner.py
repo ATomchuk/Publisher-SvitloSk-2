@@ -18,7 +18,14 @@ from publisher.errors import PublisherError, SchemaInvalid, SourceUnavailable
 from publisher.facebook_apply import FacebookOutcome, apply_facebook
 from publisher.facebook_client import FacebookClient
 from publisher.facebook_materials import build_facebook_desireds
-from publisher.feed import FEED_MATERIAL_KEY, build_daily, read_existing_daily, write_feed
+from publisher.feed import (
+    FEED_MATERIAL_KEY,
+    build_daily,
+    read_existing_daily,
+    read_existing_daily_bytes,
+    read_existing_meta,
+    write_feed,
+)
 from publisher.model import (
     AddressSlice,
     GpvSlice,
@@ -44,7 +51,7 @@ from publisher.telegram_materials import (
     load_months_genitive,
     render_drafts,
 )
-from publisher.timectx import KYIV, RunContext, iso
+from publisher.timectx import KYIV, RunContext, iso, parse_dt
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEXT_MODES = frozenset({"full", "dry-run", "telegram-only"})
@@ -114,6 +121,14 @@ def _data_quality(
             "examples": missing_profile,
         }
     return quality or None
+
+
+def _source_data_age(snapshot: SourceSnapshot, ctx: RunContext) -> int:
+    """Age of the parser manifest in seconds (0 when unknown or in the future)."""
+    parsed = parse_dt(snapshot.manifest_generated_at)
+    if parsed is None:
+        return 0
+    return max(int((ctx.now - parsed).total_seconds()), 0)
 
 
 def run_core(
@@ -476,12 +491,19 @@ def run_core(
     if mode in ("full", "dry-run", "feed-only") and feed_dir is not None:
         try:
             existing_daily = read_existing_daily(feed_dir)
+            existing_daily_bytes = read_existing_daily_bytes(feed_dir)
+            existing_meta = read_existing_meta(feed_dir)
             build = build_daily(
                 snapshot=snapshot,
                 address_slices=address_slices,
                 profile=profile,
                 ctx=ctx,
                 existing_daily=existing_daily,
+                existing_daily_bytes=existing_daily_bytes,
+                existing_meta=existing_meta,
+                run_id=ctx.run_id(),
+                result=result,
+                data_age_seconds=_source_data_age(snapshot, ctx),
                 community_id=profile.community_id if profile else "UA68040390000011141",
                 community_name=profile.community_name
                 if profile
@@ -501,53 +523,58 @@ def run_core(
                 feed_frozen.append(FEED_MATERIAL_KEY)
             elif build.action == "unchanged":
                 feed_counters["skipped"] += 1
+            elif build.action == "heartbeat":
+                # meta.json is refreshed even though daily.json is untouched.
+                feed_counters["edited"] += 1
+                if mode != "dry-run":
+                    write_feed(feed_dir, build)
             else:
                 feed_counters[build.action] += 1
                 if mode != "dry-run":
                     write_feed(feed_dir, build)
-                    if state_data is not None and build.daily_bytes is not None:
-                        materials = state_data.setdefault("materials", [])
-                        assert isinstance(materials, list)
-                        event_ids = [
-                            event["id"]
-                            for day in (build.daily or {}).get("days", [])
-                            for locality in day.get("localities", [])
-                            for event in locality.get("events", [])
-                        ]
-                        record = next(
-                            (
-                                m
-                                for m in materials
-                                if isinstance(m, dict)
-                                and m.get("material_key") == FEED_MATERIAL_KEY
-                            ),
-                            None,
-                        )
-                        new_record: dict[str, Any] = {
-                            "material_key": FEED_MATERIAL_KEY,
-                            "channel": "feed",
-                            "target_date": None,
-                            "role": "daily_contract",
-                            "remote_id": None,
-                            "content_hash": hashlib.sha256(build.daily_bytes).hexdigest(),
-                            "source_datasets": [
-                                "emergency/today",
-                                "planned/today",
-                                "emergency/tomorrow",
-                                "planned/tomorrow",
-                            ],
-                            "event_uids": sorted(event_ids),
-                            "first_published_at": (record or {}).get("first_published_at")
-                            or ctx.now.isoformat(),
-                            "last_edited_at": ctx.now.isoformat(),
-                            "op_state": "active",
-                            "last_error": None,
-                            "cleanup_attempts": 0,
-                        }
-                        if record is None:
-                            materials.append(new_record)
-                        else:
-                            record.update(new_record)
+
+            if build.daily_bytes is not None and mode != "dry-run" and state_data is not None:
+                materials = state_data.setdefault("materials", [])
+                assert isinstance(materials, list)
+                event_ids = [
+                    event["id"]
+                    for day in (build.daily or {}).get("days", [])
+                    for locality in day.get("localities", [])
+                    for event in locality.get("events", [])
+                ]
+                record = next(
+                    (
+                        m
+                        for m in materials
+                        if isinstance(m, dict) and m.get("material_key") == FEED_MATERIAL_KEY
+                    ),
+                    None,
+                )
+                new_record: dict[str, Any] = {
+                    "material_key": FEED_MATERIAL_KEY,
+                    "channel": "feed",
+                    "target_date": None,
+                    "role": "daily_contract",
+                    "remote_id": None,
+                    "content_hash": hashlib.sha256(build.daily_bytes).hexdigest(),
+                    "source_datasets": [
+                        "emergency/today",
+                        "planned/today",
+                        "emergency/tomorrow",
+                        "planned/tomorrow",
+                    ],
+                    "event_uids": sorted(event_ids),
+                    "first_published_at": (record or {}).get("first_published_at")
+                    or ctx.now.isoformat(),
+                    "last_edited_at": ctx.now.isoformat(),
+                    "op_state": "active",
+                    "last_error": None,
+                    "cleanup_attempts": 0,
+                }
+                if record is None:
+                    materials.append(new_record)
+                else:
+                    record.update(new_record)
 
     if write_state and state_store is not None and state_data is not None and fatal_error is None:
         try:
