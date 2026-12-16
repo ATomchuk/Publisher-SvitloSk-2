@@ -18,7 +18,7 @@
               "start_time": "10:00",
               "starts_at": "2026-12-16T10:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Велика Закузьминська",
                 "вул. Кондратюка",
@@ -44,7 +44,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-16T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Коцюбинського",
                 "вул. Миру",
@@ -72,5 +72,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-16T00:03:47.248703+02:00"
+  "updated_at": "2026-12-16T11:21:04.094024+02:00"
 }
