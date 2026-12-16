@@ -26,6 +26,13 @@ invariants:
     check: {type: test, refs: [tests/test_source.py]}
     requirements: [REQ-SRC-001, REQ-SRC-003]
 
+  - id: INV-SRC-003
+    statement: "Суперечливий або не підтверджений стан набору (canceled з активними подіями, stale, помилка) не публікується і не проходить мовчки"
+    scope: "перевірка джерела, матеріали, алерти"
+    severity: critical
+    check: {type: test, refs: [tests/test_source.py, tests/test_alerts.py]}
+    requirements: [REQ-SRC-006, REQ-OPS-008]
+
   - id: INV-TEL-001
     statement: "До 12:00 Europe/Kyiv прогнозних матеріалів не існує"
     scope: "Telegram, Facebook"
@@ -112,6 +119,20 @@ invariants:
     severity: major
     check: {type: test, refs: [tests/test_graphics_render.py, tests/test_facebook_graphics.py]}
     requirements: [REQ-GRAPH-001, REQ-GRAPH-002]
+
+  - id: INV-GRAPH-002
+    statement: "Зображення ГПВ не створюється для нерисувального статусу зрізу (expired, waiting, unparsed)"
+    scope: "графіка"
+    severity: major
+    check: {type: test, refs: [tests/test_graphics_render.py]}
+    requirements: [REQ-TEL-010, REQ-TEL-014]
+
+  - id: INV-FEED-003
+    statement: "Проблемний день у каналі даних (недоступне завтра або застаріле сьогодні) не проходить без сигналу адміністратору"
+    scope: "канал даних, алерти"
+    severity: major
+    check: {type: test, refs: [tests/test_feed.py]}
+    requirements: [REQ-FEED-008]
 
   - id: INV-DOC-001
     statement: "Кожна вимога зі статусом implemented має тест, а кожен тест документації — актуальний ID"

@@ -12,6 +12,7 @@ from publisher.feed import (
     FEED_HEARTBEAT_MINUTES,
     STALE_AFTER_MINUTES,
     build_daily,
+    feed_alert_keys,
     read_existing_daily,
     serialize_feed,
     write_feed,
@@ -288,3 +289,26 @@ def test_runner_heartbeat_keeps_daily_bytes(tmp_path: Path) -> None:
     assert (feed_dir / "data" / "daily.json").read_bytes() == daily_before
     meta = json.loads((feed_dir / "data" / "meta.json").read_text(encoding="utf-8"))
     assert meta["generated_at"] == CTX_AM_LATER.now.isoformat()
+
+
+def test_feed_alert_keys_for_unavailable_tomorrow_and_stale_today() -> None:
+    """ADR-0005/data-feed: a broken tomorrow and a stale today deserve an alert."""
+    from publisher.feed import FeedBuild
+
+    build = FeedBuild(
+        action="edited",
+        daily={
+            "days": [
+                {"status": "stale"},
+                {"status": "unavailable"},
+            ]
+        },
+    )
+    assert feed_alert_keys(build) == ["feed:today_stale", "feed:tomorrow_unavailable"]
+
+    ready = FeedBuild(
+        action="edited",
+        daily={"days": [{"status": "ready"}, {"status": "waiting"}]},
+    )
+    assert feed_alert_keys(ready) == []
+    assert feed_alert_keys(FeedBuild(action="unchanged")) == []

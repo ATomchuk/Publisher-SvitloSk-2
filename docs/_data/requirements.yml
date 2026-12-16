@@ -53,6 +53,15 @@ requirements:
     tests: [tests/test_source.py]
     notes: "Назви в текстах постів (м. Старокостянтинів, заголовки) ще частково зашиті, плюс запасні назви у feed.py/runner.py; схема каналу даних фіксує community.id як const, тож реплікація на іншу громаду не пройде валідацію — виправляється ADR-0007 (proposed)."
 
+  - id: REQ-SRC-006
+    title: "Адресний зріз зі статусом canceled, що містить активні події, є помилкою цілісності — з нього нічого не публікується"
+    status: implemented
+    coverage: full
+    tests: [tests/test_source.py]
+    invariants: [INV-SRC-003]
+    spec: 02-spec/source-contract.md
+    notes: "Перевірка після збігу SHA: error=canceled_with_active, матеріали заморожуються, алерт — через категорію помилок наборів."
+
   # ---------------------------------------------------------------- Telegram
   - id: REQ-TEL-001
     title: "Текст Telegram екранується, ліміти 4096/1024 рахуються після розмітки в UTF-16"
@@ -134,7 +143,7 @@ requirements:
     coverage: full
     tests: [tests/test_graphics_render.py]
     invariants: [INV-GRAPH-001]
-    notes: "Гейт на статус expired відсутній: будь-який цілісний ГПВ-зріз передається в рендер, тому фото за минулу дату може намалюватися."
+    notes: "З 2026-12-16 рендер відмовляє для будь-якого статусу, крім initial/updated/canceled; expired більше не малюється."
 
   - id: REQ-TEL-011
     title: "Порядок і сортування за українською абеткою; готові рядки будинків беруться без змін; порожні населені пункти пости не створюють"
@@ -160,6 +169,15 @@ requirements:
     tests: [tests/test_telegram_materials.py]
     spec: 02-spec/territories.md
     notes: "Позитивні стани покриті; сценарій зниклої події без завершення — ні."
+
+  - id: REQ-TEL-014
+    title: "ГПВ зі статусом expired або іншим нерисувальним ніколи не рендериться на фото"
+    status: implemented
+    coverage: full
+    tests: [tests/test_graphics_render.py]
+    invariants: [INV-GRAPH-002]
+    spec: 02-spec/telegram.md
+    notes: "Гейт у graphics/gpv.check_renderable; залежний фото-матеріал заморожується й потрапляє в алерт."
 
   # ---------------------------------------------------------------- Facebook
   - id: REQ-FB-001
@@ -247,6 +265,15 @@ requirements:
     adr: [ADR-0005]
     invariants: [INV-FEED-001]
     spec: 03-operations/runbook.md
+
+  - id: REQ-FEED-008
+    title: "Недоступний завтрашній день або застарілий сьогоднішній у каналі даних дає сигнал адміністратору"
+    status: implemented
+    coverage: full
+    tests: [tests/test_feed.py]
+    invariants: [INV-FEED-003]
+    spec: 02-spec/data-feed.md
+    notes: "Ключі feed:tomorrow_unavailable і feed:today_stale додаються у звіт лише коли вміст фіду справді змінився, щоб не спамити щогодини."
 
   # ---------------------------------------------------------------- памʼять і звіт
   - id: REQ-STATE-001
@@ -359,6 +386,15 @@ requirements:
     adr: [ADR-0005]
     spec: 03-operations/monitoring.md
     notes: "Поточна реалізація дивиться лише час запуску (REQ-OPS-003)."
+
+  - id: REQ-OPS-008
+    title: "Алерт повідомляє про набори з не підтвердженим статусом (stale, canceled, помилка), крім штатного waiting"
+    status: implemented
+    coverage: full
+    tests: [tests/test_alerts.py]
+    invariants: [INV-SRC-003]
+    spec: 03-operations/monitoring.md
+    notes: "Тихі статуси: ok і waiting для адресних наборів; initial/updated/canceled/waiting/expired для ГПВ. Набори з error уже покриті окремою категорією."
 
   # ---------------------------------------------------------------- документація
   - id: REQ-DOC-001

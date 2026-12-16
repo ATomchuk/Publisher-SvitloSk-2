@@ -39,6 +39,28 @@ def test_clean_run_produces_no_alert() -> None:
     assert build_alert(_report()) is None
 
 
+def test_unconfirmed_dataset_status_is_reported() -> None:
+    """TZ 2.6: stale/canceled address slices deserve an explicit alert."""
+    report = _report(
+        datasets={
+            "emergency/today": {"status": "ok", "error": None},
+            "planned/today": {"status": "canceled", "error": None},
+            "gpv/tomorrow": {"status": "waiting", "error": None},
+        }
+    )
+    text = build_alert(report)
+    assert text is not None
+    assert "не підтверджені" in text
+    assert "planned/today" in text
+    assert "emergency/today" not in text
+    assert "gpv/tomorrow" not in text
+
+
+def test_gpv_expired_is_not_reported_as_unconfirmed() -> None:
+    report = _report(datasets={"gpv/today": {"status": "expired", "error": None}})
+    assert build_alert(report) is None
+
+
 def test_unknown_outcome_is_critical() -> None:
     text = build_alert(_report(result="partial", unknown_outcomes=["telegram:city:2026-12-14"]))
     assert text is not None

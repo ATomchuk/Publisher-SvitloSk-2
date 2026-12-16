@@ -27,6 +27,7 @@ from publisher.facebook_materials import build_facebook_desireds
 from publisher.feed import (
     FEED_MATERIAL_KEY,
     build_daily,
+    feed_alert_keys,
     read_existing_daily,
     read_existing_daily_bytes,
     read_existing_meta,
@@ -741,6 +742,9 @@ def run_core(
                 result = "partial"
         else:
             feed_action = build.action
+            if build.action in {"created", "edited"}:
+                # Broken tomorrow / stale today must reach the admin alert.
+                feed_frozen.extend(feed_alert_keys(build))
             if build.action == "frozen":
                 feed_counters["skipped"] += 1
                 feed_frozen.append(FEED_MATERIAL_KEY)

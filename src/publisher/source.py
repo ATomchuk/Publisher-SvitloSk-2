@@ -244,6 +244,15 @@ class SourceClient:
         if computed != entry.sha256:
             result.error = "sha_mismatch"
             return result
+        if raw_status == "canceled":
+            events = payload.get("events")
+            if isinstance(events, list) and any(
+                isinstance(event, dict) and event.get("state") == "active" for event in events
+            ):
+                # TZ 2.6: a canceled slice must not contain live events; the
+                # pair is contradictory, so nothing is published from it.
+                result.error = "canceled_with_active"
+                return result
         if _is_gpv(key):
             result.usable = raw_status in GPV_RENDERABLE_STATUSES
         else:

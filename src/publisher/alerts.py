@@ -22,6 +22,11 @@ from publisher.errors import PublisherError
 
 ALERT_MODES = frozenset({"full", "telegram-only", "feed-only", "facebook-only"})
 MAX_LISTED = 5
+#: Statuses that do not need an alert on their own (TZ 2.6): a waiting slice is
+#: expected until the source publishes, an expired GPV is simply past its date
+#: and the dependent freeze (if any) is reported separately.
+ADDRESS_QUIET_STATUSES = frozenset({"ok", "waiting"})
+GPV_QUIET_STATUSES = frozenset({"initial", "updated", "canceled", "waiting", "expired"})
 
 
 class AlertSender(Protocol):
@@ -47,6 +52,19 @@ def _categorize_fatal(fatal_error: str | None) -> str:
     if fatal_error.startswith("feed:"):
         return "помилка побудови каналу даних"
     return "дані джерела недоступні чи невалідні (маніфест)"
+
+
+def _unconfirmed_datasets(datasets: dict[str, Any]) -> list[str]:
+    """Used datasets whose status is neither confirmed nor a quiet waiting state."""
+    unconfirmed: list[str] = []
+    for key, entry in datasets.items():
+        if not isinstance(entry, dict) or entry.get("error") is not None:
+            continue
+        status = entry.get("status")
+        allowed = GPV_QUIET_STATUSES if str(key).startswith("gpv/") else ADDRESS_QUIET_STATUSES
+        if status not in allowed:
+            unconfirmed.append(f"{key} ({status})")
+    return unconfirmed
 
 
 def build_alert(report: dict[str, Any], fatal_error: str | None = None) -> str | None:
@@ -78,6 +96,9 @@ def build_alert(report: dict[str, Any], fatal_error: str | None = None) -> str |
     ]
     if unparsed:
         significant.append(f"unparsed_notice у наборах: {_fmt_keys(unparsed)} — розбір неповний")
+    unconfirmed = _unconfirmed_datasets(datasets if isinstance(datasets, dict) else {})
+    if unconfirmed and report.get("result") != "failed":
+        significant.append(f"набори даних не підтверджені: {_fmt_keys(unconfirmed)}")
 
     frozen = [str(key) for key in report.get("frozen_materials") or []]
     if frozen:

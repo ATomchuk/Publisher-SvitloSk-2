@@ -22,6 +22,8 @@ from publisher.graphics.render import screenshot_html
 from publisher.model import GpvSlice, IntervalRange, SubQueue
 
 QUEUE_ORDER = ("1.1", "1.2", "2.1", "2.2", "3.1", "3.2", "4.1", "4.2", "5.1", "5.2", "6.1", "6.2")
+#: Slice statuses that carry a drawable schedule (TZ 2.6).
+RENDERABLE_STATUSES = frozenset({"initial", "updated", "canceled"})
 
 
 def _slot_hhmm(slot: int) -> str:
@@ -55,6 +57,10 @@ def check_renderable(slice_model: GpvSlice) -> None:
     """Apply rendering gates; raise GraphicsRefused on any violation."""
     if slice_model.status == "waiting":
         raise GraphicsRefused("gpv slice is waiting: no schedule to render")
+    if slice_model.status not in RENDERABLE_STATUSES:
+        # TZ 2.6: an expired (past-date) schedule must never be drawn; the
+        # caller freezes the dependent photo instead.
+        raise GraphicsRefused(f"gpv slice status is {slice_model.status}: not renderable")
     if slice_model.unparsed_notice:
         raise GraphicsRefused(f"unparsed_notice present: {slice_model.unparsed_notice}")
     for queue_id in QUEUE_ORDER:

@@ -87,6 +87,28 @@ def test_empty_ok_usable_but_waiting_not(tmp_path: Path) -> None:
         assert result.usable is _expected
 
 
+def test_canceled_slice_with_active_event_is_an_error(tmp_path: Path) -> None:
+    """TZ 2.6: an active event inside a canceled slice forbids publication."""
+    root = _copy_fixtures(tmp_path)
+    payload = json.loads(
+        (root / "synthetic-address-canceled-with-active.json").read_text(encoding="utf-8")
+    )
+    (root / "planned-today.json").write_text(
+        json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+    )
+    digest = sha256_of_dataset(payload)
+
+    def mutate(manifest: dict) -> None:
+        manifest["datasets"]["planned/today"]["sha256"] = digest
+        manifest["datasets"]["planned/today"]["status"] = str(payload["status"])
+
+    _rewrite_manifest(root, mutate)
+    result = _client(root).collect(CTX).datasets["planned/today"]
+    assert result.error == "canceled_with_active"
+    assert result.integrity_ok is False
+    assert result.usable is False
+
+
 def test_models_parse_fixture_payloads() -> None:
     snapshot = _client(FIXTURES).collect(CTX)
     emergency = snapshot.datasets["emergency/today"]

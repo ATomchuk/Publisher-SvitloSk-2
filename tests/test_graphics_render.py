@@ -82,6 +82,10 @@ def test_gpv_gates_refuse_bad_inputs() -> None:
     with pytest.raises(GraphicsRefused, match="more than 6"):
         check_renderable(bad_model)
 
+    expired_model = replace(model, status="expired")
+    with pytest.raises(GraphicsRefused, match="expired"):
+        check_renderable(expired_model)
+
 
 def test_design_manifest_tamper_refuses_render(tmp_path: Path) -> None:
     copied = tmp_path / "design"

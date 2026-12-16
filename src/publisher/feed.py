@@ -33,6 +33,8 @@ from publisher.validation import SchemaValidator
 DAILY_SCHEMA = "DATA_FEED_DAILY_v1.schema.json"
 META_SCHEMA = "DATA_FEED_META_v2.schema.json"
 FEED_MATERIAL_KEY = "feed:daily_contract"
+FEED_ALERT_TODAY_STALE = "feed:today_stale"
+FEED_ALERT_TOMORROW_UNAVAILABLE = "feed:tomorrow_unavailable"
 STATE_RANK = {"upcoming": 0, "active": 0, "completed": 1, "restored": 1, "canceled": 1}
 
 #: How often ``meta.generated_at`` is refreshed when daily content is unchanged.
@@ -67,6 +69,22 @@ def serialize_feed(payload: dict[str, Any]) -> bytes:
     """Serialize a feed file: sorted keys, 2-space indent, LF, trailing newline."""
     text = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True)
     return (text + "\n").encode("utf-8")
+
+
+def feed_alert_keys(build: FeedBuild) -> list[str]:
+    """Report keys for a broken tomorrow or a stale today (alert material)."""
+    daily = build.daily
+    if not isinstance(daily, dict):
+        return []
+    days = daily.get("days")
+    if not isinstance(days, list):
+        return []
+    keys: list[str] = []
+    if days and isinstance(days[0], dict) and days[0].get("status") == "stale":
+        keys.append(FEED_ALERT_TODAY_STALE)
+    if len(days) > 1 and isinstance(days[1], dict) and days[1].get("status") == "unavailable":
+        keys.append(FEED_ALERT_TOMORROW_UNAVAILABLE)
+    return keys
 
 
 def _day_bounds(target: datetime) -> tuple[datetime, datetime]:
