@@ -33,6 +33,10 @@
 | 2026-12-16 08:30 | 3 | Відновлено контекст із плану (§0–§9); стан `main` = `562b156`, CI зелений; розпочато ADR-0005 | `doc_contract` зелений |
 | 2026-12-16 08:40 | 3 | ADR-0005, крок «спершу тести»: переписано `tests/test_feed.py` (meta v2, heartbeat, сума) і `tests/test_feed_watchdog.py` (вік `generated_at`, `publisher.result`); тести червоні | pytest — очікувані падіння |
 | 2026-12-16 09:05 | 3 | ADR-0005 реалізовано: `feed.py` (v2 + heartbeat), `source.py` (`manifest_generated_at`), `runner.py` (дешева фаза, лічильники), `feed_watchdog.py`, `publisher.yml` (поділ фаз), `watchdog.yml` | pytest (підмножина) зелений |
+| 2026-12-16 09:02 | 3 | Коміт `63e3a90` відправлено; CI `49740117060` — **success** (повний pytest, включно з tmp-фікстурами, недоступними локально) | ruff, mypy, doc_contract, check_docs, term_lint — зелені |
+| 2026-12-16 09:06 | 3 | Живий прогін паблішера `49740648787`: дешева фаза оновила `daily.json`/`meta.json` і heartbeat, гейт скіпнув важку фазу, коміти гілок `feed` і `state` пройшли | run success |
+| 2026-12-16 09:07 | 3 | Перевірено опублікований `meta.json`: `schema_version: 2`, `generated_at` 09:06:26, `publisher.result: ok`, `freshness` 60/90, сума й розмір `daily.json` на місці | HTTP 200 raw |
+| 2026-12-16 09:08 | 3 | Живий прогін сторожа `49740934479`: `feed heartbeat 2 min ago, threshold 90 min, stale=False` — success | run success |
 
 ## Наступний запис
 
