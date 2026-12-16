@@ -20,12 +20,15 @@ from PIL import Image
 from publisher.graphics.design import DESIGN_DIR, GraphicsRefused, load_design
 from publisher.graphics.facebook_carousel import render_facebook_carousel
 from publisher.graphics.facebook_cover import render_facebook_cover
-from publisher.model import AddressSlice, GpvSlice, Profile
+from publisher.model import AddressSlice, Event, GpvSlice, Profile
 from publisher.photo_materials import GPV_TOMORROW_EXPECTED_HOUR
 from publisher.source import SourceSnapshot
 from publisher.telegram_materials import (
     MONTHS_GENITIVE_FALLBACK,
+    MaterialDraft,
+    build_history_drafts,
     build_telegram_drafts,
+    history_slices,
     load_months_genitive,
     summary_lines_for,
 )
@@ -106,6 +109,65 @@ def _strip_html(text: str) -> str:
     return html.unescape(_TAG_RE.sub("", text)).strip()
 
 
+def _sections_text_from_drafts(drafts: list[MaterialDraft], target: date) -> str:
+    """Render city/okrug drafts as one plain-text body (no Telegram markers)."""
+    sections: list[str] = []
+    for draft in drafts:
+        if draft.target_date != target.isoformat() or draft.role not in ("city", "okrug"):
+            continue
+        blocks = ["\n".join(_strip_html(line) for line in draft.header_lines)]
+        for section in draft.sections:
+            block_lines: list[str] = []
+            if section.heading:
+                block_lines.append(_strip_html(section.heading))
+            block_lines.extend(_strip_html(line) for line in section.lines)
+            if section.emergency:
+                # Mirror the Telegram <blockquote> rail: every line gets a bar.
+                block_lines = [f"▎ {line}" for line in block_lines]
+            if block_lines:
+                blocks.append("\n".join(block_lines))
+        sections.append("\n\n".join(blocks))
+    return "\n\n".join(sections)
+
+
+def build_facebook_history_message(
+    *,
+    events: dict[str, list[Event]],
+    profile: Profile | None,
+    target: date,
+    months: tuple[str, ...] | None = None,
+    design_dir: Path = DESIGN_DIR,
+) -> str:
+    """Final day-post text of a closed day, built from the day log (ADR-0004)."""
+    design = load_design(design_dir)
+    resolved_months = (
+        months or load_months_genitive(design_dir / "design.json") or MONTHS_GENITIVE_FALLBACK
+    )
+    slices = history_slices(events, target=target)
+    drafts = build_history_drafts(
+        events=events, profile=profile, target=target, months=resolved_months
+    )
+    summary = (
+        summary_lines_for(
+            {
+                "emergency": slices["emergency/today"],
+                "planned": slices["planned/today"],
+            },
+            profile,
+        )
+        or []
+    )
+    weekday = str(design["texts"]["weekdays_upper"][target.weekday()]).lower()
+    sections_text = _sections_text_from_drafts(drafts, target)
+    return _plain_text(
+        target,
+        is_forecast=False,
+        weekday=weekday,
+        summary_lines=[_strip_html(line) for line in summary],
+        sections_text=sections_text,
+    )
+
+
 def build_facebook_desireds(
     *,
     snapshot: SourceSnapshot,
@@ -175,23 +237,7 @@ def build_facebook_desireds(
         if summary is None:
             frozen.append(text_key)
         else:
-            sections: list[str] = []
-            for draft in raw_drafts:
-                if draft.target_date != target.isoformat() or draft.role not in ("city", "okrug"):
-                    continue
-                blocks = ["\n".join(_strip_html(line) for line in draft.header_lines)]
-                for section in draft.sections:
-                    block_lines: list[str] = []
-                    if section.heading:
-                        block_lines.append(_strip_html(section.heading))
-                    block_lines.extend(_strip_html(line) for line in section.lines)
-                    if section.emergency:
-                        # Mirror the Telegram <blockquote> rail: every line of
-                        # the emergency block gets a left bar in plain text.
-                        block_lines = [f"▎ {line}" for line in block_lines]
-                    if block_lines:
-                        blocks.append("\n".join(block_lines))
-                sections.append("\n\n".join(blocks))
+            sections_text = _sections_text_from_drafts(raw_drafts, target)
             summary_plain = [_strip_html(line) for line in summary]
             weekday_name = str(design["texts"]["weekdays_upper"][target.weekday()]).lower()
             message = _plain_text(
@@ -199,7 +245,7 @@ def build_facebook_desireds(
                 is_forecast=is_forecast,
                 weekday=weekday_name,
                 summary_lines=summary_plain,
-                sections_text="\n\n".join(sections),
+                sections_text=sections_text,
             )
             if len(message) > FACEBOOK_TEXT_LIMIT:
                 frozen.append(text_key)

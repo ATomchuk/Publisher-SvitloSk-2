@@ -10,15 +10,18 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, field
+from datetime import date, datetime, time
 from typing import Any
 
+from publisher.daylog import events_for_date
 from publisher.facebook_client import (
     FacebookApiError,
     FacebookClient,
     FacebookUnknownOutcome,
 )
-from publisher.facebook_materials import DesiredFacebook
-from publisher.timectx import RunContext, iso
+from publisher.facebook_materials import DesiredFacebook, build_facebook_history_message
+from publisher.model import Profile
+from publisher.timectx import RunContext, iso, parse_dt
 
 
 @dataclass
@@ -153,7 +156,9 @@ def apply_facebook(
         record = _find_record(state, key)
 
         if record is not None and record.get("op_state") == "unknown_outcome":
-            outcome.frozen.append(key)
+            # Terminal until manual reconciliation, exactly like Telegram:
+            # never resend blindly and never report it as a data freeze.
+            outcome.unknown.append(key)
             outcome.skipped += 1
             continue
 
@@ -218,9 +223,140 @@ def apply_facebook(
                 client.delete_post(old_post_id)
                 outcome.deleted += 1
             except FacebookApiError:
-                outcome.warnings.append(key)
+                # The new post is live; the old one must be retried (ADR-0004).
+                record["op_state"] = "cleanup_pending"
+                record["previous_ids"] = previous_ids
+                record["last_error"] = "old post delete failed"
+                outcome.frozen.append(key)
         _store_success(record, desired, ctx, post_id, photo_ids, previous_ids=previous_ids)
         outcome.edited += 1
         outcome.created_keys.append(key)
 
+    return outcome
+
+
+def retry_pending_cleanup(
+    *,
+    state: dict[str, Any],
+    client: FacebookClient,
+    outcome: FacebookOutcome,
+    max_attempts: int = 3,
+) -> None:
+    """Retry deleting superseded Facebook posts recorded as cleanup_pending."""
+    for record in list(state.get("materials", [])):
+        if not isinstance(record, dict) or record.get("channel") != "facebook":
+            continue
+        if record.get("op_state") != "cleanup_pending":
+            continue
+        key = str(record.get("material_key", ""))
+        pending = [
+            str(post_id)
+            for post_id in (record.get("previous_ids") or [])
+            if isinstance(post_id, str)
+        ]
+        remaining: list[str] = []
+        for post_id in pending:
+            try:
+                client.delete_post(post_id)
+                outcome.deleted += 1
+            except FacebookApiError:
+                remaining.append(post_id)
+        record["previous_ids"] = remaining
+        attempts = int(record.get("cleanup_attempts") or 0) + 1
+        record["cleanup_attempts"] = attempts
+        if remaining and attempts >= max_attempts:
+            record["op_state"] = "abandoned"
+            record["last_error"] = "old post delete failed repeatedly"
+            outcome.warnings.append(key)
+        elif not remaining:
+            record["op_state"] = "active"
+            record["last_error"] = None
+
+
+def finalize_day_facebook(
+    *,
+    state: dict[str, Any],
+    client: FacebookClient | None,
+    ctx: RunContext,
+    profile: Profile | None = None,
+    months: tuple[str, ...] | None = None,
+    dry_run: bool = False,
+) -> FacebookOutcome | None:
+    """Finalize yesterday's Facebook day post from the day log (ADR-0004).
+
+    Returns ``None`` when the log does not cover the closed day (migration) so
+    the post keeps its last content, exactly like the Telegram fallback.
+    """
+    yesterday = date.fromordinal(ctx.today.toordinal() - 1)
+    yesterday_iso = yesterday.isoformat()
+    grouped = events_for_date(state, yesterday_iso)
+    if not any(grouped.values()):
+        return None
+    started_raw = state.get("day_log_started_at")
+    started = parse_dt(started_raw) if isinstance(started_raw, str) else None
+    midnight = datetime.combine(yesterday, time.min, tzinfo=ctx.now.tzinfo)
+    if started is None or started >= midnight:
+        return None
+    outcome = FacebookOutcome()
+    if not dry_run and client is None:
+        return outcome
+    message = build_facebook_history_message(
+        events=grouped, profile=profile, target=yesterday, months=months
+    )
+    key = f"facebook:cover_post:{yesterday_iso}"
+    record = next(
+        (
+            material
+            for material in state.get("materials", [])
+            if isinstance(material, dict) and material.get("material_key") == key
+        ),
+        None,
+    )
+    if record is not None:
+        if record.get("op_state") == "unknown_outcome":
+            outcome.unknown.append(key)
+            outcome.skipped += 1
+        elif record.get("last_text") == message:
+            if not dry_run:
+                record.update(
+                    {"op_state": "archived", "op_reason": "day closed", "last_error": None}
+                )
+            outcome.skipped += 1
+        elif dry_run:
+            outcome.edited += 1
+        elif isinstance(record.get("remote_id"), str):
+            try:
+                client.edit_post(str(record["remote_id"]), message)  # type: ignore[union-attr]
+            except FacebookUnknownOutcome as exc:
+                record.update({"op_state": "unknown_outcome", "last_error": str(exc)[:300]})
+                outcome.unknown.append(key)
+            except FacebookApiError as exc:
+                record.update({"op_state": "frozen", "last_error": f"facebook {exc.error_code}"})
+                outcome.frozen.append(key)
+            else:
+                record.update(
+                    {
+                        "last_text": message,
+                        "last_edited_at": iso(ctx.now),
+                        "op_state": "archived",
+                        "op_reason": "day closed",
+                        "last_error": None,
+                    }
+                )
+                outcome.edited += 1
+        else:
+            outcome.frozen.append(key)
+            outcome.skipped += 1
+
+    # The closed day's carousel becomes history as well.
+    if not dry_run:
+        for material in state.get("materials", []):
+            if not isinstance(material, dict) or material.get("channel") != "facebook":
+                continue
+            if material.get("target_date") != yesterday_iso:
+                continue
+            if material.get("role") == "gpv" and material.get("op_state") != "unknown_outcome":
+                material.update(
+                    {"op_state": "archived", "op_reason": "day closed", "last_error": None}
+                )
     return outcome

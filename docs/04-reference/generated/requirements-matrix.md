@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **50** · `decided`: 2 · `implemented`: 44 · `planned`: 4 · покриття: `full`: 25 · `missing`: 5 · `partial`: 14
+Усього вимог: **50** · `decided`: 2 · `implemented`: 44 · `planned`: 4 · покриття: `full`: 26 · `missing`: 5 · `partial`: 13
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -30,7 +30,7 @@
 | REQ-FB-001 | Facebook публікує чотири матеріали, без службового статус-поста | `implemented` | `partial` | `tests/test_facebook_apply.py` | ADR-0004 | Немає тестів життєвого циклу: закриття доби, видалення прогнозу, прибирання застарілих матеріалів. |
 | REQ-FB-002 | Публікація у Facebook зберігає post_id і порядок фото каруселі; 429 і таймаути обробляються | `implemented` | `full` | `tests/test_facebook_client.py` | — | — |
 | REQ-FB-003 | Графіка Facebook відповідає полотнам дизайн-пакету й golden-еталонів | `implemented` | `full` | `tests/test_facebook_graphics.py` | — | — |
-| REQ-FB-004 | Facebook має симетричний до Telegram добовий цикл: фіналізація денного поста, видалення прогнозу | `implemented` | `partial` | `tests/test_facebook_apply.py` | ADR-0004, ADR-0002 | Видалення прогнозних матеріалів при ротації — так (2026-12-16); фіналізація денного поста, orphan-логіка й unknown_outcome — ще ні (ADR-0004). |
+| REQ-FB-004 | Facebook має симетричний до Telegram добовий цикл: фіналізація денного поста, видалення прогнозу | `implemented` | `full` | `tests/test_facebook_apply.py` | ADR-0004, ADR-0002 | Прогноз видаляється, денний пост фіналізується з журналу й архівується, cleanup_pending повторюється, unknown_outcome термінальний. Лишається: поділ тексту понад ліміт і короткий текст для порожнього денного поста. |
 | REQ-FEED-001 | daily.json і meta.json відповідають схемам; порядок запису daily → meta; хеш від записаних байтів | `implemented` | `full` | `tests/test_feed.py` | — | — |
 | REQ-FEED-002 | Незмінний вміст фіду не переписується | `implemented` | `full` | `tests/test_feed.py` | — | — |
 | REQ-FEED-003 | День tomorrow у фіді waiting до 12:00, ready після, unavailable при технічній помилці | `implemented` | `full` | `tests/test_feed.py` | — | Схема обіцяє алерт для tomorrow: unavailable, але код не надсилає його: canceled/stale завтрашній набір дає unavailable без error, і алерт мовчить. |

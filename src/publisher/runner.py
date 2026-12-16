@@ -16,7 +16,12 @@ from typing import Any
 
 from publisher.daylog import merge_day_log
 from publisher.errors import PublisherError, SchemaInvalid, SourceUnavailable
-from publisher.facebook_apply import FacebookOutcome, apply_facebook
+from publisher.facebook_apply import (
+    FacebookOutcome,
+    apply_facebook,
+    finalize_day_facebook,
+    retry_pending_cleanup,
+)
 from publisher.facebook_client import FacebookClient
 from publisher.facebook_materials import build_facebook_desireds
 from publisher.feed import (
@@ -130,6 +135,18 @@ def _source_data_age(snapshot: SourceSnapshot, ctx: RunContext) -> int:
     if parsed is None:
         return 0
     return max(int((ctx.now - parsed).total_seconds()), 0)
+
+
+def _merge_facebook(target: FacebookOutcome, source: FacebookOutcome) -> None:
+    """Add counters and problem lists of one Facebook pass into another."""
+    target.created += source.created
+    target.edited += source.edited
+    target.deleted += source.deleted
+    target.skipped += source.skipped
+    target.created_keys.extend(source.created_keys)
+    target.frozen.extend(source.frozen)
+    target.unknown.extend(source.unknown)
+    target.warnings.extend(source.warnings)
 
 
 def _purge_materials(
@@ -336,6 +353,10 @@ def run_core(
     stale_facebook_deleted = 0
     stale_frozen: list[str] = []
     stale_unknown: list[str] = []
+    rotation_due = (
+        state_data is not None and state_data.get("last_rotation_date") != ctx.today.isoformat()
+    )
+    fb_rotation_outcome = FacebookOutcome()
     if state_data is not None and (mode in TEXT_MODES or mode == "facebook-only"):
         dry = mode == "dry-run" or telegram_client is None
         # ADR-0002 cleanup: forecast posts whose day is over must not decorate
@@ -608,6 +629,24 @@ def run_core(
             if telegram_outcome is not None and telegram_outcome.unknown and result == "ok":
                 result = "partial"
 
+        # ADR-0004: the Facebook day cycle mirrors Telegram — the closed day's
+        # post is finalized from the day log and archived.
+        if (
+            rotation_due
+            and state_data is not None
+            and (facebook_client is not None or mode == "dry-run")
+        ):
+            fb_final = finalize_day_facebook(
+                state=state_data,
+                client=facebook_client,
+                ctx=ctx,
+                profile=profile,
+                months=resolved_months,
+                dry_run=mode == "dry-run",
+            )
+            if fb_final is not None:
+                _merge_facebook(fb_rotation_outcome, fb_final)
+
         if mode in ("full", "dry-run", "facebook-only") and (
             facebook_client is not None or mode == "dry-run"
         ):
@@ -634,6 +673,12 @@ def run_core(
                 ctx=ctx,
                 dry_run=mode == "dry-run" or facebook_client is None,
             )
+            if facebook_client is not None and state_data is not None:
+                retry_pending_cleanup(
+                    state=state_data,
+                    client=facebook_client,
+                    outcome=fb_rotation_outcome,
+                )
             if facebook_outcome.unknown and result == "ok":
                 result = "partial"
 
@@ -743,6 +788,10 @@ def run_core(
     telegram_counters["deleted"] += stale_telegram_deleted
     facebook_counters = facebook_outcome.counters() if facebook_outcome else empty_counters()
     facebook_counters["deleted"] += rotation_facebook_deleted + stale_facebook_deleted
+    facebook_counters["created"] += fb_rotation_outcome.created
+    facebook_counters["edited"] += fb_rotation_outcome.edited
+    facebook_counters["deleted"] += fb_rotation_outcome.deleted
+    facebook_counters["skipped"] += fb_rotation_outcome.skipped
     outputs = {
         "telegram": telegram_counters,
         "facebook": facebook_counters,
@@ -768,12 +817,15 @@ def run_core(
                 + (list(facebook_outcome.frozen) if facebook_outcome else [])
                 + (list(facebook_outcome.warnings) if facebook_outcome else [])
                 + stale_frozen
+                + fb_rotation_outcome.frozen
+                + fb_rotation_outcome.warnings
             )
         ),
         unknown_outcomes=(
             (list(telegram_outcome.unknown) if telegram_outcome else [])
             + (list(facebook_outcome.unknown) if facebook_outcome else [])
             + stale_unknown
+            + fb_rotation_outcome.unknown
         ),
         data_quality=_data_quality(address_slices, profile),
     )

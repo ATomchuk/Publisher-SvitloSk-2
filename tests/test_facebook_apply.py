@@ -4,9 +4,16 @@ import hashlib
 from datetime import date, datetime
 from pathlib import Path
 
-from publisher.facebook_apply import apply_facebook
+from publisher.daylog import event_to_record
+from publisher.facebook_apply import (
+    FacebookOutcome,
+    apply_facebook,
+    finalize_day_facebook,
+    retry_pending_cleanup,
+)
 from publisher.facebook_client import FacebookUnknownOutcome
 from publisher.facebook_materials import DesiredFacebook, build_facebook_desireds
+from publisher.model import Address, Event, Territory
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, SourceClient
 from publisher.state import empty_state
@@ -210,3 +217,152 @@ def test_dry_run_plans_without_client_calls() -> None:
     assert outcome.created == 1
     assert client.uploads == [] and client.posts == []
     assert state["materials"] == []
+
+
+def test_unknown_outcome_is_terminal_not_frozen() -> None:
+    """ADR-0004: uncertain creation is never retried blindly, never called frozen."""
+    state = empty_state()
+    state["materials"] = [
+        {
+            "material_key": "facebook:cover_post:2026-12-11",
+            "channel": "facebook",
+            "target_date": "2026-12-11",
+            "role": "cover",
+            "content_hash": "0" * 64,
+            "op_state": "unknown_outcome",
+            "remote_id": None,
+        }
+    ]
+    client = FakeFacebookClient()
+    outcome = apply_facebook(
+        desireds=[_desired(key="facebook:cover_post:2026-12-11")],
+        state=state,
+        client=client,
+        ctx=CTX,
+        dry_run=False,
+    )
+    assert outcome.unknown == ["facebook:cover_post:2026-12-11"]
+    assert outcome.frozen == []
+    assert client.uploads == [] and client.posts == []
+
+
+def test_pending_cleanup_deletes_old_posts_and_restores_active() -> None:
+    """ADR-0004: a failed delete of the superseded post is retried."""
+    state = empty_state()
+    state["materials"] = [
+        {
+            "material_key": "facebook:gpv:2026-12-11",
+            "channel": "facebook",
+            "target_date": "2026-12-11",
+            "role": "gpv",
+            "content_hash": "0" * 64,
+            "op_state": "cleanup_pending",
+            "previous_ids": ["old-1"],
+            "cleanup_attempts": 0,
+        }
+    ]
+    client = FakeFacebookClient()
+    outcome = FacebookOutcome()
+    retry_pending_cleanup(state=state, client=client, outcome=outcome)
+    assert client.deletes == ["old-1"]
+    assert outcome.deleted == 1
+    record = state["materials"][0]
+    assert record["op_state"] == "active"
+    assert record["previous_ids"] == []
+
+
+def _logged_event(uid: str, *, kind: str = "planned", street: str = "вул. Миру") -> dict:
+    event = Event(
+        event_uid=uid,
+        event_id=uid,
+        kind=kind,
+        state="completed",
+        is_overdue=False,
+        starts_at=datetime(2026, 12, 10, 9, 0, tzinfo=KYIV),
+        ends_at=datetime(2026, 12, 10, 17, 0, tzinfo=KYIV),
+        resolved_at=None,
+        territory=Territory(
+            community_id="UA68040390000011141",
+            settlement_id="UA68040390010084208",
+            settlement="м. Старокостянтинів",
+            unit_type="administrative_center",
+            okrug_id=None,
+            okrug_name=None,
+        ),
+        addresses=(
+            Address(street=street, houses=("1",), houses_display="1", address_status="verified"),
+        ),
+        changes=(),
+    )
+    return event_to_record(event)
+
+
+def _finalize_state(started_at: str) -> dict:
+    state = empty_state()
+    state["day_log"] = [
+        {
+            "date": "2026-12-10",
+            "category": "planned",
+            "event_uid": "pl-a",
+            "event": _logged_event("pl-a"),
+            "first_seen_at": "2026-12-10T09:00:00+02:00",
+            "last_seen_at": "2026-12-10T20:00:00+02:00",
+        }
+    ]
+    state["day_log_started_at"] = started_at
+    state["materials"] = [
+        {
+            "material_key": "facebook:cover_post:2026-12-10",
+            "channel": "facebook",
+            "target_date": "2026-12-10",
+            "role": "cover",
+            "content_hash": "0" * 64,
+            "op_state": "active",
+            "remote_id": "500",
+            "last_text": "Журнал знеструмлень на 10.12.2026 четвер.",
+        },
+        {
+            "material_key": "facebook:gpv:2026-12-10",
+            "channel": "facebook",
+            "target_date": "2026-12-10",
+            "role": "gpv",
+            "content_hash": "0" * 64,
+            "op_state": "active",
+            "remote_id": "501",
+        },
+    ]
+    return state
+
+
+def test_finalize_day_facebook_rebuilds_post_and_archives() -> None:
+    """ADR-0004: the closed Facebook day post becomes the full day record."""
+    state = _finalize_state("2026-12-09T00:05:00+02:00")
+    client = FakeFacebookClient()
+    ctx_after_midnight = RunContext.fix(now=datetime(2026, 12, 11, 0, 10, tzinfo=KYIV))
+    outcome = finalize_day_facebook(
+        state=state, client=client, ctx=ctx_after_midnight, profile=None
+    )
+    assert outcome is not None
+    assert len(client.edits) == 1
+    post_id, message = client.edits[0]
+    assert post_id == "500"
+    assert message.startswith("Журнал знеструмлень на 10.12.2026")
+    assert "вул. Миру" in message
+    cover = next(
+        m for m in state["materials"] if m["material_key"] == "facebook:cover_post:2026-12-10"
+    )
+    assert cover["op_state"] == "archived"
+    gpv = next(m for m in state["materials"] if m["material_key"] == "facebook:gpv:2026-12-10")
+    assert gpv["op_state"] == "archived"
+
+
+def test_finalize_day_facebook_falls_back_when_log_incomplete() -> None:
+    """A day not covered by the log keeps the post as it is (migration path)."""
+    state = _finalize_state("2026-12-10T10:48:00+02:00")
+    client = FakeFacebookClient()
+    ctx_after_midnight = RunContext.fix(now=datetime(2026, 12, 11, 0, 10, tzinfo=KYIV))
+    outcome = finalize_day_facebook(
+        state=state, client=client, ctx=ctx_after_midnight, profile=None
+    )
+    assert outcome is None
+    assert client.edits == []
