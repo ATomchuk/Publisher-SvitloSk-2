@@ -44,7 +44,7 @@
 | [ADR-0005](ADR-0005-feed-always-fresh.md) | Канал даних завжди актуальний: поділ фаз, heartbeat, контракт v2 | `accepted` |
 | [ADR-0006](ADR-0006-retention-and-weekly-channel.md) | Історія в системі — 35 діб; журнал подій; майбутній тижневий канал | `accepted` |
 | [ADR-0007](ADR-0007-terminology-and-i18n.md) | Термінологія, каталог повідомлень і підготовка двомовності | `proposed` |
-| [ADR-0008](ADR-0008-parser-contract.md) | Контракт із парсером: знімок, лок і автоматичний drift-чек | `proposed` |
+| [ADR-0008](ADR-0008-parser-contract.md) | Контракт із парсером: знімок, лок і автоматичний drift-чек | `accepted` |
 | [ADR-0009](ADR-0009-infrastructure.md) | Інфраструктура зберігання й запусків (B1, B3, B6, B8) | `accepted` |
 
 Рішення, ухвалені до створення цього журналу, зібрані в ADR із датами

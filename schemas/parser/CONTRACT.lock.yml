@@ -1,0 +1,27 @@
+version: 1
+source:
+  repo: ATomchuk/Parser-SvitloSk-2
+  schema_ref: main
+  commit: 98c4916aadb609fd48f0952883f1f5ba498d5d0e
+  fetched_at: '2026-12-16T13:59:25.568217+00:00'
+manifest:
+  branch: data
+  path: data/manifest.json
+  schema_version: '1.0'
+  supported_major: 1
+files:
+- path: schemas/manifest.schema.json
+  local: manifest.schema.json
+  sha256: 19f40d6d8af28884cc08f37ef1c375dcac8ef6f40790dfc9aa6c4c8a7a6322c3
+- path: schemas/address-slice.schema.json
+  local: address-slice.schema.json
+  sha256: 1c0e0a44d0332721f7a6dd808523930215e9601ce4bc0ece1c6df2eca9967ba2
+- path: schemas/gpv-slice.schema.json
+  local: gpv-slice.schema.json
+  sha256: 1e7a1f3dfb860abc2a75977d8f43eddd3a059f930c40ebe1aab01128d1bce99a
+- path: schemas/community-profile.schema.json
+  local: community-profile.schema.json
+  sha256: 3aca7e8d5d39093173c8c866df2cc64a37ce8b7e7e84df560f052cde94cad700
+- path: schemas/status.schema.json
+  local: status.schema.json
+  sha256: 0f05f699f0344cbd72e2c2fa3bb697ad64007754b7e989952caef2f655d32a08

@@ -37,10 +37,10 @@ jobs:
       # until they are modernized; the publisher code and terminology
       # tools are held to the full standard, mirroring Parser-SvitloSk-2.
       - name: Lint with ruff
-        run: uv run ruff check src tests tools/term_lint.py tools/term_render.py
+        run: uv run ruff check src tests tools/term_lint.py tools/term_render.py tools/sync_parser_contract.py
 
       - name: Check formatting with ruff
-        run: uv run ruff format --check src tests tools/term_lint.py tools/term_render.py
+        run: uv run ruff format --check src tests tools/term_lint.py tools/term_render.py tools/sync_parser_contract.py
 
       - name: Type-check with mypy
         run: uv run mypy src
@@ -53,6 +53,9 @@ jobs:
 
       - name: Check documentation contract
         run: uv run python tools/doc_contract.py
+
+      - name: Check parser contract snapshot against its lock
+        run: uv run python tools/sync_parser_contract.py --local-only
 
       - name: Lint terminology
         run: uv run python tools/term_lint.py

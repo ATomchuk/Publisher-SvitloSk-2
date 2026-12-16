@@ -1,7 +1,7 @@
 # Знімок схем парсера
 
-Локальні копії схем контрактів `Parser-SvitloSk-2` (гілка `main`,
-каталог `schemas/`), завантажено 12.12.2026:
+Локальні копії схем контракту `Parser-SvitloSk-2` (гілка `main`, каталог
+`schemas/`), зафіксовані `CONTRACT.lock.yml`.
 
 - `manifest.schema.json`
 - `address-slice.schema.json`
@@ -11,6 +11,7 @@
 
 Джерело: `https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/schemas/`
 
-Знімок потрібен, щоб перевірки працювали офлайн і в CI. Оновлюється
-вручну (перезавантаженням файлів) при зміні контракту парсера;
-джерело правди — репозиторій парсера.
+Правила оновлення, формат лока й перевірки дрейфу — у [CONTRACT.md](CONTRACT.md).
+Коротко: `python tools/sync_parser_contract.py --write` (оновлення),
+`--local-only` (CI), `--check` (щоденний drift-чек). Руками файли не
+редагуються: джерело правди — репозиторій парсера.

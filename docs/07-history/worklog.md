@@ -75,6 +75,8 @@
 | 2026-12-16 15:32 | 4 | CI `49808321943` упав на трьох тестах (очікування старих літералів і `feed_action`); виправлено: `feed_action=frozen` у звіті, тести ротації отримують профіль | CI `49809195050` — success |
 | 2026-12-16 15:38 | 4 | Живий прогін `49809901981`: `result: ok`, фід `community` з профілю, дні `ready`; прогноз на 17.12 — під `telegram:forecast:*` і `facebook:forecast_post` (перевірка ADR-0002 наживо) | стан гілок `state`/`feed` |
 | 2026-12-16 15:40 | 4 | Беклог: пункти 1, 2, 3, 4, 5, 6, 7, 9 виконано. Лишилися: 8 (лок, задокументовано) і ADR-0007/0008 (`proposed`) | — |
+| 2026-12-16 15:55 | 5 | ADR-0008: лок і знімок схем (`CONTRACT.lock.yml`, `CONTRACT.md`), інструмент `sync_parser_contract.py` з трьома режимами; згенеровано лок від `98c4916aadb6` | `--local-only` і `--check` — без drift |
+| 2026-12-16 16:10 | 5 | Додано `--local-only` у CI, створено щоденний `parser-contract-drift.yml`, тести `tests/test_parser_contract.py`; ADR-0008 → `accepted`, `REQ-DOC-005` → `implemented` | ruff, mypy — зелені |
 
 ## Наступний запис
 

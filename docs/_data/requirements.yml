@@ -439,10 +439,11 @@ requirements:
 
   - id: REQ-DOC-005
     title: "Контракт із парсером фіксується знімком і локом, дрейф виявляється автоматично"
-    status: planned
-    tests: []
+    status: implemented
+    coverage: partial
+    tests: [tests/test_parser_contract.py]
     adr: [ADR-0008]
-    notes: "Схема маніфесту парсера має additionalProperties: false, тому запропоноване поле data_contract зламає перевірку, доки знімок схем не оновлено."
+    notes: "Знімок і лок: schemas/parser/CONTRACT.lock.yml; --local-only у CI, --check щодня в parser-contract-drift.yml. Лишається синхронно додати data_contract у маніфест і схему парсера (окрема зміна в обох репозиторіях)."
 
   - id: REQ-DOC-006
     title: "Кожен інваріант має щонайменше один тест або моніторингову перевірку"

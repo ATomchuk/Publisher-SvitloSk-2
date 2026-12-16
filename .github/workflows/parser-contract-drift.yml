@@ -1,0 +1,36 @@
+name: Parser contract drift
+
+# ADR-0008: daily drift check between the vendored parser schemas and the live
+# parser repository. A drift fails this workflow (and can be wired to an issue)
+# but never blocks publishing: the publisher keeps using the pinned snapshot
+# fail-closed, and the owner decides when to refresh it.
+on:
+  schedule:
+    - cron: "15 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parser-contract-drift
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Compare the snapshot with the live parser contract
+        run: uv run python tools/sync_parser_contract.py --check
