@@ -51,8 +51,8 @@
 6. **Наступна ніч (17→18.12)** — перша фіналізація **з журналу**; після неї
    перевірити, що повний текст доби містить події, яких уже немає в зрізі.
 
-Якщо щось із цього не так — [recovery](../03-operations/recovery.md) і
-[runbook](../03-operations/runbook.md); дані для розбору — `run-report.json`,
+Якщо щось із цього не так — [recovery](03-operations/recovery.md) і
+[runbook](03-operations/runbook.md); дані для розбору — `run-report.json`,
 `state.json`, `journal/` і `reports/` на гілці `state`.
 
 ## 1. Мета реорганізації
