@@ -3,61 +3,62 @@
     "alerts": "configured",
     "facebook": "configured",
     "feed": "configured",
+    "history": {
+      "archived_legacy": 8,
+      "journal": "../state_branch/journal/2026-12-16.json",
+      "retention": {
+        "day_log": 0,
+        "materials": 0
+      },
+      "retention_days": 35
+    },
     "source": "raw",
     "telegram": "configured"
-  },
-  "data_quality": {
-    "empty_houses_addresses": {
-      "count": 1,
-      "examples": [
-        "em-UA68040390110078230-20261216T1700-bad1e6 вул. Центральна"
-      ]
-    }
   },
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "73f834139ff32dd656459a9976bc715714358b2322efd640e9d76890dc66d3b3",
+      "sha256": "a93389db2fcb7b5aac7ed57f31a1263def59db6ac1b0b398b33d4bc3e6358332",
       "status": "ok"
     },
     "emergency/tomorrow": {
       "error": null,
-      "sha256": "e6ac4bc41fa0244a50e4f24ddd505afdd74b3e6e54e39bfdb28a302dbfa2d4ec",
+      "sha256": "de05fb2b6bc40447db24a262430ad86da0d1179e50b8ca32fde50c105a3294f1",
       "status": "ok"
     },
     "gpv/today": {
       "error": null,
-      "sha256": "0fe383f865300a0b4e6339a4ca796caf77e0b608fe7678d29ab32843d68efdda",
-      "status": "updated",
+      "sha256": "a6ecec29ec4bf44a23ccbd87cc441a3e3d4e2ab021aaea1b014bd9d4cfca7c4f",
+      "status": "initial",
       "unparsed_notice": null
     },
     "gpv/tomorrow": {
       "error": null,
-      "sha256": "d550c0353bc7e316a2e0d389e7e4e19aaa1658a1178b4ce521201c8b46ae89b2",
-      "status": "initial",
+      "sha256": "b1063d555ef4087297bca47515f1cb339bb0a3ec5bee22f4a00700f6f9103be0",
+      "status": "waiting",
       "unparsed_notice": null
     },
     "planned/today": {
       "error": null,
-      "sha256": "f0a9ded81660c155113f9d292c19c897ebce18736bb057f94cefdc9958a104ed",
+      "sha256": "1bd631c88f503c2b182e39ad64ae3138b67ca7767caaeb2557f01a39a4822d49",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "ea53d92574f1b4313e8fd8c57ab7d2dccd0ecba39d91aaa8134d7746d03b97a1",
-      "status": "ok"
+      "sha256": "8844d3b4b23e5a115f2a52e8b57d1565680f081a5d8f5a901e95e41f3b11635b",
+      "status": "waiting"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-16T23:33:04.957062+02:00",
+  "finished_at": "2026-12-17T00:03:54.955075+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
     "facebook": {
-      "created": 0,
-      "deleted": 0,
+      "created": 2,
+      "deleted": 2,
       "edited": 0,
-      "skipped": 4
+      "skipped": 0
     },
     "feed": {
       "created": 0,
@@ -66,15 +67,15 @@
       "skipped": 1
     },
     "telegram": {
-      "created": 0,
-      "deleted": 0,
-      "edited": 1,
-      "skipped": 20
+      "created": 11,
+      "deleted": 11,
+      "edited": 0,
+      "skipped": 8
     }
   },
   "result": "ok",
-  "run_id": "20261216T213304Z-d1c493e3",
-  "started_at": "2026-12-16T23:33:04.956854+02:00",
+  "run_id": "20261216T220354Z-76f1f0cf",
+  "started_at": "2026-12-17T00:03:54.954887+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
