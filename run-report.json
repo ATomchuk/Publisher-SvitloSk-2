@@ -9,11 +9,11 @@
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "1e5089628907b1f7d5437968cb021198d7a65d8748d8027225a5123cb0ef3d02",
+      "sha256": "d637fce5087b3979ad770a43d8c09e930bfff8e737d83873ea54df9a523b0e1f",
       "status": "ok"
     },
     "emergency/tomorrow": {
-      "error": null,
+      "error": "sha_mismatch",
       "sha256": "7000d79964ef3f8ac2a1757832f7ce7a2017916d79be27509ec268d0ff48c989",
       "status": "ok"
     },
@@ -41,15 +41,18 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-16T17:24:46.066937+02:00",
-  "frozen_materials": [],
+  "finished_at": "2026-12-16T17:25:21.578028+02:00",
+  "frozen_materials": [
+    "facebook:forecast_post:2026-12-17",
+    "telegram:forecast:okrug:2026-12-17:emergency:krasnosilskyi:part1"
+  ],
   "mode": "full",
   "outputs": {
     "facebook": {
       "created": 0,
       "deleted": 0,
       "edited": 0,
-      "skipped": 3
+      "skipped": 2
     },
     "feed": {
       "created": 0,
@@ -58,15 +61,15 @@
       "skipped": 1
     },
     "telegram": {
-      "created": 0,
-      "deleted": 0,
+      "created": 1,
+      "deleted": 1,
       "edited": 1,
-      "skipped": 15
+      "skipped": 14
     }
   },
-  "result": "ok",
-  "run_id": "20261216T152446Z-5b7ed0da",
-  "started_at": "2026-12-16T17:24:46.066694+02:00",
+  "result": "partial",
+  "run_id": "20261216T152521Z-8605c6b7",
+  "started_at": "2026-12-16T17:25:21.577823+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
