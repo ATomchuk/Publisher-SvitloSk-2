@@ -717,6 +717,8 @@ def run_core(
             existing_daily = read_existing_daily(feed_dir)
             existing_daily_bytes = read_existing_daily_bytes(feed_dir)
             existing_meta = read_existing_meta(feed_dir)
+            if profile is None:
+                raise PublisherError("community profile unavailable for the data feed")
             build = build_daily(
                 snapshot=snapshot,
                 address_slices=address_slices,
@@ -728,10 +730,8 @@ def run_core(
                 run_id=ctx.run_id(),
                 result=result,
                 data_age_seconds=_source_data_age(snapshot, ctx),
-                community_id=profile.community_id if profile else "UA68040390000011141",
-                community_name=profile.community_name
-                if profile
-                else "Старокостянтинівська міська територіальна громада",
+                community_id=profile.community_id,
+                community_name=profile.community_name,
             )
         except PublisherError as exc:
             feed_counters["skipped"] += 1

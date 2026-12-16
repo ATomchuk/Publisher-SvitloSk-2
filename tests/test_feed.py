@@ -53,8 +53,11 @@ def _build(
     run_id: str = "20261211T080000Z-test",
     result: str = "ok",
     data_age_seconds: int = 5,
+    community_id: str | None = None,
+    community_name: str | None = None,
 ):
     snapshot, slices, profile = _snapshot_and_slices(root, ctx)
+    assert profile is not None
     return build_daily(
         snapshot=snapshot,
         address_slices=slices,
@@ -66,6 +69,8 @@ def _build(
         run_id=run_id,
         result=result,
         data_age_seconds=data_age_seconds,
+        community_id=community_id or profile.community_id,
+        community_name=community_name or profile.community_name,
     )
 
 
@@ -312,3 +317,48 @@ def test_feed_alert_keys_for_unavailable_tomorrow_and_stale_today() -> None:
     )
     assert feed_alert_keys(ready) == []
     assert feed_alert_keys(FeedBuild(action="unchanged")) == []
+
+
+def test_community_identity_comes_from_profile() -> None:
+    """Backlog item 7: no community is hardcoded in the feed builder."""
+    snapshot, slices, profile = _snapshot_and_slices(FIXTURES, CTX_AM)
+    assert profile is not None
+    build = _build(FIXTURES, CTX_AM)
+    assert build.daily is not None
+    assert build.daily["community"] == {
+        "id": profile.community_id,
+        "name": profile.community_name,
+    }
+
+
+def test_feed_schema_accepts_another_community() -> None:
+    build = _build(
+        FIXTURES,
+        CTX_AM,
+        community_id="UA12345678901234567",
+        community_name="Інша міська громада",
+    )
+    assert build.daily is not None
+    assert build.daily["community"]["name"] == "Інша міська громада"
+    assert VALIDATOR.validate_own("DATA_FEED_DAILY_v1.schema.json", build.daily) == []
+
+
+def test_runner_freezes_feed_without_community_profile(tmp_path: Path) -> None:
+    """Fail-closed: no profile means no feed (the last good file is kept)."""
+    root = tmp_path / "fixtures"
+    shutil.copytree(FIXTURES, root)
+    (root / "community-profile.json").unlink()
+    fetcher = FixtureFetcher(root)
+    store = FileStateStore(tmp_path / "state.json")
+    feed_dir = tmp_path / "feed"
+    run = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX_AM,
+        mode="feed-only",
+        state_store=store,
+        write_state=True,
+        feed_dir=feed_dir,
+    )
+    assert run.feed_action == "frozen"
+    assert "feed:daily_contract" in run.report["frozen_materials"]
+    assert not (feed_dir / "data" / "daily.json").exists()

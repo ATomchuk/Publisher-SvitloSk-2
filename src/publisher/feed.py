@@ -252,12 +252,14 @@ def build_daily(
     heartbeat_minutes: int = FEED_HEARTBEAT_MINUTES,
     expect_update_every_minutes: int = EXPECT_UPDATE_EVERY_MINUTES,
     stale_after_minutes: int = STALE_AFTER_MINUTES,
-    community_id: str = "UA68040390000011141",
-    community_name: str = "Старокостянтинівська міська територіальна громада",
+    community_id: str,
+    community_name: str,
     validator: SchemaValidator | None = None,
 ) -> FeedBuild:
     """Build the next feed files honouring readiness, freeze and heartbeat rules."""
     validator = validator or SchemaValidator()
+    if not community_id or not community_name:
+        raise PublisherError("community identity is required for the data feed")
     tomorrow = _tomorrow_day(
         snapshot=snapshot, address_slices=address_slices, profile=profile, ctx=ctx
     )

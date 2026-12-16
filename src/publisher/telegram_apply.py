@@ -120,7 +120,12 @@ def _empty_text_for(record: dict[str, Any], ctx: RunContext, profile: Profile | 
     parts = key.split(":")
     title: str | None = None
     if record.get("role") == "city" and len(parts) >= 5:
-        title = "м. Старокостянтинів"
+        settlement_id = parts[4]
+        if profile is not None:
+            info = profile.settlements.get(settlement_id)
+            if info is not None:
+                prefix = f"{info.prefix} " if info.prefix else ""
+                title = f"{prefix}{info.name}"
     elif record.get("role") == "okrug" and len(parts) >= 5:
         okrug_id = parts[4]
         if profile is not None:

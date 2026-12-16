@@ -196,3 +196,27 @@ def test_status_caption_order() -> None:
         "<b>Обмеження:</b> ГПВ-графік тимчасово не оновлюється",
         "<b>Останнє оновлення журналу:</b> 10:00, 11.12.2026",
     ]
+
+
+def test_city_title_comes_from_community_profile() -> None:
+    """Backlog item 7: the city heading is taken from the profile, not the code."""
+    import copy
+
+    fetcher = FixtureFetcher(FIXTURES)
+    snapshot = SourceClient(fetcher, fetcher).collect(CTX)
+    assert snapshot.profile is not None
+    slices = {
+        key: parse_address_slice(key, item.payload)
+        for key, item in snapshot.datasets.items()
+        if item.usable and item.payload is not None and not key.startswith("gpv/")
+    }
+    payload = copy.deepcopy(snapshot.profile)
+    payload["administrative_center"]["name"] = "Тестоград"
+    payload["administrative_center"]["prefix"] = "м."
+    profile = parse_profile(payload)
+    drafts = build_telegram_drafts(
+        snapshot=snapshot, address_slices=slices, profile=profile, ctx=CTX
+    )
+    city_headers = [line for draft in drafts if draft.role == "city" for line in draft.header_lines]
+    assert city_headers
+    assert all("Тестоград" in line for line in city_headers)

@@ -514,11 +514,14 @@ def _build_day_drafts(
         events = [e for e in model.events if e.territory.settlement_id in admin_ids]
         if not events:
             continue
-        title = "м. Старокостянтинів"
+        admin_id = sorted(admin_ids)[0]
+        # The heading comes from the community profile; the source name is only
+        # a fallback when the profile lacks the settlement.
+        title, _bare = _settlement_display(profile, admin_id, events[0].territory.settlement)
         sections, uids = _interval_sections(events, target, months)
         drafts.append(
             MaterialDraft(
-                base_key=f"{key_prefix}city:{date_iso}:{cat}:{sorted(admin_ids)[0]}",
+                base_key=f"{key_prefix}city:{date_iso}:{cat}:{admin_id}",
                 role="city",
                 target_date=date_iso,
                 header_lines=header(f"<b>{esc(title)}</b>"),

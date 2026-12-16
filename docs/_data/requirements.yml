@@ -49,9 +49,19 @@ requirements:
   - id: REQ-SRC-005
     title: "Склад і назви громади читаються з профілю, а не зашиті в код"
     status: implemented
-    coverage: partial
-    tests: [tests/test_source.py]
-    notes: "Назви в текстах постів (м. Старокостянтинів, заголовки) ще частково зашиті, плюс запасні назви у feed.py/runner.py; схема каналу даних фіксує community.id як const, тож реплікація на іншу громаду не пройде валідацію — виправляється ADR-0007 (proposed)."
+    coverage: full
+    tests: [tests/test_source.py, tests/test_telegram_materials.py, tests/test_feed.py]
+    invariants: [INV-SRC-004]
+    notes: "2026-12-16: заголовок міста й назви округів будуються з профілю (fallback — назва з джерела), запасні назви громади з коду прибрано."
+
+  - id: REQ-SRC-007
+    title: "Ідентичність громади береться з профілю; схема каналу даних не фіксує конкретну громаду; без профілю фід не публікується"
+    status: implemented
+    coverage: full
+    tests: [tests/test_feed.py]
+    invariants: [INV-SRC-004]
+    spec: 02-spec/data-feed.md
+    notes: "DATA_FEED_DAILY_v1: community.id — формат КАТОТТГ ^UA[0-9]{17}$, не const. Відсутній профіль → feed frozen + алерт, чинна версія лишається."
 
   - id: REQ-SRC-006
     title: "Адресний зріз зі статусом canceled, що містить активні події, є помилкою цілісності — з нього нічого не публікується"

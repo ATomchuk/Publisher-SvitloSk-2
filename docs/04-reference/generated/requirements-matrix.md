@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **54** · `decided`: 1 · `implemented`: 49 · `planned`: 4 · покриття: `full`: 30 · `missing`: 5 · `partial`: 14
+Усього вимог: **55** · `decided`: 1 · `implemented`: 50 · `planned`: 4 · покриття: `full`: 32 · `missing`: 5 · `partial`: 13
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -13,7 +13,8 @@
 | REQ-SRC-002 | Невідповідність маніфесту, схеми, дати, статусу або контрольної суми не публікується | `implemented` | `partial` | `tests/test_source.py`, `tests/test_feed.py` | — | Немає тестів на невідповідну дату й dataset/slice. За адресного набору зі статусом stale або canceled матеріали не перестворюються, але й не позначаються frozen і не дають алерту; аномалія «активна подія в скасованому наборі» не перевіряється (фікстура synthetic-address-canceled-with-active не використовується). |
 | REQ-SRC-003 | Валідний порожній зріз зі статусом ok відрізняється від waiting і від помилки | `implemented` | `full` | `tests/test_source.py` | — | — |
 | REQ-SRC-004 | Набори, які паблішер не використовує, не заважають роботі | `implemented` | `full` | `tests/test_source.py`, `tests/test_cli.py` | — | unknown_datasets покритий тестами і у знімку джерела, і у звіті запуску. |
-| REQ-SRC-005 | Склад і назви громади читаються з профілю, а не зашиті в код | `implemented` | `partial` | `tests/test_source.py` | — | Назви в текстах постів (м. Старокостянтинів, заголовки) ще частково зашиті, плюс запасні назви у feed.py/runner.py; схема каналу даних фіксує community.id як const, тож реплікація на іншу громаду не пройде валідацію — виправляється ADR-0007 (proposed). |
+| REQ-SRC-005 | Склад і назви громади читаються з профілю, а не зашиті в код | `implemented` | `full` | `tests/test_source.py`, `tests/test_telegram_materials.py`, `tests/test_feed.py` | — | 2026-12-16: заголовок міста й назви округів будуються з профілю (fallback — назва з джерела), запасні назви громади з коду прибрано. |
+| REQ-SRC-007 | Ідентичність громади береться з профілю; схема каналу даних не фіксує конкретну громаду; без профілю фід не публікується | `implemented` | `full` | `tests/test_feed.py` | — | DATA_FEED_DAILY_v1: community.id — формат КАТОТТГ ^UA[0-9]{17}$, не const. Відсутній профіль → feed frozen + алерт, чинна версія лишається. |
 | REQ-SRC-006 | Адресний зріз зі статусом canceled, що містить активні події, є помилкою цілісності — з нього нічого не публікується | `implemented` | `full` | `tests/test_source.py` | — | Перевірка після збігу SHA: error=canceled_with_active, матеріали заморожуються, алерт — через категорію помилок наборів. |
 | REQ-TEL-001 | Текст Telegram екранується, ліміти 4096/1024 рахуються після розмітки в UTF-16 | `implemented` | `full` | `tests/test_telegram_materials.py` | — | — |
 | REQ-TEL-002 | Довгі пости діляться між адресами з маркером «продовження N/M» і збереженням контексту | `implemented` | `full` | `tests/test_telegram_materials.py` | — | — |

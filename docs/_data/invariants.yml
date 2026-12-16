@@ -33,6 +33,13 @@ invariants:
     check: {type: test, refs: [tests/test_source.py, tests/test_alerts.py]}
     requirements: [REQ-SRC-006, REQ-OPS-008]
 
+  - id: INV-SRC-004
+    statement: "Ідентичність громади (id, назва, заголовки) ніколи не береться з літералів коду; без профілю канал даних не публікується"
+    scope: "джерело, тексти, канал даних"
+    severity: major
+    check: {type: test, refs: [tests/test_feed.py, tests/test_telegram_materials.py]}
+    requirements: [REQ-SRC-005, REQ-SRC-007]
+
   - id: INV-TEL-001
     statement: "До 12:00 Europe/Kyiv прогнозних матеріалів не існує"
     scope: "Telegram, Facebook"

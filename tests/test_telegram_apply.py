@@ -149,11 +149,26 @@ def test_unknown_send_is_never_blindly_retried() -> None:
 def test_emptied_city_post_becomes_no_outages_text() -> None:
     state = empty_state()
     client = FakeClient()
-    apply_telegram_texts(desired=[SUMMARY, CITY], state=state, client=client, ctx=CTX)
-    outcome = apply_telegram_texts(desired=[SUMMARY], state=state, client=client, ctx=CTX)
+    profile = _fixture_profile()
+    apply_telegram_texts(
+        desired=[SUMMARY, CITY], state=state, client=client, ctx=CTX, profile=profile
+    )
+    outcome = apply_telegram_texts(
+        desired=[SUMMARY], state=state, client=client, ctx=CTX, profile=profile
+    )
     assert outcome.edited == 1
     last_edit_text = client.calls[-1][2]
     assert "знеструмлень немає" in last_edit_text
+    assert "м. Старокостянтинів" in last_edit_text
+
+
+def test_emptied_city_post_without_profile_freezes() -> None:
+    """No profile means no verified settlement title: freeze instead of guessing."""
+    state = empty_state()
+    client = FakeClient()
+    apply_telegram_texts(desired=[SUMMARY, CITY], state=state, client=client, ctx=CTX)
+    outcome = apply_telegram_texts(desired=[SUMMARY], state=state, client=client, ctx=CTX)
+    assert outcome.frozen and outcome.edited == 0
 
 
 CTX2 = RunContext.fix(now=datetime(2026, 12, 12, 0, 10, tzinfo=KYIV))
@@ -813,6 +828,13 @@ def test_stale_forecast_records_are_deleted_on_any_pass() -> None:
     assert [call[1] for call in telegram.calls] == ["9010"]
     keys = {str(m.get("material_key")) for m in state["materials"]}
     assert keys == {"telegram:cover:2026-12-11"}
+
+
+def _fixture_profile():
+    import json
+
+    payload = json.loads((FIXTURES / "community-profile.json").read_text(encoding="utf-8"))
+    return parse_profile(payload)
 
 
 def _logged_event(
