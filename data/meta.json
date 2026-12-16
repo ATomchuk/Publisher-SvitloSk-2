@@ -1,9 +1,9 @@
 {
   "daily": {
-    "bytes": 9561,
+    "bytes": 18586,
     "path": "data/daily.json",
     "schema_version": 1,
-    "sha256": "976cf373065a8c8fadfcef825754ead10348bb16866ca588f053fe133ec517a0"
+    "sha256": "f192d826c932a205d79b0edab88a88dde8489df16a3915b629fd2e874689a772"
   },
   "dates": [
     "2026-12-16",
@@ -13,11 +13,11 @@
     "expect_update_every_minutes": 60,
     "stale_after_minutes": 90
   },
-  "generated_at": "2026-12-16T17:25:17.058051+02:00",
+  "generated_at": "2026-12-16T17:32:56.542135+02:00",
   "publisher": {
-    "data_age_seconds": 19,
-    "result": "partial",
-    "run_id": "20261216T152517Z-1ae357a3"
+    "data_age_seconds": 20,
+    "result": "ok",
+    "run_id": "20261216T153256Z-50f37bff"
   },
   "schema_version": 2
 }
