@@ -9,7 +9,7 @@
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "4d8c1da89c5f879d86ddf19889d7d8142ac783ceb35d2e7b21938189e49b8a63",
+      "sha256": "37c4da9b10a6957d7902ec944a1d7791cd58d2e6e3a5732330b312b020d753ce",
       "status": "ok"
     },
     "emergency/tomorrow": {
@@ -41,7 +41,7 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-17T00:48:07.008767+02:00",
+  "finished_at": "2026-12-17T01:03:02.372406+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
@@ -65,8 +65,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20261216T224807Z-0ca5a7ac",
-  "started_at": "2026-12-17T00:48:07.008565+02:00",
+  "run_id": "20261216T230302Z-7b84d883",
+  "started_at": "2026-12-17T01:03:02.372201+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
