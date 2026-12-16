@@ -20,9 +20,7 @@
               "starts_before_day": false,
               "state": "active",
               "streets": [
-                "вул. Велика Закузьминська",
                 "вул. Кондратюка",
-                "вул. Михайла Стельмаха",
                 "вул. Партизанська",
                 "вул. Шевченка"
               ],
@@ -311,6 +309,27 @@
               ],
               "time_status": "scheduled",
               "type": "planned"
+            },
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-17T17:00:00+02:00",
+              "id": "pl-UA68040390100055340-20261217T0900-dd5422",
+              "start_time": "09:00",
+              "starts_at": "2026-12-17T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Антонівка",
+                "вул. Заруддя",
+                "вул. Заставна",
+                "вул. Молодіжна",
+                "вул. Садова",
+                "вул. Центральна",
+                "вул. Шкільна"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
             }
           ],
           "id": "UA68040390100055340",
@@ -336,6 +355,24 @@
               ],
               "time_status": "scheduled",
               "type": "planned"
+            },
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-17T17:00:00+02:00",
+              "id": "pl-UA68040390140039734-20261217T0900-f86197",
+              "start_time": "09:00",
+              "starts_at": "2026-12-17T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Загребельна",
+                "вул. Лесі Українки",
+                "вул. Перемоги",
+                "вул. Травнева"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
             }
           ],
           "id": "UA68040390140039734",
@@ -349,6 +386,24 @@
               "ends_after_day": false,
               "ends_at": "2026-12-17T17:00:00+02:00",
               "id": "pl-UA68040390240069418-20261217T0900-609591",
+              "start_time": "09:00",
+              "starts_at": "2026-12-17T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Дружби",
+                "вул. Європейська",
+                "вул. Загірнянська",
+                "пров. Праці"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            },
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-17T17:00:00+02:00",
+              "id": "pl-UA68040390240069418-20261217T0900-f97178",
               "start_time": "09:00",
               "starts_at": "2026-12-17T09:00:00+02:00",
               "starts_before_day": false,
@@ -451,5 +506,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-16T16:03:10.416874+02:00"
+  "updated_at": "2026-12-16T16:21:12.189483+02:00"
 }
