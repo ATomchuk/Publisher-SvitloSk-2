@@ -177,11 +177,14 @@ CTX2 = RunContext.fix(now=datetime(2026, 12, 12, 0, 10, tzinfo=KYIV))
 def test_close_yesterday_restores_full_text_and_freezes() -> None:
     state = empty_state()
     client = FakeClient()
-    apply_telegram_texts(desired=[SUMMARY, CITY], state=state, client=client, ctx=CTX)
+    profile = _fixture_profile()
+    apply_telegram_texts(
+        desired=[SUMMARY, CITY], state=state, client=client, ctx=CTX, profile=profile
+    )
     record = state["materials"][1]
     assert record["last_text"] == CITY.text
     # During the day the city outages end: post is shortened.
-    apply_telegram_texts(desired=[SUMMARY], state=state, client=client, ctx=CTX)
+    apply_telegram_texts(desired=[SUMMARY], state=state, client=client, ctx=CTX, profile=profile)
     assert "знеструмлень немає" in client.calls[-1][2]
     assert record["last_text"] == CITY.text
 
@@ -203,8 +206,9 @@ def test_close_yesterday_dry_run_mutates_nothing_and_purges_old() -> None:
 
     state = empty_state()
     client = FakeClient()
-    apply_telegram_texts(desired=[CITY], state=state, client=client, ctx=CTX)
-    apply_telegram_texts(desired=[SUMMARY], state=state, client=client, ctx=CTX)
+    profile = _fixture_profile()
+    apply_telegram_texts(desired=[CITY], state=state, client=client, ctx=CTX, profile=profile)
+    apply_telegram_texts(desired=[SUMMARY], state=state, client=client, ctx=CTX, profile=profile)
     state["materials"].append(
         {
             "material_key": "telegram:city:2026-12-10:planned:X:part1",

@@ -736,6 +736,7 @@ def run_core(
         except PublisherError as exc:
             feed_counters["skipped"] += 1
             feed_frozen.append(FEED_MATERIAL_KEY)
+            feed_action = "frozen"
             if fatal_error is None:
                 fatal_error = f"feed: {exc}"
             if result == "ok":
