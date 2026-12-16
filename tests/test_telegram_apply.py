@@ -25,7 +25,7 @@ from publisher.telegram_client import (
     TelegramApiError,
     TelegramUnknownOutcome,
 )
-from publisher.telegram_materials import DesiredMaterial, build_telegram_drafts, content_hash
+from publisher.telegram_materials import DesiredMaterial, content_hash
 from publisher.timectx import KYIV, RunContext
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -681,13 +681,6 @@ def test_forecast_materials_use_namespaced_keys() -> None:
         if key.startswith("gpv/") and item.integrity_ok and item.payload is not None
     }
     profile = parse_profile(snapshot.profile) if snapshot.profile else None
-    drafts = build_telegram_drafts(
-        snapshot=snapshot, address_slices=address_slices, profile=profile, ctx=ctx_pm
-    )
-    tomorrow_keys = [draft.base_key for draft in drafts if draft.target_date == "2026-12-12"]
-    assert tomorrow_keys
-    assert all(key.startswith("telegram:forecast:") for key in tomorrow_keys)
-
     photos, _frozen = build_photo_desireds(
         snapshot=snapshot,
         address_slices=address_slices,
@@ -701,6 +694,15 @@ def test_forecast_materials_use_namespaced_keys() -> None:
     assert "telegram:forecast:gpv:2026-12-12" in photo_keys
     assert "telegram:cover:2026-12-11" in photo_keys
     assert "telegram:gpv:2026-12-11" in photo_keys
+    for photo in photos:
+        if photo.role not in {"cover", "gpv"}:
+            continue
+        if photo.target_date == "2026-12-12":
+            assert photo.material_key.startswith("telegram:forecast:")
+        else:
+            assert photo.material_key.startswith(
+                "telegram:cover:"
+            ) or photo.material_key.startswith("telegram:gpv:")
 
 
 def test_rotation_purges_legacy_forecast_materials(tmp_path: Path) -> None:
