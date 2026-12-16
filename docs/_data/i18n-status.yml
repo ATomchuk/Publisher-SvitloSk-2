@@ -1,0 +1,48 @@
+# Згенеровано tools/doc_contract.py --write; не редагувати вручну.
+# Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
+pages:
+  00-glossary.md: 2c08f8012b58ced1a52721cdb45daa6040d76c0452ebbd535d74b53aaa87d37a
+  00-roadmap.md: a48a3fa5c0e3a1ed2f82e2d53248e54e2afec88bd6aabe096950b4a3ac501d06
+  01-product/channels.md: db5af4c5b49f308139712a1518e81b5d8edfa22ef93518b45455c5b95a2eb755
+  01-product/day-journal.md: 427208e68c62e9f103a4751ea7a705232c879c5b69798fdabcba0effb839d412
+  01-product/vision.md: 49d02ccd6ccf4335e5d16a92bc3b20db7292d944419db5d1f4e22d1cf1c905b0
+  02-spec/data-feed.md: a30aa9ee95969e90a161db1c28bda556b7ba023a0867a9972a32beef9b661f4f
+  02-spec/facebook.md: 4ffcd1c0156670977083d776483c069165fe23c5d024a80b0c7b1eb17bd9ed77
+  02-spec/material-keys.md: 724da838173a45fb332cefea27e1d7ac481efbcd5da895ff59f7c1ada3f2032e
+  02-spec/material-states.md: fa3aad7ee052ee4cb6f34eae1a03a6f2d5e58dcb0fa6b84e54d58908e8aeba43
+  02-spec/source-contract.md: 62e073b71e36b0a8d86fa09c968416178a22f58d939fa27b12c9dcf0d5fd7cb6
+  02-spec/state.md: fae05035fbcd452fa9be406208d60cea41f7d7f970937bbb2c8a508304a416bc
+  02-spec/telegram.md: 7895f7b67a3e9d04e2f557d261e9b6276d2bfeabfa5cee7eda1f1fb164a94c9c
+  02-spec/territories.md: cb09dffcf7bb29dae1d066a8f5af451b72ecf5a8f70a018971f4eb4fa2ef2c16
+  02-spec/verification.md: 40ba3d6dea43a82c410dd372ee7f244054875b8dc58698d96ae891ad8ec27a90
+  03-operations/modes-and-flags.md: deb16e7191b2a0dfe94cda77f30ae76fea8016f896c06aaabc9b6511e3969b77
+  03-operations/monitoring.md: 627d55d4ec48676720d1e1236a70d46b5d0a1681ddc66b1b0ed5b648d394cd81
+  03-operations/new-community.md: 29cc8ea0bbee517c5c902b66d930f06f6cb8dbda92b48d9d658967b83017a5f4
+  03-operations/recovery.md: 58a637f1765697823bf3101692b4546e6c02b4db1971a54ed606d3c13f373c10
+  03-operations/runbook.md: b7461120b0ed907fe7a563f65cf50b066ea163e4a48ff524a5be5d13f0ce6a3c
+  04-reference/cli.md: 51c983b461a1ca1d65e7fd5e2fafc78bec65ba2a5aabbfc28d7266fd6833436d
+  04-reference/configuration.md: 233466030eb254f619e688415fdbba429c9eaba4c66bbeed4273d677452011c7
+  04-reference/generated/invariants.md: 1927e1c9c13041091568e604ffae6090039f1094174118886a10034a5dc40d1e
+  04-reference/generated/requirements-matrix.md: 0e741d6a82015a4d29ce1f0c096c36975962d339c0a9d545fecac2e62e9bf477
+  04-reference/messages.md: b34e7933c10ee7fe26238f95e481adf67932e149b91fc3e2eddd1c15bd6886c5
+  04-reference/tools.md: 166eee1aa209df9cb15cc409c9f5a54814b0b39970e97ba61954280749299e6e
+  05-decisions/ADR-0001-docs-single-home.md: d065e09cfaececa639d89760268e21e4a08a449476607e9cee63260247e88173
+  05-decisions/ADR-0002-forecast-materials-deleted.md: f45eab51c3b32b14343d4baa0b47d402d3b71231b747fd4e4f28db6e885a6871
+  05-decisions/ADR-0003-cumulative-day-journal.md: f2c63647838cfc40f9635fca564b4b075bc51505159dd9bf9e6d987e9b5264e2
+  05-decisions/ADR-0004-facebook-full-channel.md: a5535a95fb82e1ecc40fd4e7e0937e67b77f41f91aae9f6a64d8e94c67b4b423
+  05-decisions/ADR-0005-feed-always-fresh.md: c2cb0225e52f1577763c2beabcda22171990110d93a691f1231715ee98fc554c
+  05-decisions/ADR-0006-retention-and-weekly-channel.md: f5169e4caface817358fc35c685fbdd0622d71c3d45262af55b9d4b7f1f9e084
+  05-decisions/ADR-0007-terminology-and-i18n.md: eefc7a7d065e42997b36d8f6ce3bcb7cb710b2f8620574baa2c7ba4fa5051788
+  05-decisions/ADR-0008-parser-contract.md: ad8ec84d9b7b215564e3d811a78635a7436f45af846575a79453624e08b28fd6
+  05-decisions/ADR-0009-infrastructure.md: b0c23df2d9576806298a08cbe2817087ac223deaa9b0248952da4c5f713436c0
+  05-decisions/README.md: 29d0d8667430fb5d85c2875330e01d7cfc144705ebead4d2332f1015e2fca1f0
+  06-design/design-package.md: 9dae81dd9d3e2c3107c50dd01d475354f69cf40e2f0bf6e19c3e45d4abc9b6a7
+  07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
+  07-history/changelog.md: 99c726c8e8993ed35e4fdec1b51d3fc2a94b85c7f733f218ffc269cdba430ec5
+  07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
+  07-history/worklog.md: 877d471a5deb4f0ed6d2eb45f73062bcec752aa2ba42b96d6d4e7d552dd0d1a4
+  README.md: d0d6e014346f0cbbac80def6378e056057ab0fbabb0e5993500e6ecfcbdd36d4
+  terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
+schema_version: 1
+source_language: uk
+translations: {}

@@ -21,6 +21,7 @@ from publisher.graphics.cover import render_cover
 from publisher.graphics.design import DESIGN_DIR, GraphicsRefused, load_design
 from publisher.graphics.gpv import render_gpv
 from publisher.graphics.status_card import render_status_card
+from publisher.messages import msg
 from publisher.model import AddressSlice, GpvSlice, Profile
 from publisher.source import SourceSnapshot
 from publisher.telegram_materials import (
@@ -226,13 +227,10 @@ def _add_gpv(
     if model is None:
         frozen.append(key)
         return
-    if tomorrow:
-        caption = (
-            f"Прогноз погодинних відключень на {_date_label(target)}. "
-            "Попередні дані, можливі зміни."
-        )
-    else:
-        caption = f"Графік погодинних відключень на {_date_label(target)}."
+    caption = msg(
+        "photo.gpv_forecast_caption" if tomorrow else "photo.gpv_caption",
+        date=_date_label(target),
+    )
     add(
         key,
         "gpv",

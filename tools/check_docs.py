@@ -70,6 +70,7 @@ ALLOWED_DIRS = {
     "src",
     "tests",
     "schemas",
+    "messages",
     ".github",
     ".ruff_cache",
     ".mypy_cache",
@@ -88,7 +89,9 @@ for f in REQUIRED:
         fail(f"відсутній обов'язковий файл: {f}")
 if not any(p.startswith(("зайвий", "відсутній")) for p in problems):
     ok(
-        f"корінь містить рівно {len(REQUIRED)} обов'язкових файлів + design/, fixtures/, tools/, _archive/, tmp/, .git/, terminology/, docs/, .opencode/"
+        f"корінь містить рівно {len(REQUIRED)} обов'язкових файлів + "
+        "design/, fixtures/, tools/, _archive/, tmp/, .git/, terminology/, docs/, "
+        "messages/, .opencode/"
     )
 
 # ------------------------------------------------------------------ 2

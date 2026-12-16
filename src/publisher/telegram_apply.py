@@ -15,6 +15,7 @@ from typing import Any
 
 from publisher.daylog import events_for_date
 from publisher.errors import PublisherError
+from publisher.messages import msg
 from publisher.model import Profile
 from publisher.photo_materials import DesiredPhoto
 from publisher.state import StateData
@@ -111,7 +112,7 @@ def _base_record(
 def _publish_text(desired: DesiredMaterial, ctx: RunContext, text: str) -> str:
     """Append the update timestamp shown to readers (hash stays base-based)."""
     del desired
-    return f"{text}\nОновлено: {ctx.now.strftime('%H:%M')}"
+    return msg("telegram.updated", text=text, time=ctx.now.strftime("%H:%M"))
 
 
 def _empty_text_for(record: dict[str, Any], ctx: RunContext, profile: Profile | None) -> str | None:
@@ -131,14 +132,14 @@ def _empty_text_for(record: dict[str, Any], ctx: RunContext, profile: Profile | 
         if profile is not None:
             for info in profile.settlements.values():
                 if info.okrug_id == okrug_id and info.okrug_name:
-                    title = f"{info.okrug_name} старостинський округ"
+                    title = msg("telegram.okrug.starostynskyi_title", name=info.okrug_name)
                     break
         if title is None:
             title = okrug_id.removeprefix("name-")
     if title is None:
         return None
     stamp = ctx.now.strftime("%H:%M")
-    return f"<b>{esc(title)}</b>\n\nСтаном на {stamp} знеструмлень немає."
+    return msg("telegram.empty.no_outages", title=esc(title), time=stamp)
 
 
 def apply_telegram_texts(
@@ -277,7 +278,7 @@ def _successor(
     old_remote_id: str,
     cause: PublisherError,
 ) -> None:
-    successor_text = f"<b>ОНОВЛЕНО</b>\n{text}"
+    successor_text = msg("telegram.successor", text=text)
     try:
         new_remote_id = client.send_message(successor_text)
     except TelegramUnknownOutcome as exc:
@@ -541,7 +542,7 @@ def finalize_day(
                 materials.remove(record)
             outcome.deleted += 1
             continue
-        final_text = f"{wanted_item.text}\nОновлено: {stamp}"
+        final_text = msg("telegram.updated", text=wanted_item.text, time=stamp)
         final_hash = content_hash(final_text)
         remote_id = record.get("remote_id")
         if record.get("content_hash") == final_hash:
@@ -591,7 +592,9 @@ def finalize_day(
                 outcome.created += 1
                 continue
             try:
-                new_id = client.send_message(f"{item.text}\nОновлено: {stamp}")  # type: ignore[union-attr]
+                new_id = client.send_message(  # type: ignore[union-attr]
+                    msg("telegram.updated", text=item.text, time=stamp)
+                )
             except TelegramUnknownOutcome as exc:
                 outcome.unknown.append(item.material_key)
                 outcome.warnings.append(
@@ -615,7 +618,9 @@ def finalize_day(
                         "role": item.role,
                         "part": part,
                         "remote_id": new_id,
-                        "content_hash": content_hash(f"{item.text}\nОновлено: {stamp}"),
+                        "content_hash": content_hash(
+                            msg("telegram.updated", text=item.text, time=stamp)
+                        ),
                         "last_text": item.text,
                         "last_edited_at": ctx.now.isoformat(),
                         "first_published_at": ctx.now.isoformat(),
@@ -765,7 +770,7 @@ def close_yesterday(
             outcome.edited += 1
             continue
         assert client is not None
-        final_text = f"{last_text}\nОновлено: {ctx.now.strftime('%H:%M')}"
+        final_text = msg("telegram.updated", text=last_text, time=ctx.now.strftime("%H:%M"))
         try:
             client.edit_message(remote_id, final_text)
         except TelegramUnknownOutcome as exc:

@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **55** · `decided`: 1 · `implemented`: 51 · `planned`: 3 · покриття: `full`: 32 · `missing`: 5 · `partial`: 14
+Усього вимог: **55** · `decided`: 1 · `implemented`: 53 · `planned`: 1 · покриття: `full`: 33 · `missing`: 5 · `partial`: 15
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -59,8 +59,8 @@
 | REQ-OPS-008 | Алерт повідомляє про набори з не підтвердженим статусом (stale, canceled, помилка), крім штатного waiting | `implemented` | `full` | `tests/test_alerts.py` | — | Тихі статуси: ok і waiting для адресних наборів; initial/updated/canceled/waiting/expired для ГПВ. Набори з error уже покриті окремою категорією. |
 | REQ-DOC-001 | Нормативна документація живе в docs/ з єдиним індексом і нумерованими розділами | `implemented` | `missing` | — | ADR-0001 | Каркас створено; кореневі документи ще не перенесені. Перевіряється doc_contract, а не pytest. |
 | REQ-DOC-002 | Контракт документації перевіряє посилання, ID, реєстри, ADR і свіжість генерованих сторінок | `implemented` | `partial` | — | ADR-0001 | Інструмент tools/doc_contract.py створено; підключення до CI — на кроці 2. |
-| REQ-DOC-003 | Терміни й видимі тексти продукту живуть у реєстрі та каталозі повідомлень, а не в коді | `planned` | `—` | — | ADR-0007 | — |
-| REQ-DOC-004 | Документація готова до двомовності: стабільні ID розділів і перевірюваний паритет документів | `planned` | `—` | — | ADR-0007 | — |
+| REQ-DOC-003 | Терміни й видимі тексти продукту живуть у реєстрі та каталозі повідомлень, а не в коді | `implemented` | `full` | `tests/test_messages.py` | ADR-0007 | messages/uk.yml + src/publisher/messages.py; лінтер забороняє кириличні літерали в src поза каталогом (винятки: docstring, graphics/, маркер # i18n:). |
+| REQ-DOC-004 | Документація готова до двомовності: стабільні ID розділів і перевірюваний паритет документів | `implemented` | `partial` | `tests/test_messages.py` | ADR-0007 | i18n-status.yml з хешами українських сторінок генерується doc_contract --write; паритет docs/en перевіряється автоматично, коли переклад зʼявиться (зараз перекладу немає). |
 | REQ-DOC-005 | Контракт із парсером фіксується знімком і локом, дрейф виявляється автоматично | `implemented` | `partial` | `tests/test_parser_contract.py` | ADR-0008 | Знімок і лок: schemas/parser/CONTRACT.lock.yml; --local-only у CI, --check щодня в parser-contract-drift.yml. Лишається синхронно додати data_contract у маніфест і схему парсера (окрема зміна в обох репозиторіях). |
 | REQ-DOC-006 | Кожен інваріант має щонайменше один тест або моніторингову перевірку | `planned` | `—` | — | — | — |
 | REQ-DOC-007 | Запуск нової громади виконується за чеклістом без змін у коді паблішера | `implemented` | `missing` | — | — | — |

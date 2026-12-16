@@ -426,16 +426,21 @@ requirements:
 
   - id: REQ-DOC-003
     title: "Терміни й видимі тексти продукту живуть у реєстрі та каталозі повідомлень, а не в коді"
-    status: planned
-    tests: []
+    status: implemented
+    coverage: full
+    tests: [tests/test_messages.py]
     adr: [ADR-0007]
-    spec: 00-glossary.md
+    spec: 04-reference/messages.md
+    notes: "messages/uk.yml + src/publisher/messages.py; лінтер забороняє кириличні літерали в src поза каталогом (винятки: docstring, graphics/, маркер # i18n:)."
 
   - id: REQ-DOC-004
     title: "Документація готова до двомовності: стабільні ID розділів і перевірюваний паритет документів"
-    status: planned
-    tests: []
+    status: implemented
+    coverage: partial
+    tests: [tests/test_messages.py]
     adr: [ADR-0007]
+    spec: 04-reference/messages.md
+    notes: "i18n-status.yml з хешами українських сторінок генерується doc_contract --write; паритет docs/en перевіряється автоматично, коли переклад зʼявиться (зараз перекладу немає)."
 
   - id: REQ-DOC-005
     title: "Контракт із парсером фіксується знімком і локом, дрейф виявляється автоматично"

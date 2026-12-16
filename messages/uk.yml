@@ -1,0 +1,104 @@
+# Каталог сталих текстів продукту (ADR-0007).
+#
+# Код рендерить видимі користувачу рядки лише звідси: `src/publisher/messages.py`.
+# Плейсхолдери у фігурних дужках заповнюються кодом; переклад = додати
+# `messages/<lang>.yml` з тими самими ключами й плейсхолдерами.
+schema_version: 1
+lang: uk
+#: Запасні назви місяців (родовий відмінок), якщо design.json недоступний.
+months_fallback:
+  - січня
+  - лютого
+  - березня
+  - квітня
+  - травня
+  - червня
+  - липня
+  - серпня
+  - вересня
+  - жовтня
+  - листопада
+  - грудня
+telegram:
+  cover:
+    today: "Журнал знеструмлень на {date}."
+    forecast: "Журнал знеструмлень на {date} ПРОГНОЗ"
+  category:
+    emergency: "АВАРІЙНІ ЗНЕСТРУМЛЕННЯ"
+    planned: "ПЛАНОВІ ЗНЕСТРУМЛЕННЯ"
+  summary:
+    line: "<b>{label}:</b> {value}"
+    planned: "Планові"
+    emergency: "Аварійні"
+    none: "відсутні"
+  period:
+    unknown: "(час невідомий)"
+    until_restored: "({start}, до відновлення)"
+    since_until_restored: "(з {date} {time}, до відновлення)"
+    same_day: "({start}–{end})"
+    from_date: "з {date} {time}"
+    until_date: "до {date}{year} {time}"
+    range: "({start} {end})"
+  continuation: "продовження {index}/{total}"
+  continuation_reserve: "продовження 88/88"
+  overdue: "Триває понад прогнозований час — відновлення очікується."
+  address:
+    with_houses: "- {street}, буд. {houses}"
+    plain: "- {street}"
+  okrug:
+    other_settlements: "Інші населені пункти"
+    starostynskyi: "старостинський округ"
+    starostynskyi_title: "{name} старостинський округ"
+  empty:
+    no_outages: "<b>{title}</b>\n\nСтаном на {time} знеструмлень немає."
+  status:
+    state:
+      active: "активний"
+      clarifying: "дані уточнюються"
+      unavailable: "тимчасово недоступні"
+    restriction:
+      gpv_stale: "ГПВ-графік тимчасово не оновлюється"
+      okrugs_waiting: "дані по округах очікуються"
+      forecast_waiting: "прогнозні дані очікуються"
+      profile_unavailable: "довідник громади тимчасово недоступний"
+    caption:
+      qr: "QR-код веде у вебзастосунок SvitloSk."
+      state: "<b>Стан моніторингу:</b> {state}"
+      restriction: "<b>Обмеження:</b> {restriction}"
+      restrictions_more: "<b>Обмеження:</b> та інші"
+      updated: "<b>Останнє оновлення журналу:</b> {stamp}"
+  updated: "{text}\nОновлено: {time}"
+  successor: "<b>ОНОВЛЕНО</b>\n{text}"
+  trailer:
+    forecast: "Попередні дані, можливі зміни."
+facebook:
+  header: "Журнал знеструмлень на {date} {weekday}{forecast}."
+  forecast_suffix: " ПРОГНОЗ"
+  trailer: "Попередні дані, можливі зміни."
+  emergency_rail: "▎ {line}"
+  gpv_caption: "Графік погодинних відключень на {date} ({weekday})."
+  gpv_forecast_caption: "Прогноз погодинних відключень на {date}. Попередні дані, можливі зміни."
+  restrictions_more: "— та інші"
+status_card:
+  eyebrow: "ЖУРНАЛ ЗНЕСТРУМЛЕНЬ SVITLOSK"
+  restrictions_more: "— та інші"
+photo:
+  gpv_caption: "Графік погодинних відключень на {date}."
+  gpv_forecast_caption: "Прогноз погодинних відключень на {date}. Попередні дані, можливі зміни."
+alerts:
+  level:
+    critical: "КРИТИЧНО"
+    warning: "УВАГА"
+  header: "<b>SvitloSk паблішер — {level}</b>"
+  run: "Запуск: {run_id}"
+  fatal:
+    generic: "запуск завершився невдало (подробиці — у run-report.json)"
+    state: "пам'ять станів недоступна або пошкоджена"
+    feed: "помилка побудови каналу даних"
+    source: "дані джерела недоступні чи невалідні (маніфест)"
+  unknown_creation: "невідомий результат створення матеріалів: {keys} — потрібна ручна звірка каналу"
+  dataset_errors: "помилки наборів даних: {keys}"
+  unparsed: "unparsed_notice у наборах: {keys} — розбір неповний"
+  unconfirmed: "набори даних не підтверджені: {keys}"
+  frozen: "заморожені матеріали: {keys}"
+  keys_more: " та інші ({count})"

@@ -16,6 +16,7 @@ run; problems do.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 from pathlib import Path, PurePosixPath
@@ -32,6 +33,9 @@ DOCS = ROOT / "docs"
 DATA = DOCS / "_data"
 GENERATED = DOCS / "04-reference" / "generated"
 TERMS = ROOT / "terminology" / "terms.yaml"
+I18N_STATUS = DATA / "i18n-status.yml"
+TRANSLATIONS = DOCS / "en"
+MESSAGES_DIR = ROOT / "messages"
 
 problems: list[str] = []
 warnings: list[str] = []
@@ -569,6 +573,71 @@ def sync_generated(requirements: dict[str, Any], invariants: dict[str, Any], wri
         ok(f"генеровані сторінки: {len(targets)} актуальні")
 
 
+def i18n_pages() -> dict[str, str]:
+    """SHA-256 of every Ukrainian source page (translation baseline, ADR-0007)."""
+    pages: dict[str, str] = {}
+    for path in sorted(DOCS.rglob("*.md")):
+        relative = path.relative_to(DOCS).as_posix()
+        if relative.startswith("en/"):
+            continue
+        pages[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return pages
+
+
+def render_i18n_status(pages: dict[str, str]) -> str:
+    payload: dict[str, Any] = {
+        "schema_version": 1,
+        "source_language": "uk",
+        "translations": {},
+        "pages": pages,
+    }
+    text = yaml.safe_dump(payload, allow_unicode=True, sort_keys=True)
+    return (
+        "# Згенеровано tools/doc_contract.py --write; не редагувати вручну.\n"
+        "# Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).\n" + text
+    )
+
+
+def check_translation_parity() -> None:
+    """When docs/en appears, every uk page needs its en twin and vice versa."""
+    if not TRANSLATIONS.is_dir():
+        ok("переклад: docs/en ще не створено (базові хеші зафіксовано)")
+        return
+    source = {relative for relative in i18n_pages()}
+    translated = {
+        path.relative_to(TRANSLATIONS).as_posix()
+        for path in TRANSLATIONS.rglob("*.md")
+    }
+    missing = sorted(source - translated)
+    extra = sorted(translated - source)
+    if missing:
+        fail(f"переклад: немає сторінок у docs/en ({len(missing)}): {', '.join(missing[:5])}")
+    if extra:
+        fail(f"переклад: зайві сторінки в docs/en ({len(extra)}): {', '.join(extra[:5])}")
+    if not missing and not extra:
+        ok(f"переклад: паритет docs/uk ↔ docs/en ({len(source)} сторінок)")
+
+
+def sync_i18n_status(write: bool) -> None:
+    """Write or verify docs/_data/i18n-status.yml (ADR-0007 layer 3)."""
+    if not (MESSAGES_DIR / "uk.yml").exists():
+        fail("каталог повідомлень відсутній: messages/uk.yml")
+    expected = render_i18n_status(i18n_pages())
+    current = I18N_STATUS.read_text(encoding="utf-8") if I18N_STATUS.exists() else None
+    if write:
+        if current != expected:
+            I18N_STATUS.write_text(expected, encoding="utf-8", newline="\n")
+            print(f"  written {rel(I18N_STATUS)}")
+        return
+    if current is None:
+        fail("docs/_data/i18n-status.yml відсутній (запусти --write)")
+    elif current != expected:
+        fail("docs/_data/i18n-status.yml застарілий (запусти --write)")
+    else:
+        ok(f"i18n-status: {len(i18n_pages())} сторінок зафіксовано")
+    check_translation_parity()
+
+
 # ---------------------------------------------------------------- запуск
 
 
@@ -613,6 +682,7 @@ def main(argv: list[str]) -> int:
 
     print("7) згенеровані сторінки")
     sync_generated(requirements, invariants, write)
+    sync_i18n_status(write)
 
     print()
     if warnings:

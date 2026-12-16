@@ -17,6 +17,8 @@ from pathlib import Path
 import segno
 from PIL import Image, ImageDraw, ImageFont
 
+from publisher.messages import msg
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FONTS_DIR = REPO_ROOT / "design" / "fonts"
 QR_URL = "https://realtomchuk-source.github.io/SvitloSk/"
@@ -30,9 +32,9 @@ MUTED = (100, 116, 139)  # #64748B
 BODY = (71, 85, 105)  # #475569
 
 STATE_DOT_COLORS = {
-    "активний": ORANGE,
-    "дані уточнюються": MUTED,
-    "тимчасово недоступні": GRAPHITE,
+    msg("telegram.status.state.active"): ORANGE,
+    msg("telegram.status.state.clarifying"): MUTED,
+    msg("telegram.status.state.unavailable"): GRAPHITE,
 }
 
 
@@ -152,7 +154,7 @@ def render_status_card(
     draw.rounded_rectangle(
         (bar_x0, inset + 36, bar_x0 + spec.accent_width, spec.height - inset - 36),
         radius=spec.accent_width // 2,
-        fill=ORANGE if state_label == "активний" else GRAPHITE,
+        fill=ORANGE if state_label == msg("telegram.status.state.active") else GRAPHITE,
     )
     left_x = bar_x0 + spec.accent_width + 36
 
@@ -168,7 +170,7 @@ def render_status_card(
     body_font = _font("OpenSans-Regular.ttf", spec.restrictions_size)
     small_font = _font("Roboto-Medium.ttf", spec.system_size)
 
-    draw.text((left_x, inset + 28), "ЖУРНАЛ ЗНЕСТРУМЛЕНЬ SVITLOSK", font=eyebrow_font, fill=MUTED)
+    draw.text((left_x, inset + 28), msg("status_card.eyebrow"), font=eyebrow_font, fill=MUTED)
 
     dot_color = STATE_DOT_COLORS.get(state_label, GRAPHITE)
     dot_y = inset + 132
@@ -181,7 +183,7 @@ def render_status_card(
         draw.text((left_x, y), f"— {restriction}", font=body_font, fill=BODY)
         y += spec.restrictions_line_height
     if len(restrictions) > 3:
-        draw.text((left_x, y), "— та інші", font=body_font, fill=BODY)
+        draw.text((left_x, y), msg("status_card.restrictions_more"), font=body_font, fill=BODY)
         y += spec.restrictions_line_height
 
     system_id = created_at.strftime("SvitloSk · %d.%m.%Y, %H:%M")

@@ -79,6 +79,8 @@
 | 2026-12-16 16:10 | 5 | Додано `--local-only` у CI, створено щоденний `parser-contract-drift.yml`, тести `tests/test_parser_contract.py`; ADR-0008 → `accepted`, `REQ-DOC-005` → `implemented` | ruff, mypy — зелені |
 | 2026-12-16 16:22 | 5 | Коміт `734ee89`; CI `49818695886` — success, крок «Check parser contract snapshot against its lock» зелений | — |
 | 2026-12-16 16:26 | 5 | Ручний запуск `parser-contract-drift` `49819500676` — success: `drift не виявлено (98c4916aadb6, manifest 1.0)`; лок переписано з LF | — |
+| 2026-12-16 17:00 | 6 | ADR-0007: тести спершу — ключі каталогу, плейсхолдери, мова, заборона кириличних літералів | pytest (очікувано) |
+| 2026-12-16 17:12 | 6 | Реалізовано: `messages/uk.yml`, `messages.py`, рефакторинг постів/алертів/статус-картки, правило в `term_lint`, `i18n-status.yml` у `doc_contract`, сторінка довідки | ruff, mypy, term_lint — зелені |
 
 ## Наступний запис
 

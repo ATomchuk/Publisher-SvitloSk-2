@@ -9,9 +9,12 @@ enum sets with Parser-SvitloSk-2 over the network.
 from __future__ import annotations
 
 import argparse
+import ast
+import io
 import json
 import re
 import sys
+import tokenize
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -28,6 +31,61 @@ except ImportError as exc:  # pragma: no cover - exercised by missing dev deps
     raise SystemExit(2) from exc
 
 ROOT = Path(__file__).resolve().parent.parent
+#: Product UI strings must live in messages/*.yml (ADR-0007). Graphics modules
+#: draw design-bound SVG text and are exempt until image variants are approved.
+CYRILLIC_LITERAL_EXEMPT = ("src/publisher/graphics/",)
+CYRILLIC = set("абвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ")
+ALLOW_MARKER = "# i18n:"
+
+
+def _docstring_ranges(tree: ast.AST) -> list[tuple[int, int]]:
+    """Line ranges of module/class/function docstrings (exempt from the rule)."""
+    ranges: list[tuple[int, int]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        body = getattr(node, "body", [])
+        if not body or not isinstance(body[0], ast.Expr):
+            continue
+        value = body[0].value
+        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+            ranges.append((value.lineno, value.end_lineno or value.lineno))
+    return ranges
+
+
+def check_cyrillic_literals(root: Path) -> list[str]:
+    """Find Cyrillic UI literals in src outside the message catalog."""
+    errors: list[str] = []
+    fstring_middle = getattr(tokenize, "FSTRING_MIDDLE", -1)
+    for path in sorted((root / "src").rglob("*.py")):
+        relative = path.relative_to(root).as_posix()
+        if relative.startswith(CYRILLIC_LITERAL_EXEMPT):
+            continue
+        text = path.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            errors.append(f"{relative}: не вдалося розібрати файл")
+            continue
+        docstrings = _docstring_ranges(tree)
+        for token in tokenize.generate_tokens(io.StringIO(text).readline):
+            if token.type not in (tokenize.STRING, fstring_middle):
+                continue
+            if not any(char in CYRILLIC for char in token.string):
+                continue
+            line = token.start[0]
+            if any(start <= line <= end for start, end in docstrings):
+                continue
+            if ALLOW_MARKER in lines[line - 1]:
+                continue
+            snippet = token.string.replace("\n", "\\n")[:60]
+            errors.append(
+                f"{relative}:{line}: кириличний літерал поза каталогом повідомлень: {snippet!r}"
+            )
+    return errors
+
+
 PARSER_RAW = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/"
 
 SKIP_DOC_NAMES = {"terminology.md", "CHANGELOG.md"}
@@ -305,6 +363,9 @@ def main() -> int:
                     f"Upstream enum mismatch for {enum_id}: terms={sorted(enum_map[enum_id])} "
                     f"vs Parser {schema_path}={sorted(schema_vals)}"
                 )
+
+    # ADR-0007: user-visible product strings come from messages/*.yml only.
+    errors.extend(check_cyrillic_literals(ROOT))
 
     if errors:
         for err in errors:

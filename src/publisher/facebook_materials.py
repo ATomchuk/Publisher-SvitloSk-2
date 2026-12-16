@@ -20,6 +20,7 @@ from PIL import Image
 from publisher.graphics.design import DESIGN_DIR, GraphicsRefused, load_design
 from publisher.graphics.facebook_carousel import render_facebook_carousel
 from publisher.graphics.facebook_cover import render_facebook_cover
+from publisher.messages import msg
 from publisher.model import AddressSlice, Event, GpvSlice, Profile
 from publisher.photo_materials import GPV_TOMORROW_EXPECTED_HOUR
 from publisher.source import SourceSnapshot
@@ -94,14 +95,19 @@ def _plain_text(
 ) -> str:
     """FB text-post opening (owner format 15.12.2026): journal title line
     with date and weekday, then the Планові/Аварійні summary lines."""
-    forecast_suffix = " ПРОГНОЗ" if is_forecast else ""
-    header = f"Журнал знеструмлень на {target:%d.%m.%Y} {weekday}{forecast_suffix}."
+    forecast_suffix = msg("facebook.forecast_suffix") if is_forecast else ""
+    header = msg(
+        "facebook.header",
+        date=f"{target:%d.%m.%Y}",
+        weekday=weekday,
+        forecast=forecast_suffix,
+    )
     parts = [header, *summary_lines]
     text = "\n".join(parts)
     if sections_text:
         text += "\n\n" + sections_text
     if is_forecast:
-        text += "\n\nПопередні дані, можливі зміни."
+        text += "\n\n" + msg("facebook.trailer")
     return text
 
 
@@ -123,7 +129,7 @@ def _sections_text_from_drafts(drafts: list[MaterialDraft], target: date) -> str
             block_lines.extend(_strip_html(line) for line in section.lines)
             if section.emergency:
                 # Mirror the Telegram <blockquote> rail: every line gets a bar.
-                block_lines = [f"▎ {line}" for line in block_lines]
+                block_lines = [msg("facebook.emergency_rail", line=line) for line in block_lines]
             if block_lines:
                 blocks.append("\n".join(block_lines))
         sections.append("\n\n".join(blocks))
@@ -292,9 +298,9 @@ def build_facebook_desireds(
             continue
         date_label = target.strftime("%d.%m.%Y")
         weekday_name = str(design["texts"]["weekdays_upper"][target.weekday()]).lower()
-        caption = f"Графік погодинних відключень на {date_label} ({weekday_name})."
+        caption = msg("facebook.gpv_caption", date=date_label, weekday=weekday_name)
         if is_forecast:
-            caption += " Попередні дані, можливі зміни."
+            caption += " " + msg("facebook.trailer")
         add(gpv_key, "gpv", target, caption, images, (f"gpv/{suffix}",))
 
     return desireds, frozen

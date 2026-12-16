@@ -19,6 +19,7 @@ from collections.abc import Sequence
 from typing import Any, Protocol
 
 from publisher.errors import PublisherError
+from publisher.messages import msg
 
 ALERT_MODES = frozenset({"full", "telegram-only", "feed-only", "facebook-only"})
 MAX_LISTED = 5
@@ -39,19 +40,19 @@ def _fmt_keys(keys: Sequence[str]) -> str:
     shown = list(keys[:MAX_LISTED])
     text = ", ".join(html.escape(key) for key in shown)
     if len(keys) > MAX_LISTED:
-        text += f" та інші ({len(keys) - MAX_LISTED})"
+        text += msg("alerts.keys_more", count=len(keys) - MAX_LISTED)
     return text
 
 
 def _categorize_fatal(fatal_error: str | None) -> str:
     """Map an internal fatal error to a secret-free reason category."""
     if fatal_error is None:
-        return "запуск завершився невдало (подробиці — у run-report.json)"
+        return msg("alerts.fatal.generic")
     if fatal_error.startswith("state:"):
-        return "пам'ять станів недоступна або пошкоджена"
+        return msg("alerts.fatal.state")
     if fatal_error.startswith("feed:"):
-        return "помилка побудови каналу даних"
-    return "дані джерела недоступні чи невалідні (маніфест)"
+        return msg("alerts.fatal.feed")
+    return msg("alerts.fatal.source")
 
 
 def _unconfirmed_datasets(datasets: dict[str, Any]) -> list[str]:
@@ -74,10 +75,7 @@ def build_alert(report: dict[str, Any], fatal_error: str | None = None) -> str |
 
     unknown = [str(key) for key in report.get("unknown_outcomes") or []]
     if unknown:
-        critical.append(
-            f"невідомий результат створення матеріалів: {_fmt_keys(unknown)} — "
-            "потрібна ручна звірка каналу"
-        )
+        critical.append(msg("alerts.unknown_creation", keys=_fmt_keys(unknown)))
     if report.get("result") == "failed":
         critical.append(_categorize_fatal(fatal_error))
 
@@ -88,28 +86,28 @@ def build_alert(report: dict[str, Any], fatal_error: str | None = None) -> str |
         if isinstance(entry, dict) and entry.get("error") is not None
     ]
     if error_keys and report.get("result") != "failed":
-        significant.append(f"помилки наборів даних: {_fmt_keys(error_keys)}")
+        significant.append(msg("alerts.dataset_errors", keys=_fmt_keys(error_keys)))
     unparsed = [
         str(key)
         for key, entry in datasets.items()
         if isinstance(entry, dict) and entry.get("unparsed_notice")
     ]
     if unparsed:
-        significant.append(f"unparsed_notice у наборах: {_fmt_keys(unparsed)} — розбір неповний")
+        significant.append(msg("alerts.unparsed", keys=_fmt_keys(unparsed)))
     unconfirmed = _unconfirmed_datasets(datasets if isinstance(datasets, dict) else {})
     if unconfirmed and report.get("result") != "failed":
-        significant.append(f"набори даних не підтверджені: {_fmt_keys(unconfirmed)}")
+        significant.append(msg("alerts.unconfirmed", keys=_fmt_keys(unconfirmed)))
 
     frozen = [str(key) for key in report.get("frozen_materials") or []]
     if frozen:
-        significant.append(f"заморожені матеріали: {_fmt_keys(frozen)}")
+        significant.append(msg("alerts.frozen", keys=_fmt_keys(frozen)))
 
     if not critical and not significant:
         return None
-    level = "КРИТИЧНО" if critical else "УВАГА"
-    lines = [f"<b>SvitloSk паблішер — {level}</b>"]
+    level = msg("alerts.level.critical") if critical else msg("alerts.level.warning")
+    lines = [msg("alerts.header", level=level)]
     lines.extend(f"• {line}" for line in critical + significant)
-    lines.append(f"Запуск: {html.escape(str(report.get('run_id', '?')))}")
+    lines.append(msg("alerts.run", run_id=html.escape(str(report.get("run_id", "?")))))
     return "\n".join(lines)
 
 

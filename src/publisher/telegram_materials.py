@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
+from publisher.messages import msg, msg_list
 from publisher.model import (
     AddressSlice,
     Event,
@@ -24,27 +25,14 @@ from publisher.source import SourceSnapshot
 from publisher.timectx import KYIV, RunContext
 
 TELEGRAM_TEXT_LIMIT = 4096
-MONTHS_GENITIVE_FALLBACK = (
-    "січня",
-    "лютого",
-    "березня",
-    "квітня",
-    "травня",
-    "червня",
-    "липня",
-    "серпня",
-    "вересня",
-    "жовтня",
-    "листопада",
-    "грудня",
-)
-UK_ALPHABET = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"
+MONTHS_GENITIVE_FALLBACK = msg_list("months_fallback")
+UK_ALPHABET = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"  # i18n: alphabet (sort key)
 CATEGORY_TITLES = {
-    "emergency": "АВАРІЙНІ ЗНЕСТРУМЛЕННЯ",
-    "planned": "ПЛАНОВІ ЗНЕСТРУМЛЕННЯ",
+    "emergency": msg("telegram.category.emergency"),
+    "planned": msg("telegram.category.planned"),
 }
 CATEGORY_ORDER = ("emergency", "planned")
-FORECAST_TRAILER = "Попередні дані, можливі зміни."
+FORECAST_TRAILER = msg("telegram.trailer.forecast")
 _TAG_RE = re.compile(r"<[^>]+>")
 
 
@@ -114,24 +102,35 @@ def period_label(event: Event, target: date, months: tuple[str, ...]) -> str:
     """Five TZ period forms (section 4.1): dates only outside the target day."""
     start = event.starts_at
     if start is None:
-        return "(час невідомий)"
+        return msg("telegram.period.unknown")
     start_local = start.astimezone(KYIV)
     start_in = start_local.date() == target
     end = event.ends_at
     if end is None:
         if start_in:
-            return f"({_fmt_time(start)}, до відновлення)"
-        return f"(з {_day_label(start, months)} {_fmt_time(start)}, до відновлення)"
+            return msg("telegram.period.until_restored", start=_fmt_time(start))
+        return msg(
+            "telegram.period.since_until_restored",
+            date=_day_label(start, months),
+            time=_fmt_time(start),
+        )
     end_local = end.astimezone(KYIV)
     if start_in and _end_in_day(end, target):
-        return f"({_fmt_time(start)}–{_fmt_time(end)})"
+        return msg("telegram.period.same_day", start=_fmt_time(start), end=_fmt_time(end))
     crosses_year = start_local.year != end_local.year
     start_part = (
-        _fmt_time(start) if start_in else f"з {_day_label(start, months)} {_fmt_time(start)}"
+        _fmt_time(start)
+        if start_in
+        else msg("telegram.period.from_date", date=_day_label(start, months), time=_fmt_time(start))
     )
     end_year = f" {end_local.year}" if crosses_year else ""
-    end_part = f"до {_day_label(end, months)}{end_year} {_fmt_time(end)}"
-    return f"({start_part} {end_part})"
+    end_part = msg(
+        "telegram.period.until_date",
+        date=_day_label(end, months),
+        year=end_year,
+        time=_fmt_time(end),
+    )
+    return msg("telegram.period.range", start=start_part, end=end_part)
 
 
 @dataclass(frozen=True)
@@ -240,7 +239,7 @@ def _split_draft(draft: MaterialDraft) -> list[str]:
         chunks: list[tuple[str, tuple[str, ...], bool]] = [("", tuple(body), False)]
         return [render(chunks, None)]
 
-    reserve = visible_len("продовження 88/88") + 12
+    reserve = visible_len(msg("telegram.continuation_reserve")) + 12
     overhead = visible_len("\n".join(header)) + visible_len("\n".join(trailer)) + reserve + 2
     capacity = max(64, TELEGRAM_TEXT_LIMIT - overhead)
 
@@ -305,7 +304,10 @@ def _split_draft(draft: MaterialDraft) -> list[str]:
         parts = [[]]
     total = len(parts)
     return [
-        render(part, f"продовження {i}/{total}" if total > 1 else None)
+        render(
+            part,
+            msg("telegram.continuation", index=i, total=total) if total > 1 else None,
+        )
         for i, part in enumerate(parts, start=1)
     ]
 
@@ -313,8 +315,8 @@ def _split_draft(draft: MaterialDraft) -> list[str]:
 def _address_line(event: Event, street: str, houses_display: str) -> str:
     del event  # grouping context only; line content is source-verbatim
     if houses_display:
-        return f"- {esc(street)}, буд. {esc(houses_display)}"
-    return f"- {esc(street)}"
+        return msg("telegram.address.with_houses", street=esc(street), houses=esc(houses_display))
+    return msg("telegram.address.plain", street=esc(street))
 
 
 def _interval_sections(
@@ -346,7 +348,7 @@ def _interval_sections(
                     lines.append(line)
         heading = f"<b>{esc(CATEGORY_TITLES.get(kind, kind.upper()))} {esc(label)}</b>"
         if any(e.is_overdue for e in group):
-            lines.append("Триває понад прогнозований час — відновлення очікується.")
+            lines.append(msg("telegram.overdue"))
         sections.append(
             SectionDraft(heading=heading, lines=tuple(lines), emergency=(kind == "emergency"))
         )
@@ -436,19 +438,19 @@ def summary_lines_for(
                 display, _bare = _settlement_display(profile, sid, event.territory.settlement)
                 names.append(display)
         names.sort(key=uk_sort_key)
-        label = "Планові" if cat == "planned" else "Аварійні"
-        value = ", ".join(esc(n) for n in names) if names else "відсутні"
-        lines.append(f"<b>{label}:</b> {value}")
+        label = msg(
+            "telegram.summary.planned" if cat == "planned" else "telegram.summary.emergency"
+        )
+        value = ", ".join(esc(n) for n in names) if names else msg("telegram.summary.none")
+        lines.append(msg("telegram.summary.line", label=label, value=value))
     return lines
 
 
 def cover_caption(target: date, *, is_forecast: bool, summary_lines: list[str] | None) -> str:
     """Cover photo caption (merged summary when it fits the 1024 limit)."""
     parts: list[str] = []
-    if is_forecast:
-        parts.append(f"Журнал знеструмлень на {target.strftime('%d.%m.%Y')} ПРОГНОЗ")
-    else:
-        parts.append(f"Журнал знеструмлень на {target.strftime('%d.%m.%Y')}.")
+    header_key = "telegram.cover.forecast" if is_forecast else "telegram.cover.today"
+    parts.append(msg(header_key, date=target.strftime("%d.%m.%Y")))
     if summary_lines:
         parts.extend(summary_lines)
     if is_forecast:
@@ -610,7 +612,7 @@ def _okrug_groups(
         okrug_name = (
             (info.okrug_name if info else None)
             or event.territory.okrug_name
-            or "Інші населені пункти"
+            or msg("telegram.okrug.other_settlements")
         )
         group_key = okrug_id or f"name-{okrug_name}"
         group = by_key.setdefault(
@@ -619,9 +621,9 @@ def _okrug_groups(
                 key=group_key,
                 title_uk=okrug_name,
                 title=okrug_name
-                if okrug_name == "Інші населені пункти"
-                or "старостинський округ" in okrug_name.lower()
-                else f"{okrug_name} старостинський округ",
+                if okrug_name == msg("telegram.okrug.other_settlements")
+                or msg("telegram.okrug.starostynskyi") in okrug_name.lower()
+                else msg("telegram.okrug.starostynskyi_title", name=okrug_name),
             ),
         )
         if sid not in group.events_by_settlement:
@@ -654,24 +656,24 @@ def status_state(snapshot: SourceSnapshot, ctx: RunContext) -> tuple[str, list[s
     )
     waiting = any(r is not None and r.status == "waiting" for r in today_results)
     if gpv_today is None or gpv_today.error is not None or not gpv_today.usable:
-        restrictions.append("ГПВ-графік тимчасово не оновлюється")
+        restrictions.append(msg("telegram.status.restriction.gpv_stale"))
     if waiting or any(r is not None and r.error is not None for r in today_results):
-        restrictions.append("дані по округах очікуються")
+        restrictions.append(msg("telegram.status.restriction.okrugs_waiting"))
     if ctx.now.hour >= 12:
         tomorrow = [
             snapshot.datasets.get("emergency/tomorrow"),
             snapshot.datasets.get("planned/tomorrow"),
         ]
         if any(r is None or not r.usable for r in tomorrow):
-            restrictions.append("прогнозні дані очікуються")
+            restrictions.append(msg("telegram.status.restriction.forecast_waiting"))
     if snapshot.profile_error:
-        restrictions.append("довідник громади тимчасово недоступний")
+        restrictions.append(msg("telegram.status.restriction.profile_unavailable"))
     if unavailable:
-        state = "тимчасово недоступні"
+        state = msg("telegram.status.state.unavailable")
     elif waiting or restrictions:
-        state = "дані уточнюються"
+        state = msg("telegram.status.state.clarifying")
     else:
-        state = "активний"
+        state = msg("telegram.status.state.active")
     return state, restrictions
 
 
@@ -680,12 +682,12 @@ def status_caption(snapshot: SourceSnapshot, ctx: RunContext) -> tuple[str, tupl
     state, restrictions = status_state(snapshot, ctx)
     stamp = ctx.now.strftime("%H:%M, %d.%m.%Y")
     lines = [
-        "QR-код веде у вебзастосунок SvitloSk.",
-        f"<b>Стан моніторингу:</b> {esc(state)}",
+        msg("telegram.status.caption.qr"),
+        msg("telegram.status.caption.state", state=esc(state)),
     ]
     for restriction in restrictions[:3]:
-        lines.append(f"<b>Обмеження:</b> {esc(restriction)}")
+        lines.append(msg("telegram.status.caption.restriction", restriction=esc(restriction)))
     if len(restrictions) > 3:
-        lines.append("<b>Обмеження:</b> та інші")
-    lines.append(f"<b>Останнє оновлення журналу:</b> {stamp}")
+        lines.append(msg("telegram.status.caption.restrictions_more"))
+    lines.append(msg("telegram.status.caption.updated", stamp=stamp))
     return "\n".join(lines), tuple(restrictions)

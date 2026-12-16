@@ -82,6 +82,7 @@
 | [04-reference/cli](04-reference/cli.md) | Синтаксис, команди, приклади, коди виходу |
 | [04-reference/configuration](04-reference/configuration.md) | Змінні середовища, секрети, гілки, числові параметри |
 | [04-reference/tools](04-reference/tools.md) | Довідник інструментів `tools/` |
+| [04-reference/messages](04-reference/messages.md) | Каталог повідомлень продукту й правила перекладу (ADR-0007) |
 | [04-reference/generated/requirements-matrix](04-reference/generated/requirements-matrix.md) | Згенерована матриця вимог і покриття (не редагувати) |
 | [04-reference/generated/invariants](04-reference/generated/invariants.md) | Згенерований перелік інваріантів (не редагувати) |
 
