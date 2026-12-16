@@ -11,23 +11,6 @@
         {
           "events": [
             {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-16T17:00:00+02:00",
-              "id": "pl-UA68040390010084208-20261216T1000-e8c9a1",
-              "start_time": "10:00",
-              "starts_at": "2026-12-16T10:00:00+02:00",
-              "starts_before_day": false,
-              "state": "active",
-              "streets": [
-                "вул. Кондратюка",
-                "вул. Партизанська",
-                "вул. Шевченка"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            },
-            {
               "end_time": "22:01",
               "ends_after_day": false,
               "ends_at": "2026-12-16T22:01:00+02:00",
@@ -41,6 +24,23 @@
               ],
               "time_status": "scheduled",
               "type": "emergency"
+            },
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-16T17:00:00+02:00",
+              "id": "pl-UA68040390010084208-20261216T1000-e8c9a1",
+              "start_time": "10:00",
+              "starts_at": "2026-12-16T10:00:00+02:00",
+              "starts_before_day": false,
+              "state": "completed",
+              "streets": [
+                "вул. Кондратюка",
+                "вул. Партизанська",
+                "вул. Шевченка"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
             },
             {
               "end_time": "20:18",
@@ -73,7 +73,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-16T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Коцюбинського",
                 "вул. Миру",
@@ -521,5 +521,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-16T17:32:56.542135+02:00"
+  "updated_at": "2026-12-16T18:01:45.365480+02:00"
 }
