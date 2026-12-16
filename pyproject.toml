@@ -16,7 +16,7 @@ dependencies = [
     # own outputs/state/report schemas §6.2, §9.1) — unlike the parser, where
     # jsonschema is a dev-only tool dependency.
     "jsonschema[format-nongpl]>=4.23",
-    "pillow>=10,<12",
+    "pillow>=13,<14",
     "segno>=1.6,<2",
     "playwright>=1.45",
 ]
