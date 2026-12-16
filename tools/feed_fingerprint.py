@@ -121,7 +121,9 @@ def _pending_reason(now: datetime, covers: dict[str, bool] | None) -> str | None
         return None
     if now.hour >= 12:
         target = now.date() + timedelta(days=1)
-        telegram_key = f"telegram:cover:{target.isoformat()}"
+        # ADR-0002: the forecast set has its own key space, so the pending
+        # forecast cover is telegram:forecast:cover:<tomorrow>.
+        telegram_key = f"telegram:forecast:cover:{target.isoformat()}"
         facebook_key = f"facebook:forecast_post:{target.isoformat()}"
         reason = "forecast_pending"
     else:

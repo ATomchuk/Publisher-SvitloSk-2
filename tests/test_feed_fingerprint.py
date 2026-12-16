@@ -55,7 +55,7 @@ def _gate(
 
 
 TODAY_COVER = ("telegram:cover:2026-12-15", "101")
-TOMORROW_COVER = ("telegram:cover:2026-12-16", "201")
+TOMORROW_COVER = ("telegram:forecast:cover:2026-12-16", "201")
 FB_TODAY = ("facebook:cover_post:2026-12-15", "301")
 FB_TOMORROW = ("facebook:forecast_post:2026-12-16", "401")
 
@@ -93,7 +93,7 @@ def test_tomorrow_cover_without_remote_id_is_still_pending(
         capsys,
         monkeypatch,
         now=datetime(2026, 12, 15, 21, 5, tzinfo=KYIV),
-        state_materials=[TODAY_COVER, ("telegram:cover:2026-12-16", None)],
+        state_materials=[TODAY_COVER, ("telegram:forecast:cover:2026-12-16", None)],
         tmp_path=tmp_path,
     )
     assert result == {"changed": "true", "reason": "forecast_pending"}

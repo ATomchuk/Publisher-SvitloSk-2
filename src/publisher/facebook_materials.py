@@ -218,7 +218,11 @@ def build_facebook_desireds(
                         (f"emergency/{suffix}", f"planned/{suffix}"),
                     )
 
-        gpv_key = f"facebook:gpv:{target.isoformat()}"
+        gpv_key = (
+            f"facebook:forecast_gpv:{target.isoformat()}"
+            if is_forecast
+            else f"facebook:gpv:{target.isoformat()}"
+        )
         gpv_dataset = snapshot.datasets.get(f"gpv/{suffix}")
         if (
             is_forecast

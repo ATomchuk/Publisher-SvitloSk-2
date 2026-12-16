@@ -10,7 +10,8 @@ import pytest
 import requests
 
 from publisher.canonical import sha256_of_dataset
-from publisher.photo_materials import DesiredPhoto
+from publisher.model import parse_address_slice, parse_gpv_slice, parse_profile
+from publisher.photo_materials import DesiredPhoto, build_photo_desireds
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, SourceClient
 from publisher.state import FileStateStore, empty_state
@@ -24,7 +25,7 @@ from publisher.telegram_client import (
     TelegramApiError,
     TelegramUnknownOutcome,
 )
-from publisher.telegram_materials import DesiredMaterial, content_hash
+from publisher.telegram_materials import DesiredMaterial, build_telegram_drafts, content_hash
 from publisher.timectx import KYIV, RunContext
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -440,7 +441,7 @@ def test_runner_report_lists_missing_tomorrow_gpv_as_frozen(tmp_path: Path) -> N
     fetcher = FixtureFetcher(root)
     ctx_pm = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
     run = run_core(source=SourceClient(fetcher, fetcher), ctx=ctx_pm, mode="dry-run")
-    assert "telegram:gpv:2026-12-12" in run.report["frozen_materials"]
+    assert "telegram:forecast:gpv:2026-12-12" in run.report["frozen_materials"]
 
 
 def _fixtures_with_waiting_tomorrow_gpv(tmp_path: Path) -> Path:
@@ -470,9 +471,9 @@ def test_waiting_tomorrow_gpv_before_evening_is_not_frozen(tmp_path: Path) -> No
     fetcher = FixtureFetcher(root)
     ctx_day = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
     run = run_core(source=SourceClient(fetcher, fetcher), ctx=ctx_day, mode="dry-run")
-    assert "telegram:gpv:2026-12-12" not in run.report["frozen_materials"]
+    assert "telegram:forecast:gpv:2026-12-12" not in run.report["frozen_materials"]
     assert run.telegram_outcome is not None
-    assert "telegram:gpv:2026-12-12" not in run.telegram_outcome.created_keys
+    assert "telegram:forecast:gpv:2026-12-12" not in run.telegram_outcome.created_keys
 
 
 def test_waiting_tomorrow_gpv_after_evening_is_frozen(tmp_path: Path) -> None:
@@ -481,7 +482,7 @@ def test_waiting_tomorrow_gpv_after_evening_is_frozen(tmp_path: Path) -> None:
     fetcher = FixtureFetcher(root)
     ctx_eve = RunContext.fix(now=datetime(2026, 12, 11, 21, 0, tzinfo=KYIV))
     run = run_core(source=SourceClient(fetcher, fetcher), ctx=ctx_eve, mode="dry-run")
-    assert "telegram:gpv:2026-12-12" in run.report["frozen_materials"]
+    assert "telegram:forecast:gpv:2026-12-12" in run.report["frozen_materials"]
 
 
 def test_runner_full_publishes_texts_once(tmp_path: Path) -> None:
@@ -662,3 +663,82 @@ def test_status_recreated_to_end_and_deleted_at_rollover() -> None:
     assert closing.deleted == 1
     assert [c[0] for c in client.calls] == ["delete"]
     assert all(m.get("material_key") != status.material_key for m in state["materials"])
+
+
+def test_forecast_materials_use_namespaced_keys() -> None:
+    """ADR-0002: the forecast set lives in its own key space, never in day keys."""
+    fetcher = FixtureFetcher(FIXTURES)
+    ctx_pm = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+    snapshot = SourceClient(fetcher, fetcher).collect(ctx_pm)
+    address_slices = {
+        key: parse_address_slice(key, item.payload)
+        for key, item in snapshot.datasets.items()
+        if item.integrity_ok and item.payload is not None and not key.startswith("gpv/")
+    }
+    gpv_slices = {
+        key: parse_gpv_slice(key, item.payload)
+        for key, item in snapshot.datasets.items()
+        if key.startswith("gpv/") and item.integrity_ok and item.payload is not None
+    }
+    profile = parse_profile(snapshot.profile) if snapshot.profile else None
+    drafts = build_telegram_drafts(
+        snapshot=snapshot, address_slices=address_slices, profile=profile, ctx=ctx_pm
+    )
+    tomorrow_keys = [draft.base_key for draft in drafts if draft.target_date == "2026-12-12"]
+    assert tomorrow_keys
+    assert all(key.startswith("telegram:forecast:") for key in tomorrow_keys)
+
+    photos, _frozen = build_photo_desireds(
+        snapshot=snapshot,
+        address_slices=address_slices,
+        gpv_slices=gpv_slices,
+        profile=profile,
+        ctx=ctx_pm,
+        existing_records={},
+    )
+    photo_keys = {photo.material_key for photo in photos}
+    assert "telegram:forecast:cover:2026-12-12" in photo_keys
+    assert "telegram:forecast:gpv:2026-12-12" in photo_keys
+    assert "telegram:cover:2026-12-11" in photo_keys
+    assert "telegram:gpv:2026-12-11" in photo_keys
+
+
+def test_rotation_purges_legacy_forecast_materials(tmp_path: Path) -> None:
+    """ADR-0002: yesterday's forecast records are deleted, not reused as today's set."""
+    store = FileStateStore(tmp_path / "state.json")
+    state = empty_state()
+    state["last_rotation_date"] = "2026-12-10"
+    legacy = {
+        "telegram:cover:2026-12-11": ("cover", "9001"),
+        "telegram:gpv:2026-12-11": ("gpv", "9002"),
+        "telegram:city:2026-12-11:planned:UA68040390010084208:part1": ("city", "9003"),
+    }
+    state["materials"] = [
+        {
+            "material_key": key,
+            "channel": "telegram",
+            "target_date": "2026-12-11",
+            "role": role,
+            "remote_id": remote,
+            "content_hash": "0" * 64,
+            "op_state": "active",
+        }
+        for key, (role, remote) in legacy.items()
+    ]
+    store.write(state)
+    client = FakeClient()
+    run = run_core(
+        source=SourceClient(FixtureFetcher(FIXTURES), FixtureFetcher(FIXTURES)),
+        ctx=CTX,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=client,
+    )
+    assert run.result == "ok"
+    deleted_ids = {call[1] for call in client.calls if call[0] == "delete"}
+    assert {"9001", "9002", "9003"} <= deleted_ids
+    after = store.read()
+    assert after["last_rotation_date"] == "2026-12-11"
+    surviving_ids = {str(m.get("remote_id")) for m in after["materials"]}
+    assert not ({"9001", "9002", "9003"} & surviving_ids)

@@ -37,7 +37,7 @@ invariants:
     statement: "Після закриття доби прогнозних матеріалів за минулу дату немає, а денні матеріали мають стан archived"
     scope: "Telegram, Facebook, памʼять"
     severity: critical
-    check: {type: test, refs: []}
+    check: {type: test, refs: [tests/test_telegram_apply.py, tests/test_facebook_apply.py]}
     requirements: [REQ-TEL-006, REQ-TEL-008, REQ-FB-004]
     adr: [ADR-0002, ADR-0003, ADR-0004]
 

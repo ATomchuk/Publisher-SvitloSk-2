@@ -10,7 +10,7 @@
 | INV-SRC-001 | За недостовірних даних джерела паблішер не публікує і не видаляє нічого (fail-closed) | джерело → публікації | `critical` | `test` `tests/test_source.py`, `tests/test_feed.py` | REQ-SRC-002 |
 | INV-SRC-002 | Порожній зріз вважається справжнім лише за статусу ok, правильної дати й збігу SHA-256 | перевірка наборів | `critical` | `test` `tests/test_source.py` | REQ-SRC-001, REQ-SRC-003 |
 | INV-TEL-001 | До 12:00 Europe/Kyiv прогнозних матеріалів не існує | Telegram, Facebook | `major` | `test` `tests/test_telegram_materials.py` | REQ-TEL-007 |
-| INV-TEL-002 | Після закриття доби прогнозних матеріалів за минулу дату немає, а денні матеріали мають стан archived | Telegram, Facebook, памʼять | `critical` | `test`  | REQ-TEL-006, REQ-TEL-008, REQ-FB-004 |
+| INV-TEL-002 | Після закриття доби прогнозних матеріалів за минулу дату немає, а денні матеріали мають стан archived | Telegram, Facebook, памʼять | `critical` | `test` `tests/test_telegram_apply.py`, `tests/test_facebook_apply.py` | REQ-TEL-006, REQ-TEL-008, REQ-FB-004 |
 | INV-TEL-003 | Порядок матеріалів у каналі відповідає нормативному: обкладинка → денні тексти → ГПВ → прогноз → статус | Telegram | `major` | `test` `tests/test_telegram_apply.py` | REQ-TEL-005 |
 | INV-TEL-004 | Службовий статус-пост завжди останній у наборі доби | Telegram | `minor` | `test` `tests/test_telegram_apply.py` | REQ-TEL-005 |
 | INV-TEL-005 | Жодна адреса не приховується через статус якості або порожній список будинків | тексти матеріалів, канал даних | `major` | `test`  | REQ-TEL-012 |

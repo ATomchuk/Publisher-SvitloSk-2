@@ -170,7 +170,7 @@ def build_photo_desireds(
             profile,
         )
         add(
-            f"telegram:cover:{tomorrow.isoformat()}",
+            f"telegram:forecast:cover:{tomorrow.isoformat()}",
             "cover",
             tomorrow,
             lambda _created: render_cover("tomorrow", tomorrow, design_dir=design_dir),
@@ -217,7 +217,11 @@ def _add_gpv(
     frozen: list[str],
     design_dir: Path,
 ) -> None:
-    key = f"telegram:gpv:{target.isoformat()}"
+    key = (
+        f"telegram:forecast:gpv:{target.isoformat()}"
+        if tomorrow
+        else f"telegram:gpv:{target.isoformat()}"
+    )
     model = gpv_slices.get(slice_key)
     if model is None:
         frozen.append(key)

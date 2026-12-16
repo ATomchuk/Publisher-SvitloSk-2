@@ -443,6 +443,9 @@ def _build_day_drafts(
     drafts: list[MaterialDraft] = []
     date_iso = target.isoformat()
     trailer = (FORECAST_TRAILER,) if is_forecast else ()
+    # Forecast materials live in their own key space (ADR-0002) so they never
+    # turn into the next day's journal by "changing clothes".
+    key_prefix = "telegram:forecast:" if is_forecast else "telegram:"
 
     def header(title: str) -> tuple[str, ...]:
         return (title,)
@@ -458,7 +461,7 @@ def _build_day_drafts(
     ):
         drafts.append(
             MaterialDraft(
-                base_key=f"telegram:summary:{date_iso}",
+                base_key=f"{key_prefix}summary:{date_iso}",
                 role="summary",
                 target_date=date_iso,
                 header_lines=tuple(summary_lines),
@@ -483,7 +486,7 @@ def _build_day_drafts(
         sections, uids = _interval_sections(events, target, months)
         drafts.append(
             MaterialDraft(
-                base_key=f"telegram:city:{date_iso}:{cat}:{sorted(admin_ids)[0]}",
+                base_key=f"{key_prefix}city:{date_iso}:{cat}:{sorted(admin_ids)[0]}",
                 role="city",
                 target_date=date_iso,
                 header_lines=header(f"<b>{esc(title)}</b>"),
@@ -520,7 +523,7 @@ def _build_day_drafts(
                 group_uids.extend(s_uids)
             drafts.append(
                 MaterialDraft(
-                    base_key=f"telegram:okrug:{date_iso}:{cat}:{group.key}",
+                    base_key=f"{key_prefix}okrug:{date_iso}:{cat}:{group.key}",
                     role="okrug",
                     target_date=date_iso,
                     header_lines=header(f"<b>{esc(group.title)}</b>"),

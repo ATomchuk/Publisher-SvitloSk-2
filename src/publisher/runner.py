@@ -131,6 +131,76 @@ def _source_data_age(snapshot: SourceSnapshot, ctx: RunContext) -> int:
     return max(int((ctx.now - parsed).total_seconds()), 0)
 
 
+def _purge_rotation_leftovers(
+    state: StateData,
+    *,
+    ctx: RunContext,
+    telegram_client: TelegramTextClient | None,
+    facebook_client: FacebookClient | None,
+    dry_run: bool,
+) -> tuple[ApplyOutcome, int]:
+    """Remove yesterday's forecast materials that now carry today's target date.
+
+    Before ADR-0002 the forecast set reused the day keys, so after rollover the
+    previous forecast materials sit under today's target date. The new scheme
+    creates today's set from scratch, therefore every material with today's
+    target date is deleted (post removed, record dropped). Returns the Telegram
+    outcome plus the number of Facebook posts deleted; records whose deletion
+    failed stay frozen for the next attempt.
+    """
+    outcome = ApplyOutcome()
+    facebook_deleted = 0
+    materials = state.get("materials")
+    if not isinstance(materials, list):
+        return outcome, facebook_deleted
+    today = ctx.today.isoformat()
+    keep: list[Any] = []
+    for record in list(materials):
+        if not isinstance(record, dict) or record.get("target_date") != today:
+            keep.append(record)
+            continue
+        channel = record.get("channel")
+        key = str(record.get("material_key", ""))
+        remote_id = record.get("remote_id")
+        if dry_run:
+            if channel == "telegram":
+                outcome.deleted += 1
+            elif channel == "facebook":
+                facebook_deleted += 1
+            keep.append(record)
+            continue
+        if channel == "telegram":
+            if not isinstance(remote_id, str) or telegram_client is None:
+                keep.append(record)
+                continue
+            try:
+                telegram_client.delete_message(remote_id)
+            except PublisherError as exc:
+                record.update({"op_state": "cleanup_pending", "last_error": str(exc)[:300]})
+                outcome.frozen.append(key)
+                keep.append(record)
+                continue
+            outcome.deleted += 1
+            continue
+        if channel == "facebook":
+            if not isinstance(remote_id, str) or facebook_client is None:
+                keep.append(record)
+                continue
+            try:
+                facebook_client.delete_post(remote_id)
+            except PublisherError as exc:
+                record.update({"op_state": "cleanup_pending", "last_error": str(exc)[:300]})
+                outcome.frozen.append(key)
+                keep.append(record)
+                continue
+            facebook_deleted += 1
+            continue
+        keep.append(record)
+    if not dry_run:
+        state["materials"] = keep
+    return outcome, facebook_deleted
+
+
 def run_core(
     *,
     source: SourceClient,
@@ -208,6 +278,7 @@ def run_core(
     facebook_outcome: FacebookOutcome | None = None
     facebook_build_frozen: list[str] = []
     graphics_frozen: list[str] = []
+    rotation_facebook_deleted = 0
     if state_data is not None and (mode in TEXT_MODES or mode == "facebook-only"):
         dry = mode == "dry-run" or telegram_client is None
         if mode == "dry-run" or telegram_client is not None:
@@ -233,6 +304,15 @@ def run_core(
                     state=state_data, client=telegram_client, ctx=ctx, dry_run=dry
                 )
                 merge(closing)
+                purged, purged_facebook = _purge_rotation_leftovers(
+                    state_data,
+                    ctx=ctx,
+                    telegram_client=telegram_client,
+                    facebook_client=facebook_client,
+                    dry_run=dry,
+                )
+                merge(purged)
+                rotation_facebook_deleted += purged_facebook
                 if not dry and not closing.frozen and not closing.unknown:
                     state_data["last_rotation_date"] = ctx.today.isoformat()
 
@@ -585,9 +665,11 @@ def run_core(
             result = "failed"
             fatal_error = f"state: {exc}"
 
+    facebook_counters = facebook_outcome.counters() if facebook_outcome else empty_counters()
+    facebook_counters["deleted"] += rotation_facebook_deleted
     outputs = {
         "telegram": telegram_outcome.telegram_counters() if telegram_outcome else empty_counters(),
-        "facebook": facebook_outcome.counters() if facebook_outcome else empty_counters(),
+        "facebook": facebook_counters,
         "feed": feed_counters,
     }
     report = build_report(

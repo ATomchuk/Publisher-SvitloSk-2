@@ -110,11 +110,13 @@ requirements:
 
   - id: REQ-TEL-008
     title: "Прогнозний набір має власні ключі й фізично видаляється в кінці доби"
-    status: decided
-    tests: []
+    status: implemented
+    coverage: full
+    tests: [tests/test_telegram_apply.py]
     invariants: [INV-TEL-002]
     adr: [ADR-0002]
     spec: 01-product/day-journal.md
+    notes: "Ключі telegram:forecast:*; при ротації видаляються всі матеріали з цільовою датою «сьогодні» (Telegram і Facebook), пости видаляються через API."
 
   - id: REQ-TEL-009
     title: "Фінальний текст журналу доби містить усі події доби з журналу подій"
@@ -181,10 +183,12 @@ requirements:
 
   - id: REQ-FB-004
     title: "Facebook має симетричний до Telegram добовий цикл: фіналізація денного поста, видалення прогнозу"
-    status: decided
-    tests: []
+    status: implemented
+    coverage: partial
+    tests: [tests/test_facebook_apply.py]
     invariants: [INV-TEL-002]
     adr: [ADR-0004, ADR-0002]
+    notes: "Видалення прогнозних матеріалів при ротації — так (2026-12-16); фіналізація денного поста, orphan-логіка й unknown_outcome — ще ні (ADR-0004)."
 
   # ---------------------------------------------------------------- канал даних
   - id: REQ-FEED-001

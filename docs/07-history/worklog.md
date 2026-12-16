@@ -37,6 +37,9 @@
 | 2026-12-16 09:06 | 3 | Живий прогін паблішера `49740648787`: дешева фаза оновила `daily.json`/`meta.json` і heartbeat, гейт скіпнув важку фазу, коміти гілок `feed` і `state` пройшли | run success |
 | 2026-12-16 09:07 | 3 | Перевірено опублікований `meta.json`: `schema_version: 2`, `generated_at` 09:06:26, `publisher.result: ok`, `freshness` 60/90, сума й розмір `daily.json` на місці | HTTP 200 raw |
 | 2026-12-16 09:08 | 3 | Живий прогін сторожа `49740934479`: `feed heartbeat 2 min ago, threshold 90 min, stale=False` — success | run success |
+| 2026-12-16 09:25 | 3 | ADR-0002: спостереження власника підтверджено в живій памʼяті — `facebook:forecast_post:2026-12-16` досі активний, видалення не було | аналіз стану |
+| 2026-12-16 09:35 | 3 | ADR-0002: тести спершу — ключі прогнозу, видалення при ротації (Telegram+Facebook), оновлення `feed_fingerprint`; тести червоні | pytest (очікувано) |
+| 2026-12-16 09:45 | 3 | ADR-0002 реалізовано: `telegram:forecast:*`, `facebook:forecast_gpv:*`, purge на ротації, лічильники звіту, фінгерпринт | ruff, mypy — зелені |
 
 ## Наступний запис
 

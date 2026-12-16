@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **50** · `decided`: 6 · `implemented`: 40 · `planned`: 4 · покриття: `full`: 22 · `missing`: 5 · `partial`: 13
+Усього вимог: **50** · `decided`: 4 · `implemented`: 42 · `planned`: 4 · покриття: `full`: 23 · `missing`: 5 · `partial`: 14
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -21,7 +21,7 @@
 | REQ-TEL-005 | Порядок набору доби нормативний, службовий статус-пост створюється останнім | `implemented` | `full` | `tests/test_telegram_apply.py` | — | — |
 | REQ-TEL-006 | Закриття доби відновлює повні тексти, архівує їх і видаляє вчорашній статус-пост | `implemented` | `partial` | `tests/test_telegram_apply.py` | — | Відновлюється останній повний текст, а не повний набір подій доби; прогнозний набір не видаляється (ADR-0002, ADR-0003). |
 | REQ-TEL-007 | Прогнозні матеріали створюються не раніше 12:00 Europe/Kyiv | `implemented` | `partial` | `tests/test_telegram_materials.py` | — | Позитивний сценарій після 12:00 покритий; негативного тесту «о 11:59 прогнозу немає» немає. |
-| REQ-TEL-008 | Прогнозний набір має власні ключі й фізично видаляється в кінці доби | `decided` | `—` | — | ADR-0002 | — |
+| REQ-TEL-008 | Прогнозний набір має власні ключі й фізично видаляється в кінці доби | `implemented` | `full` | `tests/test_telegram_apply.py` | ADR-0002 | Ключі telegram:forecast:*; при ротації видаляються всі матеріали з цільовою датою «сьогодні» (Telegram і Facebook), пости видаляються через API. |
 | REQ-TEL-009 | Фінальний текст журналу доби містить усі події доби з журналу подій | `decided` | `—` | — | ADR-0003 | — |
 | REQ-TEL-010 | Графік ГПВ малюється лише за узгодженими grid_48 та intervals і за повного розбору | `implemented` | `full` | `tests/test_graphics_render.py` | — | Гейт на статус expired відсутній: будь-який цілісний ГПВ-зріз передається в рендер, тому фото за минулу дату може намалюватися. |
 | REQ-TEL-011 | Порядок і сортування за українською абеткою; готові рядки будинків беруться без змін; порожні населені пункти пости не створюють | `implemented` | `partial` | `tests/test_telegram_materials.py` | — | Тести покривають сортування назв і групування; повний набір правил §3 ТЗ окремим тестом не закріплений. |
@@ -30,7 +30,7 @@
 | REQ-FB-001 | Facebook публікує чотири матеріали, без службового статус-поста | `implemented` | `partial` | `tests/test_facebook_apply.py` | ADR-0004 | Немає тестів життєвого циклу: закриття доби, видалення прогнозу, прибирання застарілих матеріалів. |
 | REQ-FB-002 | Публікація у Facebook зберігає post_id і порядок фото каруселі; 429 і таймаути обробляються | `implemented` | `full` | `tests/test_facebook_client.py` | — | — |
 | REQ-FB-003 | Графіка Facebook відповідає полотнам дизайн-пакету й golden-еталонів | `implemented` | `full` | `tests/test_facebook_graphics.py` | — | — |
-| REQ-FB-004 | Facebook має симетричний до Telegram добовий цикл: фіналізація денного поста, видалення прогнозу | `decided` | `—` | — | ADR-0004, ADR-0002 | — |
+| REQ-FB-004 | Facebook має симетричний до Telegram добовий цикл: фіналізація денного поста, видалення прогнозу | `implemented` | `partial` | `tests/test_facebook_apply.py` | ADR-0004, ADR-0002 | Видалення прогнозних матеріалів при ротації — так (2026-12-16); фіналізація денного поста, orphan-логіка й unknown_outcome — ще ні (ADR-0004). |
 | REQ-FEED-001 | daily.json і meta.json відповідають схемам; порядок запису daily → meta; хеш від записаних байтів | `implemented` | `full` | `tests/test_feed.py` | — | — |
 | REQ-FEED-002 | Незмінний вміст фіду не переписується | `implemented` | `full` | `tests/test_feed.py` | — | — |
 | REQ-FEED-003 | День tomorrow у фіді waiting до 12:00, ready після, unavailable при технічній помилці | `implemented` | `full` | `tests/test_feed.py` | — | Схема обіцяє алерт для tomorrow: unavailable, але код не надсилає його: canceled/stale завтрашній набір дає unavailable без error, і алерт мовчить. |

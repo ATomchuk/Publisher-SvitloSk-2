@@ -180,6 +180,8 @@ def test_facebook_texts_have_no_telegram_continuation_markers() -> None:
     assert planned_lines and all(not line.startswith("▎") for line in planned_lines)
     today_gpv = next(d for d in desireds if d.material_key == "facebook:gpv:2026-12-11")
     assert today_gpv.message == "Графік погодинних відключень на 11.12.2026 (п’ятниця)."
+    forecast_gpv = next(d for d in desireds if d.material_key == "facebook:forecast_gpv:2026-12-12")
+    assert "Попередні дані, можливі зміни." in forecast_gpv.message
 
 
 def test_runner_dry_run_plans_facebook_without_calls() -> None:
@@ -193,7 +195,7 @@ def test_runner_dry_run_plans_facebook_without_calls() -> None:
     assert run.facebook_outcome is not None
     assert run.facebook_outcome.created == 3
     assert run.report["outputs"]["facebook"]["created"] == 3
-    assert "facebook:gpv:2026-12-12" not in run.report["frozen_materials"]
+    assert "facebook:forecast_gpv:2026-12-12" not in run.report["frozen_materials"]
     assert not [k for k in run.report["frozen_materials"] if k.startswith("facebook:")]
 
 
