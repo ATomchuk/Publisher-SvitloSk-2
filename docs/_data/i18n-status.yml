@@ -2,7 +2,7 @@
 # Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
 pages:
   00-glossary.md: 2c08f8012b58ced1a52721cdb45daa6040d76c0452ebbd535d74b53aaa87d37a
-  00-roadmap.md: ab75bfa28c34b96a24c48212af7669ad0c1da79aefe6cebdf469ab3b2604a094
+  00-roadmap.md: 8ca04a48d111e0b1304923ea5d2ec8d928ba9450d516e4ee67478ad6a1137b9e
   01-product/channels.md: db5af4c5b49f308139712a1518e81b5d8edfa22ef93518b45455c5b95a2eb755
   01-product/day-journal.md: cfcd190c63f5c8255a24a8573f3e0cf1bfdf4e30cb250d330d4486b2f336fcfe
   01-product/vision.md: 49d02ccd6ccf4335e5d16a92bc3b20db7292d944419db5d1f4e22d1cf1c905b0
@@ -14,7 +14,7 @@ pages:
   02-spec/state.md: 3a75c750f7bad9b14bed421447348e93e34bd78a75e7ad98fc6918b462a03e9a
   02-spec/telegram.md: 88c02351867163c17c671d89ab9561df479e84500783e3ebb5874b50d11f4836
   02-spec/territories.md: 20ad4baf3af16bdac3aeb4f98c77b8c1f21018aa87cb0405c543dd7e8354cf3f
-  02-spec/verification.md: 40ba3d6dea43a82c410dd372ee7f244054875b8dc58698d96ae891ad8ec27a90
+  02-spec/verification.md: 29e4ddc53073c3f283f2a212ee78a154ea19b956ebd397e3b2ecfbf83b0d1bc4
   03-operations/modes-and-flags.md: deb16e7191b2a0dfe94cda77f30ae76fea8016f896c06aaabc9b6511e3969b77
   03-operations/monitoring.md: 8f23441f24f2cdfaeec143d852299c37e29eeeb2d88f0b5e5eba300ad24a25a0
   03-operations/new-community.md: 29cc8ea0bbee517c5c902b66d930f06f6cb8dbda92b48d9d658967b83017a5f4
@@ -22,8 +22,8 @@ pages:
   03-operations/runbook.md: b7461120b0ed907fe7a563f65cf50b066ea163e4a48ff524a5be5d13f0ce6a3c
   04-reference/cli.md: 51c983b461a1ca1d65e7fd5e2fafc78bec65ba2a5aabbfc28d7266fd6833436d
   04-reference/configuration.md: 3f972e1dac6e984cc3ea75b48c1ccb3614d76a24ce1d6ec9f1b2f4d817bc2758
-  04-reference/generated/invariants.md: be3c4a80e778b36e58179529a73997d7c511daf1c0b39b4349ff755871639268
-  04-reference/generated/requirements-matrix.md: dc6c9d2a22338aa8ad940f44b49b94c3372310ec5dfc2c64eacd0022fd574546
+  04-reference/generated/invariants.md: 19007b7b2920030840ab1cb35bba970db1f0de813c3d120527a0b3f6c7c4348f
+  04-reference/generated/requirements-matrix.md: f0962942ebf04f89322427c040d8d10af6c23a0c9e524b8906a04521cacb96e7
   04-reference/messages.md: b34e7933c10ee7fe26238f95e481adf67932e149b91fc3e2eddd1c15bd6886c5
   04-reference/tools.md: 4d538662140ed29c82974ae991db0a47b1f300be6b7a2258e62513e684093821
   05-decisions/ADR-0001-docs-single-home.md: d065e09cfaececa639d89760268e21e4a08a449476607e9cee63260247e88173
@@ -40,7 +40,7 @@ pages:
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
   07-history/changelog.md: 218ee6335634e636aa44d86d93c33ec8ab94ffb97cf4264f938df38ff590b2ad
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: 0c1cfaa1801acb7c598d8d3c18f628179cc0c01610366d286e7df68de0248433
+  07-history/worklog.md: 0db37b20e8a0901e07e59be1540d5b4fbc9fd3d446b6dd4cc15df45008a63291
   README.md: d0d6e014346f0cbbac80def6378e056057ab0fbabb0e5993500e6ecfcbdd36d4
   terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
 schema_version: 1

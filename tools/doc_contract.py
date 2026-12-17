@@ -278,6 +278,19 @@ def check_requirements(
             tests = []
         if coverage == "full" and not tests:
             fail(f"{where}: coverage: full вимагає хоча б одного тесту")
+        test_exception = item.get("test_exception")
+        if test_exception is not None and (
+            not isinstance(test_exception, str) or len(test_exception.strip()) < 10
+        ):
+            fail(f"{where}: test_exception мусить бути змістовним поясненням")
+        if status == "implemented" and not tests and not test_exception:
+            fail(
+                f"{where}: implemented без тестів — додай tests або test_exception із причиною"
+            )
+        if status == "implemented" and coverage == "missing" and not test_exception:
+            fail(
+                f"{where}: implemented із coverage: missing — потрібні tests або test_exception"
+            )
         for test in tests:
             spec = str(test)
             file_part = spec.split("::")[0]
@@ -342,10 +355,18 @@ def check_invariants(
         if not isinstance(check, dict) or check.get("type") not in check_types:
             fail(f"{where}: немає валідного check.type")
             continue
-        for ref in check.get("refs") or []:
+        refs = [str(ref) for ref in (check.get("refs") or [])]
+        for ref in refs:
             ref_path = str(ref).split("::")[0]
             if not (ROOT / ref_path).exists():
                 fail(f"{where}: файл перевірки не знайдено -> {ref_path}")
+        test_exception = item.get("test_exception")
+        if test_exception is not None and (
+            not isinstance(test_exception, str) or len(test_exception.strip()) < 10
+        ):
+            fail(f"{where}: test_exception мусить бути змістовним поясненням")
+        if check.get("type") == "test" and not refs and not test_exception:
+            fail(f"{where}: check.type: test без refs — додай перевірку або test_exception")
         for req in item.get("requirements") or []:
             if str(req) not in req_ids:
                 fail(f"{where}: невідома вимога -> {req}")
@@ -475,12 +496,15 @@ def render_requirements(data: dict[str, Any]) -> str:
     items = data.get("requirements") or []
     by_status: dict[str, int] = {}
     by_coverage: dict[str, int] = {}
+    exceptions = 0
     for item in items:
         status = str(item.get("status"))
         by_status[status] = by_status.get(status, 0) + 1
         if item.get("coverage"):
             cov = str(item.get("coverage"))
             by_coverage[cov] = by_coverage.get(cov, 0) + 1
+        if item.get("test_exception"):
+            exceptions += 1
     summary = f"Усього вимог: **{len(items)}** · " + " · ".join(
         f"`{status}`: {count}" for status, count in sorted(by_status.items())
     )
@@ -488,6 +512,8 @@ def render_requirements(data: dict[str, Any]) -> str:
         summary += " · покриття: " + " · ".join(
             f"`{cov}`: {count}" for cov, count in sorted(by_coverage.items())
         )
+    if exceptions:
+        summary += f" · винятків від тестів: {exceptions}"
     lines = [
         GENERATED_MARK,
         "",
@@ -504,6 +530,10 @@ def render_requirements(data: dict[str, Any]) -> str:
     for item in items:
         tests = ", ".join(f"`{str(test).split('::')[0]}`" for test in (item.get("tests") or []))
         adrs = ", ".join(str(adr) for adr in (item.get("adr") or []))
+        notes_parts = [str(item.get("notes") or "")]
+        if item.get("test_exception"):
+            notes_parts.append(f"Виняток від тесту: {item['test_exception']}")
+        notes = " ".join(part for part in notes_parts if part).replace("|", "/") or "—"
         lines.append(
             "| {id} | {title} | `{status}` | `{coverage}` | {tests} | {adrs} | {notes} |".format(
                 id=item.get("id"),
@@ -512,7 +542,7 @@ def render_requirements(data: dict[str, Any]) -> str:
                 coverage=item.get("coverage") or "—",
                 tests=tests or "—",
                 adrs=adrs or "—",
-                notes=str(item.get("notes") or "").replace("|", "/") or "—",
+                notes=notes,
             )
         )
     return "\n".join(lines) + "\n"
@@ -535,14 +565,16 @@ def render_invariants(data: dict[str, Any]) -> str:
         check = item.get("check") or {}
         refs = ", ".join(f"`{ref}`" for ref in (check.get("refs") or []))
         reqs = ", ".join(str(req) for req in (item.get("requirements") or []))
+        check_cell = f"`{check.get('type')}` {refs}".strip()
+        if item.get("test_exception"):
+            check_cell += f"; виняток: {item['test_exception']}".replace("|", "/")
         lines.append(
-            "| {id} | {statement} | {scope} | `{severity}` | `{ctype}` {refs} | {reqs} |".format(
+            "| {id} | {statement} | {scope} | `{severity}` | {check_cell} | {reqs} |".format(
                 id=item.get("id"),
                 statement=str(item.get("statement", "")).replace("|", "/"),
                 scope=str(item.get("scope", "")).replace("|", "/"),
                 severity=item.get("severity"),
-                ctype=check.get("type"),
-                refs=refs,
+                check_cell=check_cell,
                 reqs=reqs or "—",
             )
         )

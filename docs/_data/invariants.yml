@@ -75,6 +75,7 @@ invariants:
     severity: major
     check: {type: test, refs: []}
     requirements: [REQ-TEL-012]
+    test_exception: "Тест на адресні статуси зʼявиться на кроці 3 плану (§10); поки що норма перевіряється оглядом."
 
   - id: INV-STATE-001
     statement: "Матеріал у стані frozen, unknown_outcome або archived не редагується і не видаляється паблішером"
