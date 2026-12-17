@@ -18,7 +18,7 @@
               "start_time": "10:00",
               "starts_at": "2026-12-17T10:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Барановича",
                 "вул. Варчука",
@@ -54,7 +54,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-17T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Антонівка",
                 "вул. Заруддя",
@@ -75,7 +75,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-17T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Антонівка",
                 "вул. Заруддя",
@@ -103,7 +103,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-17T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Загребельна",
                 "вул. Лесі Українки",
@@ -121,7 +121,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-17T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Загребельна",
                 "вул. Лесі Українки",
@@ -208,7 +208,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-17T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Дружби",
                 "вул. Європейська",
@@ -226,7 +226,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-17T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Дружби",
                 "вул. Європейська",
@@ -276,7 +276,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-17T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Діброва",
                 "вул. Кооперативна",
@@ -305,7 +305,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-17T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Зарічна"
               ],
@@ -416,5 +416,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-17T07:02:47.383078+02:00"
+  "updated_at": "2026-12-17T11:21:09.382043+02:00"
 }
