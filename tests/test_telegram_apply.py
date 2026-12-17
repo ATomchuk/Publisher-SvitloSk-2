@@ -650,6 +650,75 @@ def test_real_client_send_timeout_is_unknown_outcome() -> None:
     assert len(session.posts) == 1
 
 
+def test_real_client_retries_send_after_429() -> None:
+    """429 means the post was not created, so waiting retry_after and resending is safe."""
+    session = _Session(
+        [
+            _Response(
+                {
+                    "ok": False,
+                    "error_code": 429,
+                    "description": "Too Many Requests: retry after 7",
+                    "parameters": {"retry_after": 7},
+                }
+            ),
+            _Response({"ok": True, "result": {"message_id": 42}}),
+        ]
+    )
+    sleeps: list[float] = []
+    client = RealTelegramClient(
+        "TOKEN", "123", session=session, min_interval_s=0, sleeper=sleeps.append
+    )  # type: ignore[arg-type]
+    assert client.send_message("text") == "42"
+    assert 7.0 in sleeps
+    assert len(session.posts) == 2
+
+
+def test_real_client_retries_photo_send_after_429() -> None:
+    session = _Session(
+        [
+            _Response(
+                {
+                    "ok": False,
+                    "error_code": 429,
+                    "description": "Too Many Requests: retry after 5",
+                    "parameters": {"retry_after": 5},
+                }
+            ),
+            _Response({"ok": True, "result": {"message_id": 43}}),
+        ]
+    )
+    sleeps: list[float] = []
+    client = RealTelegramClient(
+        "TOKEN", "123", session=session, min_interval_s=0, sleeper=sleeps.append
+    )  # type: ignore[arg-type]
+    assert client.send_photo(b"png", "caption") == "43"
+    assert 5.0 in sleeps
+    assert len(session.posts) == 2
+
+
+def test_real_client_send_does_not_retry_definite_errors() -> None:
+    session = _Session(
+        [
+            _Response(
+                {
+                    "ok": False,
+                    "error_code": 400,
+                    "description": "Bad Request: message is too long",
+                }
+            ),
+        ]
+    )
+    sleeps: list[float] = []
+    client = RealTelegramClient(
+        "TOKEN", "123", session=session, min_interval_s=0, sleeper=sleeps.append
+    )  # type: ignore[arg-type]
+    with pytest.raises(TelegramApiError):
+        client.send_message("text")
+    assert sleeps == []
+    assert len(session.posts) == 1
+
+
 def _photo(key: str, data: bytes, caption: str, role: str = "gpv") -> DesiredPhoto:
     import hashlib
 

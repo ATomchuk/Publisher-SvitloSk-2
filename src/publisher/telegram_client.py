@@ -1,9 +1,13 @@
 """Telegram Bot API text client (TZ sections 4.1, 6.4, 6.5).
 
-Creation calls are never blindly retried: a transport failure during
-``sendMessage`` raises :class:`TelegramUnknownOutcome` so the planner
-records ``unknown_outcome`` instead of risking a duplicate post.
-Idempotent calls (edit/delete) retry up to 3 times with backoff.
+Creation calls are never blindly retried after a transport failure: the post may
+already exist, so ``sendMessage`` raises :class:`TelegramUnknownOutcome` and the
+planner records ``unknown_outcome`` instead of risking a duplicate.
+
+A definitive ``429 Too Many Requests`` is different: the post was **not**
+created, so the client waits ``retry_after`` and resends a few times (otherwise
+every bulk rebuild of the day set would freeze several posts). Idempotent calls
+(edit/delete) retry up to 3 times with backoff in the same way.
 """
 
 from __future__ import annotations
@@ -135,8 +139,9 @@ class RealTelegramClient:
                 return self._call_once(method, payload, creation=False)
             except TelegramApiError as exc:
                 last_error = exc
-                if exc.error_code == 429 and exc.retry_after is not None:
-                    self._sleep(float(exc.retry_after))
+                wait = self._rate_limit_wait(exc)
+                if wait is not None:
+                    self._sleep(float(wait))
                     continue
                 raise
             except requests.RequestException as exc:
@@ -150,8 +155,32 @@ class RealTelegramClient:
             ) from last_error
         raise last_error
 
+    @staticmethod
+    def _rate_limit_wait(exc: TelegramApiError) -> int | None:
+        """Seconds to wait for a retryable 429, or None when it is not a 429."""
+        if exc.error_code == 429 and exc.retry_after is not None:
+            return exc.retry_after
+        return None
+
+    def _call_creation(self, method: str, payload: dict[str, Any], *, attempts: int = 3) -> Any:
+        """Create a post, waiting out a definitive 429 ``retry_after``.
+
+        A 429 means the post was not created, so resending cannot duplicate it;
+        transport failures are still ``TelegramUnknownOutcome`` (see module doc).
+        """
+        for attempt in range(attempts):
+            try:
+                return self._call_once(method, payload, creation=True)
+            except TelegramApiError as exc:
+                wait = self._rate_limit_wait(exc)
+                if attempt + 1 < attempts and wait is not None:
+                    self._sleep(float(wait))
+                    continue
+                raise
+        raise TelegramApiError(None, "creation retries exhausted")
+
     def send_message(self, text: str) -> str:
-        result = self._call_once(
+        result = self._call_creation(
             "sendMessage",
             {
                 "chat_id": self._chat_id,
@@ -159,7 +188,6 @@ class RealTelegramClient:
                 "parse_mode": "HTML",
                 "disable_web_page_preview": True,
             },
-            creation=True,
         )
         if not isinstance(result, dict) or "message_id" not in result:
             raise TelegramUnknownOutcome("send outcome unknown: no message_id in response")
@@ -184,23 +212,35 @@ class RealTelegramClient:
         )
 
     def send_photo(self, photo_bytes: bytes, caption: str) -> str:
-        self._pace()
-        try:
-            response = self._session.post(
-                self._base + "sendPhoto",
-                data={"chat_id": self._chat_id, "caption": caption, "parse_mode": "HTML"},
-                files={"photo": ("image.png", photo_bytes, "image/png")},
-                timeout=30,
-                headers={"User-Agent": "publisher-svitlosk2"},
-            )
-        except requests.RequestException as exc:
-            raise TelegramUnknownOutcome(
-                f"send photo outcome unknown: {exc.__class__.__name__}"
-            ) from exc
-        result = self._parse_result(response, creation=True)
-        if not isinstance(result, dict) or "message_id" not in result:
-            raise TelegramUnknownOutcome("send photo outcome unknown: no message_id in response")
-        return str(result["message_id"])
+        attempts = 3
+        for attempt in range(attempts):
+            self._pace()
+            try:
+                response = self._session.post(
+                    self._base + "sendPhoto",
+                    data={"chat_id": self._chat_id, "caption": caption, "parse_mode": "HTML"},
+                    files={"photo": ("image.png", photo_bytes, "image/png")},
+                    timeout=30,
+                    headers={"User-Agent": "publisher-svitlosk2"},
+                )
+            except requests.RequestException as exc:
+                raise TelegramUnknownOutcome(
+                    f"send photo outcome unknown: {exc.__class__.__name__}"
+                ) from exc
+            try:
+                result = self._parse_result(response, creation=True)
+            except TelegramApiError as exc:
+                wait = self._rate_limit_wait(exc)
+                if attempt + 1 < attempts and wait is not None:
+                    self._sleep(float(wait))
+                    continue
+                raise
+            if not isinstance(result, dict) or "message_id" not in result:
+                raise TelegramUnknownOutcome(
+                    "send photo outcome unknown: no message_id in response"
+                )
+            return str(result["message_id"])
+        raise TelegramApiError(None, "photo creation retries exhausted")
 
     def edit_caption(self, remote_id: str, caption: str) -> None:
         self._call_idempotent(
