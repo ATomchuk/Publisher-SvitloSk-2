@@ -9,7 +9,7 @@
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "d3aaf0fe36c0a627f9135c39272533074cfbd3d10720d350de938af9bbf96299",
+      "sha256": "6b9b2828d85bdc8cf1ccc93aafcf6ae9950ef585583c8106bff2b484f42ecc9b",
       "status": "ok"
     },
     "emergency/tomorrow": {
@@ -41,15 +41,22 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-17T11:21:15.813127+02:00",
-  "frozen_materials": [],
+  "finished_at": "2026-12-17T12:03:03.800741+02:00",
+  "frozen_materials": [
+    "telegram:okrug:2026-12-17:planned:pashkovetskyi:part1",
+    "telegram:forecast:cover:2026-12-18",
+    "telegram:forecast:city:2026-12-18:planned:UA68040390010084208:part1",
+    "telegram:forecast:okrug:2026-12-18:planned:velykocherniatynskyi:part1",
+    "telegram:forecast:okrug:2026-12-18:planned:pashkovetskyi:part1",
+    "telegram:monitor_status:2026-12-17"
+  ],
   "mode": "full",
   "outputs": {
     "facebook": {
-      "created": 0,
+      "created": 1,
       "deleted": 0,
-      "edited": 0,
-      "skipped": 2
+      "edited": 1,
+      "skipped": 1
     },
     "feed": {
       "created": 0,
@@ -58,15 +65,15 @@
       "skipped": 1
     },
     "telegram": {
-      "created": 0,
-      "deleted": 0,
-      "edited": 1,
-      "skipped": 10
+      "created": 18,
+      "deleted": 18,
+      "edited": 2,
+      "skipped": 15
     }
   },
   "result": "ok",
-  "run_id": "20261217T092115Z-06a86596",
-  "started_at": "2026-12-17T11:21:15.812910+02:00",
+  "run_id": "20261217T100303Z-9b6eb095",
+  "started_at": "2026-12-17T12:03:03.800546+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
