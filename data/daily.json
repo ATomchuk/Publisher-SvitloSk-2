@@ -54,7 +54,7 @@
               "start_time": "11:58",
               "starts_at": "2026-12-17T11:58:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Дружби",
                 "вул. Космонавтів",
@@ -207,7 +207,7 @@
               "start_time": "11:58",
               "starts_at": "2026-12-17T11:58:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Дружби",
                 "вул. Миру",
@@ -332,7 +332,7 @@
               "start_time": "11:58",
               "starts_at": "2026-12-17T11:58:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Грінчуків",
                 "вул. Зарічна",
@@ -647,5 +647,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-17T12:02:54.127838+02:00"
+  "updated_at": "2026-12-17T12:32:53.440579+02:00"
 }
