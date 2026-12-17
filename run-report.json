@@ -19,9 +19,9 @@
     },
     "gpv/today": {
       "error": null,
-      "sha256": "a55334726077f777431ba94bf4a47095c1f59aaa97fee98c877e2b956ba37364",
+      "sha256": "838cb80396baeb16202c3e00e9906aa586c0b4a5dcc3571dba64cab0a04e23c8",
       "status": "updated",
-      "unparsed_notice": "GPV block has no valid subqueues or recognized command"
+      "unparsed_notice": null
     },
     "gpv/tomorrow": {
       "error": null,
@@ -41,19 +41,17 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-17T14:02:56.918650+02:00",
+  "finished_at": "2026-12-17T14:26:11.356499+02:00",
   "frozen_materials": [
-    "telegram:gpv:2026-12-17",
-    "facebook:gpv:2026-12-17",
     "telegram:okrug:2026-12-17:emergency:radkovetskyi:part1"
   ],
   "mode": "full",
   "outputs": {
     "facebook": {
       "created": 0,
-      "deleted": 0,
+      "deleted": 1,
       "edited": 1,
-      "skipped": 1
+      "skipped": 2
     },
     "feed": {
       "created": 0,
@@ -62,15 +60,15 @@
       "skipped": 1
     },
     "telegram": {
-      "created": 17,
-      "deleted": 17,
-      "edited": 2,
-      "skipped": 15
+      "created": 18,
+      "deleted": 18,
+      "edited": 1,
+      "skipped": 17
     }
   },
   "result": "ok",
-  "run_id": "20261217T120256Z-71bbdeeb",
-  "started_at": "2026-12-17T14:02:56.918480+02:00",
+  "run_id": "20261217T122611Z-279cdf8f",
+  "started_at": "2026-12-17T14:26:11.356281+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
