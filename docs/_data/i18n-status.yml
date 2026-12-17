@@ -40,7 +40,7 @@ pages:
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
   07-history/changelog.md: 218ee6335634e636aa44d86d93c33ec8ab94ffb97cf4264f938df38ff590b2ad
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: 157a72cf4cabf53e0f64cc9c2335f0e94ecd5159f8d82da369a925faec2c6779
+  07-history/worklog.md: 0c1cfaa1801acb7c598d8d3c18f628179cc0c01610366d286e7df68de0248433
   README.md: d0d6e014346f0cbbac80def6378e056057ab0fbabb0e5993500e6ecfcbdd36d4
   terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
 schema_version: 1
