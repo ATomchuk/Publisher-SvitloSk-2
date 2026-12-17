@@ -38,7 +38,10 @@ FEED_ALERT_TOMORROW_UNAVAILABLE = "feed:tomorrow_unavailable"
 STATE_RANK = {"upcoming": 0, "active": 0, "completed": 1, "restored": 1, "canceled": 1}
 
 #: How often ``meta.generated_at`` is refreshed when daily content is unchanged.
-FEED_HEARTBEAT_MINUTES = 60
+#: Must stay well below ``STALE_AFTER_MINUTES`` even when runs are hourly: the
+#: worst observed heartbeat age is the window plus one run interval, otherwise
+#: the watchdog raises false alerts during quiet hours (live 2026-12-17).
+FEED_HEARTBEAT_MINUTES = 20
 #: Client-facing expectation advertised in ``meta.freshness``.
 EXPECT_UPDATE_EVERY_MINUTES = 60
 #: Age threshold after which the feed is considered stale (watchdog and clients).

@@ -232,6 +232,18 @@ def test_heartbeat_suppressed_within_window() -> None:
     assert again.meta_bytes is None
 
 
+def test_heartbeat_window_leaves_margin_below_stale_threshold() -> None:
+    """Worst heartbeat age (window + one run interval) stays under the stale threshold.
+
+    Regression 2026-12-17: with a 60-minute window and hourly runs the heartbeat
+    age peaked at ~104 minutes and the watchdog (threshold 90) raised a false
+    stale alert during quiet hours.
+    """
+    assert FEED_HEARTBEAT_MINUTES + EXPECT_UPDATE_EVERY_MINUTES < STALE_AFTER_MINUTES, (
+        "heartbeat window plus one run interval must stay below the stale threshold"
+    )
+
+
 def test_runner_feed_only_publishes_and_records_state(tmp_path: Path) -> None:
     fetcher = FixtureFetcher(FIXTURES)
     store = FileStateStore(tmp_path / "state.json")

@@ -89,7 +89,7 @@ GitHub Pages цієї гілки, резервне — Raw тієї самої �
 
 | Блок | Зміст |
 |---|---|
-| `generated_at` | heartbeat кожного успішного запуску, не частіше ніж раз на годину |
+| `generated_at` | heartbeat кожного успішного запуску, не частіше ніж раз на 20 хвилин |
 | `publisher` | `run_id`, `result`, `data_age_seconds` |
 | `daily` | `path`, `sha256`, `bytes`, `schema_version` |
 | `freshness` | `expect_update_every_minutes`, `stale_after_minutes` |
