@@ -146,7 +146,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-16T15:30:00+02:00",
               "starts_before_day": true,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Леніна",
                 "вул. Мирна",
@@ -177,7 +177,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-16T15:30:00+02:00",
               "starts_before_day": true,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Дружби",
                 "вул. Козацька",
@@ -327,7 +327,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-16T15:30:00+02:00",
               "starts_before_day": true,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Барвінкова",
                 "вул. Квітнева",
@@ -355,7 +355,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-16T15:30:00+02:00",
               "starts_before_day": true,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Зарічна",
                 "вул. Климбівка",
@@ -385,7 +385,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-16T15:30:00+02:00",
               "starts_before_day": true,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Зарічна",
                 "вул. Колгоспна",
@@ -416,5 +416,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-17T00:03:50.593913+02:00"
+  "updated_at": "2026-12-17T07:02:47.383078+02:00"
 }
