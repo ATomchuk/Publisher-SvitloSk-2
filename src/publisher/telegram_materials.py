@@ -302,14 +302,45 @@ def _split_draft(draft: MaterialDraft) -> list[str]:
     flush()
     if not parts:
         parts = [[]]
-    total = len(parts)
-    return [
-        render(
-            part,
-            msg("telegram.continuation", index=i, total=total) if total > 1 else None,
+
+    def marker(index: int, total: int) -> str | None:
+        return msg("telegram.continuation", index=index, total=total) if total > 1 else None
+
+    def rendered(index: int) -> str:
+        return render(parts[index - 1], marker(index, len(parts)))
+
+    # The running length above can drift from the rendered text (the blockquote
+    # wrapper adds a line per emergency block) and the heading of a new block is
+    # added without a capacity check. Enforce the hard Telegram limit on the
+    # rendered part by moving trailing blocks to the next part.
+    for _ in range(1000):
+        over = next(
+            (
+                index
+                for index in range(len(parts))
+                if visible_len(rendered(index + 1)) > TELEGRAM_TEXT_LIMIT
+            ),
+            None,
         )
-        for i, part in enumerate(parts, start=1)
-    ]
+        if over is None:
+            break
+        chunks = parts[over]
+        if len(chunks) > 1:
+            moved = chunks.pop()
+            if over + 1 < len(parts):
+                parts[over + 1].insert(0, moved)
+            else:
+                parts.append([moved])
+            continue
+        heading, block_lines, emergency = chunks[0]
+        if len(block_lines) <= 1:
+            break
+        half = len(block_lines) // 2
+        parts[over] = [(heading, block_lines[:half], emergency)]
+        parts.insert(over + 1, [(heading, block_lines[half:], emergency)])
+
+    total = len(parts)
+    return [render(part, marker(index, total)) for index, part in enumerate(parts, start=1)]
 
 
 def _address_line(event: Event, street: str, houses_display: str) -> str:

@@ -7,6 +7,7 @@ from publisher.model import Address, Event, Territory, parse_address_slice, pars
 from publisher.source import FixtureFetcher, SourceClient, SourceSnapshot
 from publisher.telegram_materials import (
     MONTHS_GENITIVE_FALLBACK,
+    TELEGRAM_TEXT_LIMIT,
     MaterialDraft,
     SectionDraft,
     build_telegram_drafts,
@@ -220,3 +221,36 @@ def test_city_title_comes_from_community_profile() -> None:
     city_headers = [line for draft in drafts if draft.role == "city" for line in draft.header_lines]
     assert city_headers
     assert all("Тестоград" in line for line in city_headers)
+
+
+def test_parts_never_exceed_telegram_limit() -> None:
+    """REQ-TEL-001: every rendered part fits the 4096-character limit.
+
+    Regression 2026-12-17: the heading of a new block was added to the running
+    length without a capacity check, so a nearly full part could render above
+    the limit and the post creation failed with 400 "message is too long".
+    """
+    head = "<b>Радковецький старостинський округ</b>"
+    block1 = "<b>АВАРІЙНІ ЗНЕСТРУМЛЕННЯ (11:58–17:58)</b>"
+    block2 = "<b>АВАРІЙНІ ЗНЕСТРУМЛЕННЯ (13:40–19:40)</b>"
+    address = "- вул. Тестова, буд. " + ", ".join(str(house) for house in range(1, 21))
+    per_line = visible_len(address) + 1
+    count = (3950 - (visible_len(block1) + 1)) // per_line
+    short = "- вул. " + "Х" * (78 - len("- вул. "))
+    draft = MaterialDraft(
+        base_key="telegram:okrug:2026-12-17:emergency:test",
+        role="okrug",
+        target_date="2026-12-17",
+        header_lines=(head,),
+        sections=(
+            SectionDraft(
+                heading=block1,
+                lines=tuple(address for _ in range(count)),
+                emergency=True,
+            ),
+            SectionDraft(heading=block2, lines=(short,), emergency=True),
+        ),
+    )
+    parts = render_drafts([draft])
+    for part in parts:
+        assert visible_len(part.text) <= TELEGRAM_TEXT_LIMIT, part.material_key
