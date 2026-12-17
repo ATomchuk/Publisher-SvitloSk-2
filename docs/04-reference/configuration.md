@@ -74,7 +74,7 @@ GitHub API сторожу не потрібен — він читає публі
 | Повтори створень | 0 | правило невизначеного результату |
 | Ключів у тексті алерту | до 5 | `src/publisher/alerts.py` |
 | Поріг сторожа свіжості | 90 хв (`freshness.stale_after_minutes` у `meta.json`) | `tools/feed_watchdog.py`; ручний запуск — прапорець `--threshold-minutes` |
-| Блокування запуску (TTL) | не реалізовано в коді | серіалізацію дає `concurrency` Actions |
+| Блокування запуску (TTL) | 30 хв, файл `run.lock.json` у каталозі стану | `src/publisher/lock.py`; прапорець `--lock-ttl-minutes`; серіалізацію додатково дає `concurrency` Actions |
 
 ## 5. Прапорець `FACEBOOK_ENABLED`
 

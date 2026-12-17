@@ -102,3 +102,40 @@ def test_state_dump_empty_and_filled(tmp_path: Path, capsys: pytest.CaptureFixtu
 def test_future_mode_stub_reports_not_implemented(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["graphic-only"]) == 2
     assert "not implemented" in capsys.readouterr().err
+
+
+def test_second_full_run_is_blocked_by_the_lock(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    state_dir = tmp_path / "state-data"
+    code = main(
+        [
+            "full",
+            "--fixtures",
+            str(FIXTURES),
+            "--date",
+            "2026-12-11",
+            "--state-dir",
+            str(state_dir),
+        ]
+    )
+    assert code == 0
+    # The lock is written before the work and released afterwards.
+    assert not (state_dir / "run.lock.json").exists()
+    (state_dir / "run.lock.json").write_text(
+        '{"run_id": "other-run", "started_at": "2999-01-01T00:00:00+00:00"}',
+        encoding="utf-8",
+    )
+    blocked = main(
+        [
+            "full",
+            "--fixtures",
+            str(FIXTURES),
+            "--date",
+            "2026-12-11",
+            "--state-dir",
+            str(state_dir),
+        ]
+    )
+    assert blocked == 3
+    assert "holds the lock" in capsys.readouterr().err

@@ -20,6 +20,7 @@ from publisher.alerts import ALERT_MODES, notify_alert
 from publisher.errors import PublisherError
 from publisher.facebook_client import DEFAULT_API_VERSION, RealFacebookClient
 from publisher.history import append_report
+from publisher.lock import DEFAULT_TTL_MINUTES, acquire_lock, release_lock
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, RawFetcher, SourceClient
 from publisher.state import FileStateStore
@@ -76,6 +77,12 @@ def _add_run_options(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--date", type=date.fromisoformat, default=None, help="override today (YYYY-MM-DD)"
+    )
+    parser.add_argument(
+        "--lock-ttl-minutes",
+        type=int,
+        default=DEFAULT_TTL_MINUTES,
+        help="a run lock older than this is taken over (backlog item 8)",
     )
 
 
@@ -141,6 +148,52 @@ def _run_core(args: argparse.Namespace) -> int:
         or (mode == "telegram-only" and telegram_client is not None)
         or (mode == "facebook-only" and facebook_client is not None)
     )
+    run_id = ctx.run_id()
+    lock_taken = False
+    if write_state:
+        blocking = acquire_lock(
+            args.state_dir,
+            run_id=run_id,
+            now=ctx.now,
+            ttl_minutes=args.lock_ttl_minutes,
+        )
+        if blocking is not None:
+            print(
+                f"publisher {mode}: another run holds the lock "
+                f"(run_id={blocking.run_id}, started_at={blocking.started_at}); "
+                "wait for it to finish or remove state-data/run.lock.json when it is stale",
+                file=sys.stderr,
+            )
+            return 3
+        lock_taken = True
+    try:
+        return _run_locked(
+            args,
+            mode,
+            ctx,
+            store,
+            source,
+            telegram_client,
+            facebook_client,
+            alert_client,
+            write_state,
+        )
+    finally:
+        if lock_taken:
+            release_lock(args.state_dir, run_id=run_id)
+
+
+def _run_locked(
+    args: argparse.Namespace,
+    mode: str,
+    ctx: RunContext,
+    store: FileStateStore,
+    source: SourceClient,
+    telegram_client: TelegramTextClient | None,
+    facebook_client: RealFacebookClient | None,
+    alert_client: RealTelegramClient | None,
+    write_state: bool,
+) -> int:
     run = run_core(
         source=source,
         ctx=ctx,
