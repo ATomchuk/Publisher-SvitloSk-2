@@ -56,7 +56,7 @@ invariants:
     adr: [ADR-0002, ADR-0003, ADR-0004]
 
   - id: INV-TEL-003
-    statement: "Порядок матеріалів у каналі відповідає нормативному: обкладинка → денні тексти → ГПВ → прогноз → статус"
+    statement: "Порядок матеріалів у каналі відповідає нормативному: обкладинка → ГПВ → денні тексти → прогноз → статус"
     scope: "Telegram"
     severity: major
     check: {type: test, refs: [tests/test_telegram_apply.py]}

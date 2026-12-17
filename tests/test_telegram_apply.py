@@ -537,8 +537,11 @@ def test_runner_full_publishes_texts_once(tmp_path: Path) -> None:
     )
     assert photo_captions[1].startswith("Графік погодинних відключень на 11.12.2026")
     assert photo_captions[-1].startswith("QR-код веде у вебзастосунок SvitloSk.")
+    # Owner decision 2026-12-17: the GPV chart follows the day cover (the cover
+    # carries today's outage list), so no text post may come between them.
     gpv_index = ops.index("send_photo", 1)
-    assert "send" in ops[:gpv_index]  # today's texts precede today's GPV photo
+    assert ops[:gpv_index] == ["send_photo"]
+    assert "send" in ops[gpv_index + 1 :]  # city/okrug details follow the chart
     assert not any(c[0] == "pin" for c in client.calls)
     assert store.path.exists()
 
@@ -554,6 +557,39 @@ def test_runner_full_publishes_texts_once(tmp_path: Path) -> None:
     assert repeat.telegram_outcome is not None
     assert repeat.telegram_outcome.created == 0 and repeat.telegram_outcome.edited == 0
     assert repeat_client.calls == []
+
+
+def test_runner_gpv_follows_cover_block(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The GPV chart goes right after the cover block (owner decision 2026-12-17).
+
+    When the day summary does not fit the cover caption it becomes a separate
+    post, which still belongs to the cover block: order is cover → summary →
+    ГПВ → city/okrug details.
+    """
+    from publisher import telegram_materials
+
+    monkeypatch.setattr(telegram_materials, "summary_fits_caption", lambda *a, **k: False)
+    fetcher = FixtureFetcher(FIXTURES)
+    store = FileStateStore(tmp_path / "state.json")
+    client = FakeClient()
+    run = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX,
+        mode="full",
+        state_store=store,
+        write_state=True,
+        telegram_client=client,
+    )
+    assert run.result == "ok"
+    ops = [call[0] for call in client.calls]
+    assert ops[:3] == ["send_photo", "send", "send_photo"]
+    photo_captions = [call[2] for call in client.calls if call[0] == "send_photo"]
+    assert photo_captions[0].startswith("Журнал знеструмлень на 11.12.2026.")
+    assert photo_captions[1].startswith("Графік погодинних відключень на 11.12.2026")
+    assert "send" in ops[3:]  # details follow the chart
+    state = store.read()
+    keys = [m["material_key"] for m in state["materials"]]
+    assert any(k.startswith("telegram:summary:2026-12-11") for k in keys)
 
 
 class _Response:

@@ -523,22 +523,29 @@ def run_core(
                 desired = render_drafts(drafts)
                 today_texts = [d for d in desired if d.target_date == ctx.today.isoformat()]
                 tomorrow_texts = [d for d in desired if d.target_date == ctx.tomorrow.isoformat()]
+                # The day summary normally lives in the cover caption; a separate
+                # summary post exists only when the caption would overflow. Both
+                # form the cover block, so the GPV chart goes right after it.
+                summary_texts = [d for d in today_texts if d.role == "summary"]
+                detail_texts = [d for d in today_texts if d.role != "summary"]
                 gpv_today_photos = [
                     p
                     for p in rest_photos
                     if p.role == "gpv" and p.target_date == ctx.today.isoformat()
                 ]
                 forecast_photos = [p for p in rest_photos if p not in gpv_today_photos]
+                # Normative channel order (INV-TEL-003, owner decision 2026-12-17):
+                # cover (with today's outage list), today's GPV chart, city/okrug
+                # details, the forecast set, and the service status post last.
                 ordered_keys = (
                     [cover_today_key]
-                    + [d.material_key for d in today_texts]
+                    + [d.material_key for d in summary_texts]
                     + [p.material_key for p in gpv_today_photos]
+                    + [d.material_key for d in detail_texts]
                     + [p.material_key for p in forecast_photos]
                     + [d.material_key for d in tomorrow_texts]
                     + [p.material_key for p in status_photos]
                 )
-                # Channel order: cover, today's texts, today's GPV, forecast
-                # texts/photos, status photo last (recreated after forecasts).
                 merge(
                     apply_telegram_photos(
                         desired=cover_today,
@@ -548,17 +555,18 @@ def run_core(
                         dry_run=dry,
                     )
                 )
-                merge(
-                    apply_telegram_texts(
-                        desired=today_texts,
-                        state=state_data,
-                        client=telegram_client,
-                        ctx=ctx,
-                        profile=profile,
-                        dry_run=dry,
-                        handle_orphans=False,
+                if summary_texts:
+                    merge(
+                        apply_telegram_texts(
+                            desired=summary_texts,
+                            state=state_data,
+                            client=telegram_client,
+                            ctx=ctx,
+                            profile=profile,
+                            dry_run=dry,
+                            handle_orphans=False,
+                        )
                     )
-                )
                 merge(
                     apply_telegram_photos(
                         desired=gpv_today_photos,
@@ -566,6 +574,17 @@ def run_core(
                         client=telegram_client,
                         ctx=ctx,
                         dry_run=dry,
+                    )
+                )
+                merge(
+                    apply_telegram_texts(
+                        desired=detail_texts,
+                        state=state_data,
+                        client=telegram_client,
+                        ctx=ctx,
+                        profile=profile,
+                        dry_run=dry,
+                        handle_orphans=False,
                     )
                 )
                 merge(

@@ -13,7 +13,7 @@
 | INV-SRC-004 | Ідентичність громади (id, назва, заголовки) ніколи не береться з літералів коду; без профілю канал даних не публікується | джерело, тексти, канал даних | `major` | `test` `tests/test_feed.py`, `tests/test_telegram_materials.py` | REQ-SRC-005, REQ-SRC-007 |
 | INV-TEL-001 | До 12:00 Europe/Kyiv прогнозних матеріалів не існує | Telegram, Facebook | `major` | `test` `tests/test_telegram_materials.py` | REQ-TEL-007 |
 | INV-TEL-002 | Після закриття доби прогнозних матеріалів за минулу дату немає, а денні матеріали мають стан archived | Telegram, Facebook, памʼять | `critical` | `test` `tests/test_telegram_apply.py`, `tests/test_facebook_apply.py` | REQ-TEL-006, REQ-TEL-008, REQ-FB-004 |
-| INV-TEL-003 | Порядок матеріалів у каналі відповідає нормативному: обкладинка → денні тексти → ГПВ → прогноз → статус | Telegram | `major` | `test` `tests/test_telegram_apply.py` | REQ-TEL-005 |
+| INV-TEL-003 | Порядок матеріалів у каналі відповідає нормативному: обкладинка → ГПВ → денні тексти → прогноз → статус | Telegram | `major` | `test` `tests/test_telegram_apply.py` | REQ-TEL-005 |
 | INV-TEL-004 | Службовий статус-пост завжди останній у наборі доби | Telegram | `minor` | `test` `tests/test_telegram_apply.py` | REQ-TEL-005 |
 | INV-TEL-005 | Жодна адреса не приховується через статус якості або порожній список будинків | тексти матеріалів, канал даних | `major` | `test`  | REQ-TEL-012 |
 | INV-STATE-001 | Матеріал у стані frozen, unknown_outcome або archived не редагується і не видаляється паблішером | памʼять і всі канали | `critical` | `test` `tests/test_telegram_apply.py` | REQ-TEL-003, REQ-TEL-004, REQ-STATE-004 |
