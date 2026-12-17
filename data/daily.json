@@ -186,6 +186,30 @@
         {
           "events": [
             {
+              "end_time": "19:40",
+              "ends_after_day": false,
+              "ends_at": "2026-12-17T19:40:00+02:00",
+              "id": "em-UA68040390190072798-20261217T1340-21ce6c",
+              "start_time": "13:40",
+              "starts_at": "2026-12-17T13:40:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Леніна",
+                "вул. Мирна",
+                "вул. Подільська",
+                "вул. Сагайдачного",
+                "вул. Світанкова",
+                "вул. Соколина",
+                "вул. Трудова",
+                "вул. Урожайна",
+                "пров. Кленовий",
+                "пров. Травневий"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "13:00",
               "ends_after_day": false,
               "ends_at": "2026-12-17T13:00:00+02:00",
@@ -242,6 +266,30 @@
         },
         {
           "events": [
+            {
+              "end_time": "19:40",
+              "ends_after_day": false,
+              "ends_at": "2026-12-17T19:40:00+02:00",
+              "id": "em-UA68040390230066077-20261217T1340-3b8a60",
+              "start_time": "13:40",
+              "starts_at": "2026-12-17T13:40:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Дружби",
+                "вул. Козацька",
+                "вул. Миру",
+                "вул. Польова",
+                "вул. Садова",
+                "вул. Свободи",
+                "вул. Урожайна",
+                "вул. Шемчука",
+                "вул. Шкільна",
+                "пров. Слави"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
             {
               "end_time": "13:00",
               "ends_after_day": false,
@@ -421,6 +469,27 @@
         {
           "events": [
             {
+              "end_time": "19:40",
+              "ends_after_day": false,
+              "ends_at": "2026-12-17T19:40:00+02:00",
+              "id": "em-UA68040390560094489-20261217T1340-0e56d2",
+              "start_time": "13:40",
+              "starts_at": "2026-12-17T13:40:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Барвінкова",
+                "вул. Квітнева",
+                "вул. Ланковецька",
+                "вул. Перемоги",
+                "вул. Радісна",
+                "вул. Яснозірна",
+                "пров. Весняний"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "13:00",
               "ends_after_day": false,
               "ends_at": "2026-12-17T13:00:00+02:00",
@@ -448,6 +517,29 @@
         },
         {
           "events": [
+            {
+              "end_time": "19:40",
+              "ends_after_day": false,
+              "ends_at": "2026-12-17T19:40:00+02:00",
+              "id": "em-UA68040390570015583-20261217T1340-3cf173",
+              "start_time": "13:40",
+              "starts_at": "2026-12-17T13:40:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Климбівка",
+                "вул. Кобеева",
+                "вул. Культури",
+                "вул. Молодіжна",
+                "вул. Набережна",
+                "вул. Польова",
+                "вул. Центральна",
+                "вул. Шкільна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
             {
               "end_time": "13:00",
               "ends_after_day": false,
@@ -506,6 +598,26 @@
         },
         {
           "events": [
+            {
+              "end_time": "19:40",
+              "ends_after_day": false,
+              "ends_at": "2026-12-17T19:40:00+02:00",
+              "id": "em-UA68040390650033566-20261217T1340-02074f",
+              "start_time": "13:40",
+              "starts_at": "2026-12-17T13:40:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Колгоспна",
+                "вул. Незалежності",
+                "вул. Польова",
+                "вул. Садова",
+                "вул. Хмельницького"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
             {
               "end_time": "13:00",
               "ends_after_day": false,
@@ -664,5 +776,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-17T13:08:27.688543+02:00"
+  "updated_at": "2026-12-17T14:02:51.214252+02:00"
 }
