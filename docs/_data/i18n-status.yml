@@ -2,18 +2,18 @@
 # Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
 pages:
   00-glossary.md: 2c08f8012b58ced1a52721cdb45daa6040d76c0452ebbd535d74b53aaa87d37a
-  00-roadmap.md: c1e6796db32d227a4cd4b0092dc52d7109a79f4e1ce1a86709669ed9031a0046
+  00-roadmap.md: ab75bfa28c34b96a24c48212af7669ad0c1da79aefe6cebdf469ab3b2604a094
   01-product/channels.md: db5af4c5b49f308139712a1518e81b5d8edfa22ef93518b45455c5b95a2eb755
-  01-product/day-journal.md: c2187c66140d30be6d46e0397561a9acc6645731d769d7b77f341467b8a0a38f
+  01-product/day-journal.md: cfcd190c63f5c8255a24a8573f3e0cf1bfdf4e30cb250d330d4486b2f336fcfe
   01-product/vision.md: 49d02ccd6ccf4335e5d16a92bc3b20db7292d944419db5d1f4e22d1cf1c905b0
   02-spec/data-feed.md: a30aa9ee95969e90a161db1c28bda556b7ba023a0867a9972a32beef9b661f4f
-  02-spec/facebook.md: 4ffcd1c0156670977083d776483c069165fe23c5d024a80b0c7b1eb17bd9ed77
+  02-spec/facebook.md: b5e0bec6229d1004ea037c68f2d9838f0f6a382b7fa3682452623f731958cb71
   02-spec/material-keys.md: 724da838173a45fb332cefea27e1d7ac481efbcd5da895ff59f7c1ada3f2032e
-  02-spec/material-states.md: fa3aad7ee052ee4cb6f34eae1a03a6f2d5e58dcb0fa6b84e54d58908e8aeba43
+  02-spec/material-states.md: f2bcf2f75b1c4a5c542f846b243491391bbae340b511d4b26adf2044623967b9
   02-spec/source-contract.md: 62e073b71e36b0a8d86fa09c968416178a22f58d939fa27b12c9dcf0d5fd7cb6
-  02-spec/state.md: fae05035fbcd452fa9be406208d60cea41f7d7f970937bbb2c8a508304a416bc
-  02-spec/telegram.md: e218ce729128d4e414de65918e964310e8e75cec24dac162da3a1abc96d71a84
-  02-spec/territories.md: cb09dffcf7bb29dae1d066a8f5af451b72ecf5a8f70a018971f4eb4fa2ef2c16
+  02-spec/state.md: 3a75c750f7bad9b14bed421447348e93e34bd78a75e7ad98fc6918b462a03e9a
+  02-spec/telegram.md: 88c02351867163c17c671d89ab9561df479e84500783e3ebb5874b50d11f4836
+  02-spec/territories.md: 20ad4baf3af16bdac3aeb4f98c77b8c1f21018aa87cb0405c543dd7e8354cf3f
   02-spec/verification.md: 40ba3d6dea43a82c410dd372ee7f244054875b8dc58698d96ae891ad8ec27a90
   03-operations/modes-and-flags.md: deb16e7191b2a0dfe94cda77f30ae76fea8016f896c06aaabc9b6511e3969b77
   03-operations/monitoring.md: 8f23441f24f2cdfaeec143d852299c37e29eeeb2d88f0b5e5eba300ad24a25a0
@@ -21,15 +21,15 @@ pages:
   03-operations/recovery.md: 98f85a9e56af312ea780dc6e38f629296530ed186cfb0a3bdec06fde4a5e652b
   03-operations/runbook.md: b7461120b0ed907fe7a563f65cf50b066ea163e4a48ff524a5be5d13f0ce6a3c
   04-reference/cli.md: 51c983b461a1ca1d65e7fd5e2fafc78bec65ba2a5aabbfc28d7266fd6833436d
-  04-reference/configuration.md: a5176316a3644ae8221da9176de21fe16c5468977a74b980db6f6661120c0c36
+  04-reference/configuration.md: 3f972e1dac6e984cc3ea75b48c1ccb3614d76a24ce1d6ec9f1b2f4d817bc2758
   04-reference/generated/invariants.md: be3c4a80e778b36e58179529a73997d7c511daf1c0b39b4349ff755871639268
-  04-reference/generated/requirements-matrix.md: 0e741d6a82015a4d29ce1f0c096c36975962d339c0a9d545fecac2e62e9bf477
+  04-reference/generated/requirements-matrix.md: dc6c9d2a22338aa8ad940f44b49b94c3372310ec5dfc2c64eacd0022fd574546
   04-reference/messages.md: b34e7933c10ee7fe26238f95e481adf67932e149b91fc3e2eddd1c15bd6886c5
-  04-reference/tools.md: 166eee1aa209df9cb15cc409c9f5a54814b0b39970e97ba61954280749299e6e
+  04-reference/tools.md: 4d538662140ed29c82974ae991db0a47b1f300be6b7a2258e62513e684093821
   05-decisions/ADR-0001-docs-single-home.md: d065e09cfaececa639d89760268e21e4a08a449476607e9cee63260247e88173
-  05-decisions/ADR-0002-forecast-materials-deleted.md: f45eab51c3b32b14343d4baa0b47d402d3b71231b747fd4e4f28db6e885a6871
-  05-decisions/ADR-0003-cumulative-day-journal.md: f2c63647838cfc40f9635fca564b4b075bc51505159dd9bf9e6d987e9b5264e2
-  05-decisions/ADR-0004-facebook-full-channel.md: a5535a95fb82e1ecc40fd4e7e0937e67b77f41f91aae9f6a64d8e94c67b4b423
+  05-decisions/ADR-0002-forecast-materials-deleted.md: 5f7815e6223288b17b43baadd6d4a30bdbe0fcada4824bb6abf3bf979f484203
+  05-decisions/ADR-0003-cumulative-day-journal.md: 30a2d532ac6f8f6ff1fbf0f7b0a9bb48971e9dd707b3c3b467dd842ba267ff4d
+  05-decisions/ADR-0004-facebook-full-channel.md: 26f722849aa6ed5717bede05cfc433e9c18748b83950f252caea060105e2d659
   05-decisions/ADR-0005-feed-always-fresh.md: c2cb0225e52f1577763c2beabcda22171990110d93a691f1231715ee98fc554c
   05-decisions/ADR-0006-retention-and-weekly-channel.md: f5169e4caface817358fc35c685fbdd0622d71c3d45262af55b9d4b7f1f9e084
   05-decisions/ADR-0007-terminology-and-i18n.md: eefc7a7d065e42997b36d8f6ce3bcb7cb710b2f8620574baa2c7ba4fa5051788
@@ -40,7 +40,7 @@ pages:
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
   07-history/changelog.md: 218ee6335634e636aa44d86d93c33ec8ab94ffb97cf4264f938df38ff590b2ad
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: 41dba31491407690b3095b984d8880078ac6cc19b6bd9eee58966522b0e4202f
+  07-history/worklog.md: 157a72cf4cabf53e0f64cc9c2335f0e94ecd5159f8d82da369a925faec2c6779
   README.md: d0d6e014346f0cbbac80def6378e056057ab0fbabb0e5993500e6ecfcbdd36d4
   terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
 schema_version: 1
