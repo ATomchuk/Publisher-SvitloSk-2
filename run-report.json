@@ -41,10 +41,8 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-17T15:33:08.822276+02:00",
-  "frozen_materials": [
-    "telegram:monitor_status:2026-12-17"
-  ],
+  "finished_at": "2026-12-17T15:36:57.477144+02:00",
+  "frozen_materials": [],
   "mode": "full",
   "outputs": {
     "facebook": {
@@ -60,15 +58,15 @@
       "skipped": 1
     },
     "telegram": {
-      "created": 18,
-      "deleted": 18,
-      "edited": 2,
-      "skipped": 16
+      "created": 1,
+      "deleted": 0,
+      "edited": 0,
+      "skipped": 17
     }
   },
   "result": "ok",
-  "run_id": "20261217T133308Z-f0dd7b55",
-  "started_at": "2026-12-17T15:33:08.822081+02:00",
+  "run_id": "20261217T133657Z-c32417c0",
+  "started_at": "2026-12-17T15:36:57.476933+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
