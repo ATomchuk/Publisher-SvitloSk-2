@@ -1,6 +1,7 @@
 """Telegram text building tests (TZ sections 3, 4.1, 5)."""
 
-from datetime import datetime
+from dataclasses import replace as dc_replace
+from datetime import date, datetime
 from pathlib import Path
 
 from publisher.model import Address, Event, Territory, parse_address_slice, parse_profile
@@ -10,6 +11,7 @@ from publisher.telegram_materials import (
     TELEGRAM_TEXT_LIMIT,
     MaterialDraft,
     SectionDraft,
+    build_history_drafts,
     build_telegram_drafts,
     esc,
     load_months_genitive,
@@ -115,6 +117,50 @@ def test_period_label_five_forms() -> None:
     assert period_label(open_same, target, months) == "(09:00, до відновлення)"
     open_before = _event("2026-12-10T20:00:00+02:00", None)
     assert period_label(open_before, target, months) == "(з 10 грудня 20:00, до відновлення)"
+
+
+def test_two_source_events_with_same_addresses_stay_two_blocks() -> None:
+    """2026-12-17: the two Раштівка blocks are two source events, not a split.
+
+    The first event spans two days and is rendered once with both dates; the
+    second has its own event_uid and interval. The publisher must not merge
+    events or cut the overnight interval at midnight.
+    """
+    cross_day = dc_replace(
+        _event("2026-12-16T15:30:00+02:00", "2026-12-17T13:00:00+02:00"),
+        event_uid="em-cross-day",
+        event_id="em-cross-day",
+        territory=Territory(
+            "UA",
+            "UA1",
+            "с. Тестівка",
+            "starostynskyi_okrug",
+            "test-okrug",
+            "Тестовий старостинський округ",
+        ),
+    )
+    same_day = dc_replace(
+        _event("2026-12-17T13:40:00+02:00", "2026-12-17T19:40:00+02:00"),
+        event_uid="em-same-day",
+        event_id="em-same-day",
+        territory=cross_day.territory,
+    )
+    drafts = build_history_drafts(
+        events={"emergency": [cross_day, same_day], "planned": []},
+        profile=None,
+        target=date(2026, 12, 17),
+    )
+    okrug = next(draft for draft in drafts if draft.role == "okrug")
+    blocks = [
+        section
+        for section in okrug.sections
+        if section.heading.startswith("<b>АВАРІЙНІ ЗНЕСТРУМЛЕННЯ")
+    ]
+    assert [block.heading for block in blocks] == [
+        "<b>АВАРІЙНІ ЗНЕСТРУМЛЕННЯ (з 16 грудня 15:30 до 17 грудня 13:00)</b>",
+        "<b>АВАРІЙНІ ЗНЕСТРУМЛЕННЯ (13:40–19:40)</b>",
+    ]
+    assert okrug.event_uids == ("em-cross-day", "em-same-day")
 
 
 def test_split_long_material_safely() -> None:

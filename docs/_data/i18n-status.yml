@@ -2,7 +2,7 @@
 # Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
 pages:
   00-glossary.md: 2c08f8012b58ced1a52721cdb45daa6040d76c0452ebbd535d74b53aaa87d37a
-  00-roadmap.md: 5a75995b2f147669a81d55e3a155aa0e918feda93ac50c975c52b187db073a6d
+  00-roadmap.md: bdc7479d58f683819f7df5bd6cc7cde9231f5b609079da4566aac2cacf527e62
   01-product/channels.md: db5af4c5b49f308139712a1518e81b5d8edfa22ef93518b45455c5b95a2eb755
   01-product/day-journal.md: cfcd190c63f5c8255a24a8573f3e0cf1bfdf4e30cb250d330d4486b2f336fcfe
   01-product/vision.md: 49d02ccd6ccf4335e5d16a92bc3b20db7292d944419db5d1f4e22d1cf1c905b0
@@ -13,7 +13,7 @@ pages:
   02-spec/source-contract.md: 62e073b71e36b0a8d86fa09c968416178a22f58d939fa27b12c9dcf0d5fd7cb6
   02-spec/state.md: 7c2e45ed954d5f7138324f4b4113e035d711417bac5b2b06e323754a92aeb804
   02-spec/telegram.md: 88c02351867163c17c671d89ab9561df479e84500783e3ebb5874b50d11f4836
-  02-spec/territories.md: 20ad4baf3af16bdac3aeb4f98c77b8c1f21018aa87cb0405c543dd7e8354cf3f
+  02-spec/territories.md: 4c605653d230bafa0582bf08df764d5135dca507017a4c0e3b2d4504e7d2376e
   02-spec/verification.md: 29e4ddc53073c3f283f2a212ee78a154ea19b956ebd397e3b2ecfbf83b0d1bc4
   03-operations/modes-and-flags.md: 51c80d4b67fcabec645e5a5cacf57ffaaee986c60caec49367df0e1f9613cf2d
   03-operations/monitoring.md: 76a9cb15c8402e89db5ce7690fecf45f38d0ddf33f4015b5d52aa66119204291
@@ -40,7 +40,7 @@ pages:
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
   07-history/changelog.md: 218ee6335634e636aa44d86d93c33ec8ab94ffb97cf4264f938df38ff590b2ad
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: 62cad381c346f2d0ebe06384d65ee1545228454d09ec7d2134f3c7ce57b79eb6
+  07-history/worklog.md: 6d527453061ef84a07b0d706dd24f539c45608ea09e86b80ae95733dd06ae45b
   README.md: d0d6e014346f0cbbac80def6378e056057ab0fbabb0e5993500e6ecfcbdd36d4
   terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
 schema_version: 1
