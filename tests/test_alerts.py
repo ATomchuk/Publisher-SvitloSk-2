@@ -39,6 +39,47 @@ def test_clean_run_produces_no_alert() -> None:
     assert build_alert(_report()) is None
 
 
+def test_repeated_identical_frozen_set_does_not_realert() -> None:
+    """Backlog item 12: one alert per new frozen condition, not one per run.
+
+    2026-12-17: four full runs in a row reported the same frozen forecast chart
+    and produced four identical admin messages.
+    """
+    frozen = ["telegram:forecast:gpv:2026-12-18"]
+    report = _report(frozen_materials=frozen)
+    previous = _report(run_id="previous-run", frozen_materials=frozen)
+    assert build_alert(report, previous=previous) is None
+
+
+def test_changed_frozen_set_is_realerted() -> None:
+    report = _report(frozen_materials=["telegram:gpv:2026-12-17"])
+    previous = _report(run_id="previous-run", frozen_materials=["telegram:forecast:gpv:2026-12-18"])
+    text = build_alert(report, previous=previous)
+    assert text is not None
+    assert "telegram:gpv:2026-12-17" in text
+
+
+def test_first_run_with_frozen_set_alerts() -> None:
+    text = build_alert(_report(frozen_materials=["telegram:gpv:2026-12-17"]))
+    assert text is not None
+
+
+def test_unknown_outcome_alerts_even_when_frozen_repeats() -> None:
+    frozen = ["telegram:forecast:gpv:2026-12-18"]
+    report = _report(frozen_materials=frozen, unknown_outcomes=["telegram:gpv:2026-12-17"])
+    previous = _report(run_id="previous-run", frozen_materials=frozen)
+    text = build_alert(report, previous=previous)
+    assert text is not None
+    assert "telegram:gpv:2026-12-17" in text
+
+
+def test_failed_run_alerts_even_when_frozen_repeats() -> None:
+    frozen = ["telegram:forecast:gpv:2026-12-18"]
+    report = _report(result="failed", frozen_materials=frozen)
+    previous = _report(run_id="previous-run", frozen_materials=frozen)
+    assert build_alert(report, fatal_error="state: corrupt", previous=previous) is not None
+
+
 def test_unconfirmed_dataset_status_is_reported() -> None:
     """TZ 2.6: stale/canceled address slices deserve an explicit alert."""
     report = _report(

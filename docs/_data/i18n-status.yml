@@ -11,12 +11,12 @@ pages:
   02-spec/material-keys.md: 724da838173a45fb332cefea27e1d7ac481efbcd5da895ff59f7c1ada3f2032e
   02-spec/material-states.md: f2bcf2f75b1c4a5c542f846b243491391bbae340b511d4b26adf2044623967b9
   02-spec/source-contract.md: 62e073b71e36b0a8d86fa09c968416178a22f58d939fa27b12c9dcf0d5fd7cb6
-  02-spec/state.md: 80f14af450432c28b3bc73b2983cb55e9cacc0b660a6b86e302e4accca1a6bb0
+  02-spec/state.md: 7c2e45ed954d5f7138324f4b4113e035d711417bac5b2b06e323754a92aeb804
   02-spec/telegram.md: 88c02351867163c17c671d89ab9561df479e84500783e3ebb5874b50d11f4836
   02-spec/territories.md: 20ad4baf3af16bdac3aeb4f98c77b8c1f21018aa87cb0405c543dd7e8354cf3f
   02-spec/verification.md: 29e4ddc53073c3f283f2a212ee78a154ea19b956ebd397e3b2ecfbf83b0d1bc4
   03-operations/modes-and-flags.md: 51c80d4b67fcabec645e5a5cacf57ffaaee986c60caec49367df0e1f9613cf2d
-  03-operations/monitoring.md: 4aeb18485218430b2495784ef8db5839590fec365ce55ddff08196464b89d5f3
+  03-operations/monitoring.md: 76a9cb15c8402e89db5ce7690fecf45f38d0ddf33f4015b5d52aa66119204291
   03-operations/new-community.md: 29cc8ea0bbee517c5c902b66d930f06f6cb8dbda92b48d9d658967b83017a5f4
   03-operations/recovery.md: 98f85a9e56af312ea780dc6e38f629296530ed186cfb0a3bdec06fde4a5e652b
   03-operations/runbook.md: d8e03f71ca0d2ef452c28f53ebecfeabb6ebf8e8c4505c84c422311eeed9fbeb

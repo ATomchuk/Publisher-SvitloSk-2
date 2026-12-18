@@ -49,6 +49,17 @@ def _not_implemented(command: str) -> int:
     return 2
 
 
+def _read_previous_report(path: Path | None) -> dict[str, object] | None:
+    """Previous run report (still on disk before this run overwrites it), if any."""
+    if path is None:
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
 def _add_run_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--fixtures", type=Path, default=None, help="read packaged fixtures instead of network"
@@ -194,6 +205,7 @@ def _run_locked(
     alert_client: RealTelegramClient | None,
     write_state: bool,
 ) -> int:
+    previous_report = _read_previous_report(args.report_out)
     run = run_core(
         source=source,
         ctx=ctx,
@@ -228,7 +240,9 @@ def _run_locked(
     print(f"publisher {mode}: result={run.result} run_id={run.report['run_id']}")
     if alert_client is not None:
         # TZ section 9.2: one admin alert per run, best-effort (dry-run excluded).
-        alert_status = notify_alert(run.report, alert_client, run.fatal_error)
+        alert_status = notify_alert(
+            run.report, alert_client, run.fatal_error, previous=previous_report
+        )
         if alert_status != "no-alert":
             print(f"  alert: {alert_status}")
     if run.feed_action:

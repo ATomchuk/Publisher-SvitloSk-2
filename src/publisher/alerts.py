@@ -68,7 +68,29 @@ def _unconfirmed_datasets(datasets: dict[str, Any]) -> list[str]:
     return unconfirmed
 
 
-def build_alert(report: dict[str, Any], fatal_error: str | None = None) -> str | None:
+def _same_frozen_as_previous(
+    frozen: Sequence[str], previous: dict[str, Any] | None
+) -> bool:
+    """True when the previous run reported exactly the same frozen set.
+
+    One alert per new condition, not one per run (backlog item 12): four full
+    runs in a row with the same frozen forecast chart produced four identical
+    messages on 2026-12-17.
+    """
+    if not isinstance(previous, dict):
+        return False
+    raw_previous = previous.get("frozen_materials")
+    if not isinstance(raw_previous, list):
+        return False
+    previous_frozen = {str(key) for key in raw_previous}
+    return previous_frozen == set(frozen)
+
+
+def build_alert(
+    report: dict[str, Any],
+    fatal_error: str | None = None,
+    previous: dict[str, Any] | None = None,
+) -> str | None:
     """Build the §9.2 alert text for a run report, or None when all is well."""
     critical: list[str] = []
     significant: list[str] = []
@@ -99,7 +121,7 @@ def build_alert(report: dict[str, Any], fatal_error: str | None = None) -> str |
         significant.append(msg("alerts.unconfirmed", keys=_fmt_keys(unconfirmed)))
 
     frozen = [str(key) for key in report.get("frozen_materials") or []]
-    if frozen:
+    if frozen and not _same_frozen_as_previous(frozen, previous):
         significant.append(msg("alerts.frozen", keys=_fmt_keys(frozen)))
 
     if not critical and not significant:
@@ -112,10 +134,13 @@ def build_alert(report: dict[str, Any], fatal_error: str | None = None) -> str |
 
 
 def notify_alert(
-    report: dict[str, Any], sender: AlertSender, fatal_error: str | None = None
+    report: dict[str, Any],
+    sender: AlertSender,
+    fatal_error: str | None = None,
+    previous: dict[str, Any] | None = None,
 ) -> str:
     """Send the alert for one report; returns ``no-alert``/``sent``/``failed``."""
-    text = build_alert(report, fatal_error)
+    text = build_alert(report, fatal_error, previous)
     return notify_alert_text(text, sender)
 
 
