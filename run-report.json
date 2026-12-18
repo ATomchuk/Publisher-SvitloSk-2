@@ -31,18 +31,21 @@
     },
     "planned/today": {
       "error": null,
-      "sha256": "eace1b73e350926ef254f65ee6426df54f0638292b94d0526e9bf48c1fd3d4dc",
+      "sha256": "8c75c0b53c89e24e696b143c3422d766e7e2f45948fe1cb4de5d5bc7f35dd949",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "18191bdf2cacc9fb9ab0c3bf676825ece829240ef905a86b659dca57b54262f1",
+      "sha256": "c1b98fd0910cafde83f9359a0eb44af10e5da79caa2bb737728b9f85c11618fa",
       "status": "ok"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-18T16:21:22.294952+02:00",
-  "frozen_materials": [],
+  "finished_at": "2026-12-18T21:07:27.745840+02:00",
+  "frozen_materials": [
+    "telegram:forecast:gpv:2026-12-19",
+    "facebook:forecast_gpv:2026-12-19"
+  ],
   "mode": "full",
   "outputs": {
     "facebook": {
@@ -65,8 +68,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20261218T142122Z-b36c924a",
-  "started_at": "2026-12-18T16:21:22.294328+02:00",
+  "run_id": "20261218T190727Z-68cbf619",
+  "started_at": "2026-12-18T21:07:27.745181+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
