@@ -68,9 +68,7 @@ def _unconfirmed_datasets(datasets: dict[str, Any]) -> list[str]:
     return unconfirmed
 
 
-def _same_frozen_as_previous(
-    frozen: Sequence[str], previous: dict[str, Any] | None
-) -> bool:
+def _same_frozen_as_previous(frozen: Sequence[str], previous: dict[str, Any] | None) -> bool:
     """True when the previous run reported exactly the same frozen set.
 
     One alert per new condition, not one per run (backlog item 12): four full
