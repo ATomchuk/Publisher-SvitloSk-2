@@ -251,7 +251,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-19T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Зарічна"
               ],
@@ -334,5 +334,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-19T18:32:55.168447+02:00"
+  "updated_at": "2026-12-19T20:39:36.381389+02:00"
 }
