@@ -12,8 +12,10 @@ from pathlib import Path
 import pytest
 
 from publisher.canonical import sha256_of_dataset
+from publisher.errors import SchemaInvalid
 from publisher.model import parse_address_slice, parse_gpv_slice, parse_profile
-from publisher.source import USED_KEYS, FixtureFetcher, SourceClient
+from publisher.runner import run_core
+from publisher.source import USED_KEYS, DataContract, FixtureFetcher, SourceClient
 from publisher.timectx import KYIV, RunContext
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -191,3 +193,45 @@ def test_fixture_fetcher_missing_file(tmp_path: Path) -> None:
     fetcher = FixtureFetcher(tmp_path)
     with pytest.raises(Exception, match="unreadable"):
         fetcher.fetch_json("data/manifest.json")
+
+
+def test_manifest_without_data_contract_is_accepted(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    _rewrite_manifest(root, lambda m: m.pop("data_contract", None))
+    client = _client(root)
+    assert client.load_manifest().data_contract is None
+    snapshot = client.collect(CTX)
+    assert snapshot.data_contract is None
+    assert snapshot.datasets["emergency/today"].usable is True
+
+
+@pytest.mark.parametrize("minor", [0, 3])
+def test_manifest_data_contract_major_1_is_accepted(tmp_path: Path, minor: int) -> None:
+    root = _copy_fixtures(tmp_path)
+    _rewrite_manifest(
+        root,
+        lambda m: m.update(data_contract={"major": 1, "minor": minor}),
+    )
+    client = _client(root)
+    expected = DataContract(major=1, minor=minor)
+    assert client.load_manifest().data_contract == expected
+    snapshot = client.collect(CTX)
+    assert snapshot.data_contract == expected
+    assert snapshot.datasets["emergency/today"].usable is True
+
+
+def test_manifest_data_contract_unsupported_major_fails_closed(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    _rewrite_manifest(
+        root,
+        lambda m: m.update(data_contract={"major": 2, "minor": 0}),
+    )
+    client = _client(root)
+    with pytest.raises(SchemaInvalid, match=r"data_contract.*major=2"):
+        client.load_manifest()
+    run = run_core(source=client, ctx=CTX, mode="dry-run")
+    assert run.result == "failed"
+    assert run.fatal_error is not None
+    assert "data_contract" in run.fatal_error
+    assert "major=2" in run.fatal_error
+    assert run.snapshot.datasets == {}

@@ -18,6 +18,7 @@ from publisher.validation import SchemaValidator
 
 MANIFEST_PATH = "data/manifest.json"
 PROFILE_PATH = "data/reference/community-profile.json"
+SUPPORTED_DATA_CONTRACT_MAJOR = 1
 USED_KEYS: tuple[str, ...] = (
     "emergency/today",
     "emergency/tomorrow",
@@ -124,11 +125,20 @@ class ManifestEntry:
 
 
 @dataclass(frozen=True)
+class DataContract:
+    """Optional parser data_contract version declared in manifest.json."""
+
+    major: int
+    minor: int
+
+
+@dataclass(frozen=True)
 class Manifest:
     """Parsed parser manifest."""
 
     entries: dict[str, ManifestEntry]
     generated_at: str | None = None
+    data_contract: DataContract | None = None
 
 
 @dataclass
@@ -159,6 +169,7 @@ class SourceSnapshot:
     unknown_datasets: list[str] = field(default_factory=list)
     #: ``generated_at`` of the parser manifest; the age of the source data.
     manifest_generated_at: str | None = None
+    data_contract: DataContract | None = None
 
 
 class SourceClient:
@@ -182,6 +193,27 @@ class SourceClient:
         errors = self._validator.validate_parser("manifest.schema.json", raw)
         if errors:
             raise SchemaInvalid(f"manifest schema: {errors[0]}")
+        data_contract: DataContract | None = None
+        raw_contract = raw.get("data_contract")
+        if raw_contract is not None:
+            if not isinstance(raw_contract, dict):
+                raise SchemaInvalid("manifest data_contract: expected object")
+            major = raw_contract.get("major")
+            minor = raw_contract.get("minor")
+            if (
+                not isinstance(major, int)
+                or isinstance(major, bool)
+                or not isinstance(minor, int)
+                or isinstance(minor, bool)
+                or minor < 0
+            ):
+                raise SchemaInvalid("manifest data_contract: invalid major/minor version")
+            if major != SUPPORTED_DATA_CONTRACT_MAJOR:
+                raise SchemaInvalid(
+                    f"manifest data_contract: unsupported major={major} "
+                    f"(supported major={SUPPORTED_DATA_CONTRACT_MAJOR})"
+                )
+            data_contract = DataContract(major=major, minor=minor)
         entries: dict[str, ManifestEntry] = {}
         raw_datasets = raw.get("datasets")
         if not isinstance(raw_datasets, dict):
@@ -200,6 +232,7 @@ class SourceClient:
         return Manifest(
             entries=entries,
             generated_at=generated_at if isinstance(generated_at, str) else None,
+            data_contract=data_contract,
         )
 
     def verify_dataset(self, key: str, ctx: RunContext, manifest: Manifest) -> DatasetResult:
@@ -278,6 +311,7 @@ class SourceClient:
         snapshot = SourceSnapshot(
             unknown_datasets=sorted(set(manifest.entries) - set(USED_KEYS)),
             manifest_generated_at=manifest.generated_at,
+            data_contract=manifest.data_contract,
         )
         for key in USED_KEYS:
             snapshot.datasets[key] = self.verify_dataset(key, ctx, manifest)

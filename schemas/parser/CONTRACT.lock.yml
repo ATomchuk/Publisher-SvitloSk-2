@@ -2,8 +2,8 @@ version: 1
 source:
   repo: ATomchuk/Parser-SvitloSk-2
   schema_ref: main
-  commit: 98c4916aadb609fd48f0952883f1f5ba498d5d0e
-  fetched_at: '2026-12-16T14:26:10.786278+00:00'
+  commit: b68c02b6def2d25b6ecdb99036e65e1fa8aa3937
+  fetched_at: '2026-12-19T16:20:21.033226+00:00'
 manifest:
   branch: data
   path: data/manifest.json
@@ -12,7 +12,7 @@ manifest:
 files:
 - path: schemas/manifest.schema.json
   local: manifest.schema.json
-  sha256: 19f40d6d8af28884cc08f37ef1c375dcac8ef6f40790dfc9aa6c4c8a7a6322c3
+  sha256: 3c21f694eff9340b4d8a9b122d6b5533997292e84b61e19eed3ca0b2a68d9e57
 - path: schemas/address-slice.schema.json
   local: address-slice.schema.json
   sha256: 1c0e0a44d0332721f7a6dd808523930215e9601ce4bc0ece1c6df2eca9967ba2
