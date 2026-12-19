@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **60** · `implemented`: 60 · покриття: `full`: 42 · `missing`: 4 · `partial`: 14 · винятків від тестів: 4
+Усього вимог: **61** · `implemented`: 61 · покриття: `full`: 43 · `missing`: 4 · `partial`: 14 · винятків від тестів: 4
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -16,6 +16,7 @@
 | REQ-SRC-005 | Склад і назви громади читаються з профілю, а не зашиті в код | `implemented` | `full` | `tests/test_source.py`, `tests/test_telegram_materials.py`, `tests/test_feed.py` | — | 2026-12-16: заголовок міста й назви округів будуються з профілю (fallback — назва з джерела), запасні назви громади з коду прибрано. |
 | REQ-SRC-007 | Ідентичність громади береться з профілю; схема каналу даних не фіксує конкретну громаду; без профілю фід не публікується | `implemented` | `full` | `tests/test_feed.py` | — | DATA_FEED_DAILY_v1: community.id — формат КАТОТТГ ^UA[0-9]{17}$, не const. Відсутній профіль → feed frozen + алерт, чинна версія лишається. |
 | REQ-SRC-006 | Адресний зріз зі статусом canceled, що містить активні події, є помилкою цілісності — з нього нічого не публікується | `implemented` | `full` | `tests/test_source.py` | — | Перевірка після збігу SHA: error=canceled_with_active, матеріали заморожуються, алерт — через категорію помилок наборів. |
+| REQ-SRC-008 | Маніфест із data_contract: major 1 приймається (minor будь-який), інший major — fail-closed; без поля працює як раніше | `implemented` | `full` | `tests/test_source.py`, `tests/test_source.py`, `tests/test_source.py` | ADR-0008 | DataContract(major, minor) у Manifest/SourceSnapshot; SUPPORTED_DATA_CONTRACT_MAJOR = 1; невідомий major → SchemaInvalid, запуск failed без публікацій. Поле необовʼязкове: без нього поведінка не змінюється. Парсер віддає {major:1, minor:0} з 2026-12-19 (коміт d25748d). |
 | REQ-TEL-001 | Текст Telegram екранується, ліміти 4096/1024 рахуються після розмітки в UTF-16 | `implemented` | `full` | `tests/test_telegram_materials.py`, `tests/test_telegram_materials.py` | — | — |
 | REQ-TEL-002 | Довгі пости діляться між адресами з маркером «продовження N/M» і збереженням контексту | `implemented` | `full` | `tests/test_telegram_materials.py` | — | — |
 | REQ-TEL-003 | Правки виконуються на місці; за невдачі створюється один пост-продовжувач «ОНОВЛЕНО» | `implemented` | `full` | `tests/test_telegram_apply.py` | — | — |
@@ -66,6 +67,6 @@
 | REQ-DOC-002 | Контракт документації перевіряє посилання, ID, реєстри, ADR і свіжість генерованих сторінок | `implemented` | `partial` | `tests/test_doc_contract.py` | ADR-0001 | Інструмент tools/doc_contract.py у CI з 2026-12-15; pytest-тест запускає його на репозиторії. |
 | REQ-DOC-003 | Терміни й видимі тексти продукту живуть у реєстрі та каталозі повідомлень, а не в коді | `implemented` | `full` | `tests/test_messages.py` | ADR-0007 | messages/uk.yml + src/publisher/messages.py; лінтер забороняє кириличні літерали в src поза каталогом (винятки: docstring, graphics/, маркер # i18n:). |
 | REQ-DOC-004 | Документація готова до двомовності: стабільні ID розділів і перевірюваний паритет документів | `implemented` | `partial` | `tests/test_messages.py` | ADR-0007 | i18n-status.yml з хешами українських сторінок генерується doc_contract --write; паритет docs/en перевірятиметься автоматично, коли переклад зʼявиться. Переклад відкладено рішенням власника 2026-12-18. |
-| REQ-DOC-005 | Контракт із парсером фіксується знімком і локом, дрейф виявляється автоматично | `implemented` | `partial` | `tests/test_parser_contract.py` | ADR-0008 | Знімок і лок: schemas/parser/CONTRACT.lock.yml; --local-only у CI, --check щодня в parser-contract-drift.yml. Зміни для парсера (data_contract, нічні події) винесено в 02-spec/parser-changes.md; реалізація — у репозиторії парсера. |
+| REQ-DOC-005 | Контракт із парсером фіксується знімком і локом, дрейф виявляється автоматично | `implemented` | `partial` | `tests/test_parser_contract.py` | ADR-0008 | Знімок і лок: schemas/parser/CONTRACT.lock.yml; --local-only у CI, --check щодня в parser-contract-drift.yml. Зміни для парсера (data_contract, нічні події) реалізовано 2026-12-19 (02-spec/parser-changes.md); знімок і лок оновлено (741bbc8), живий маніфест містить data_contract, --check без drift. |
 | REQ-DOC-006 | Кожен інваріант має щонайменше один тест або моніторингову перевірку | `implemented` | `full` | `tests/test_doc_contract.py` | — | doc_contract перевіряє наявність refs або винятку для кожного інваріанта; test_doc_contract запускає контракт. |
 | REQ-DOC-007 | Запуск нової громади виконується за чеклістом без змін у коді паблішера | `implemented` | `missing` | — | — | Виняток від тесту: Чекліст нової громади — операційна процедура; автоматичної перевірки немає, звіряється оглядом. |

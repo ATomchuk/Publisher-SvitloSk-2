@@ -72,6 +72,15 @@ requirements:
     spec: 02-spec/source-contract.md
     notes: "Перевірка після збігу SHA: error=canceled_with_active, матеріали заморожуються, алерт — через категорію помилок наборів."
 
+  - id: REQ-SRC-008
+    title: "Маніфест із data_contract: major 1 приймається (minor будь-який), інший major — fail-closed; без поля працює як раніше"
+    status: implemented
+    coverage: full
+    tests: [tests/test_source.py::test_manifest_without_data_contract_is_accepted, tests/test_source.py::test_manifest_data_contract_major_1_is_accepted, tests/test_source.py::test_manifest_data_contract_unsupported_major_fails_closed]
+    adr: [ADR-0008]
+    spec: 02-spec/source-contract.md
+    notes: "DataContract(major, minor) у Manifest/SourceSnapshot; SUPPORTED_DATA_CONTRACT_MAJOR = 1; невідомий major → SchemaInvalid, запуск failed без публікацій. Поле необовʼязкове: без нього поведінка не змінюється. Парсер віддає {major:1, minor:0} з 2026-12-19 (коміт d25748d)."
+
   # ---------------------------------------------------------------- Telegram
   - id: REQ-TEL-001
     title: "Текст Telegram екранується, ліміти 4096/1024 рахуються після розмітки в UTF-16"
@@ -494,7 +503,7 @@ requirements:
     coverage: partial
     tests: [tests/test_parser_contract.py]
     adr: [ADR-0008]
-    notes: "Знімок і лок: schemas/parser/CONTRACT.lock.yml; --local-only у CI, --check щодня в parser-contract-drift.yml. Зміни для парсера (data_contract, нічні події) винесено в 02-spec/parser-changes.md; реалізація — у репозиторії парсера."
+    notes: "Знімок і лок: schemas/parser/CONTRACT.lock.yml; --local-only у CI, --check щодня в parser-contract-drift.yml. Зміни для парсера (data_contract, нічні події) реалізовано 2026-12-19 (02-spec/parser-changes.md); знімок і лок оновлено (741bbc8), живий маніфест містить data_contract, --check без drift."
 
   - id: REQ-DOC-006
     title: "Кожен інваріант має щонайменше один тест або моніторингову перевірку"

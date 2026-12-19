@@ -1,7 +1,7 @@
 """Source verification tests on packaged fixtures (TZ sections 2.5-2.7).
 
 Traceability: INV-SRC-001, INV-SRC-002, INV-SRC-003, REQ-SRC-002, REQ-SRC-003, REQ-SRC-004,
-REQ-SRC-005, REQ-SRC-006
+REQ-SRC-005, REQ-SRC-006, REQ-SRC-008
 """
 
 import json

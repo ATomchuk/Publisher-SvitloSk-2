@@ -56,7 +56,7 @@
 | Сторінка | Що містить |
 |---|---|
 | [02-spec/source-contract](02-spec/source-contract.md) | Контракт із парсером: маніфест, канонічний SHA-256, статуси, fail-closed |
-| [02-spec/parser-changes](02-spec/parser-changes.md) | Що потрібно реалізувати в парсері: `data_contract`, нічні події, порядок сумісного оновлення |
+| [02-spec/parser-changes](02-spec/parser-changes.md) | Що реалізовано в парсері за контрактом: `data_contract`, нічні події, порядок сумісного оновлення |
 | [02-spec/territories](02-spec/territories.md) | Території, сортування, групування, стани подій, адреси особливого статусу |
 | [02-spec/telegram](02-spec/telegram.md) | Канал Telegram: розмітка, ліміти, шаблони, правки, видалення, статус-пост, модератор |
 | [02-spec/facebook](02-spec/facebook.md) | Канал Facebook: матеріали, Graph API, тексти, життєвий цикл |

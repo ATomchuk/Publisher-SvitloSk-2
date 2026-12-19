@@ -10,6 +10,25 @@
 
 ---
 
+## 2026-12-19 — `data_contract` і вирівнювання документації
+
+- **Парсер (`b68c02b`, `d25748d`):** `data_contract: {major, minor}` додано до
+  схеми маніфесту, парсер віддає `{major: 1, minor: 0}` у `data/manifest.json`;
+  нічну подію закріплено тестом `test_overnight_event_preserved_across_two_days`.
+- **Паблішер (`741bbc8`):** знімок `manifest.schema.json` і
+  `CONTRACT.lock.yml` оновлено; `DataContract` у `source.py`, паблішер приймає
+  лише `major: 1`, інший — `SchemaInvalid` і `failed` (fail-closed); без поля
+  працює як раніше (`REQ-SRC-008`).
+- **Жива перевірка:** маніфест 19:21:34 містить `data_contract`; `feed-only`
+  `50518388184` о 19:38 — `result: ok`; `--check` на `925dd3a` — drift не
+  виявлено.
+- **Документація:** [parser-changes](../02-spec/parser-changes.md) →
+  `implemented`; оновлено [source-contract](../02-spec/source-contract.md),
+  `schemas/parser/CONTRACT.md`, [README](../README.md), `00-roadmap.md`;
+  додано `REQ-SRC-008`, уточнено `REQ-DOC-005`.
+
+---
+
 ## 2026-12-19 — закриття порожнього дня
 
 - **Порожній день (`REQ-STATE-005`).** Якщо доба не мала жодної події (обидва

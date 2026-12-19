@@ -2,7 +2,7 @@
 # Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
 pages:
   00-glossary.md: 2c08f8012b58ced1a52721cdb45daa6040d76c0452ebbd535d74b53aaa87d37a
-  00-roadmap.md: 947cc63f2a272575895b0276d81811f1ee1872ae02cc5c313173d7e3c15dbc11
+  00-roadmap.md: 97271206facaf4fc8451dc728d95973f15c0d386acef3402af70f09e4dfc9d74
   01-product/channels.md: 21cb7e74dac6cfec3cb24322011a685fac4ddcd683884a9545fe242887649a5d
   01-product/day-journal.md: d74b25aec1df741450ab44de68700ae169db84f204aea7456d8c97afa280b887
   01-product/vision.md: 49d02ccd6ccf4335e5d16a92bc3b20db7292d944419db5d1f4e22d1cf1c905b0
@@ -10,8 +10,8 @@ pages:
   02-spec/facebook.md: 66a005e60efb6296188f5b30620e41d7e6bbd858d88db7e53ebc5909e06c104d
   02-spec/material-keys.md: 567ce1d4001aa5beb41f7258d34654cb0c219e34255f0a8ca09d56425acaaba9
   02-spec/material-states.md: f2bcf2f75b1c4a5c542f846b243491391bbae340b511d4b26adf2044623967b9
-  02-spec/parser-changes.md: 17d902df741c6c2b73ab2e37d0d0b00d7756391c7e850d5b41e1f32aa30d9008
-  02-spec/source-contract.md: c54efb9399b2178fa9238c5b2bd28c1c1e0064f6dfa80528f36a43ce5ddaf82d
+  02-spec/parser-changes.md: 6881ea49ba1731e18c00fe6a0b7e16f8b467e253e89e95a7cd6918e241e960a3
+  02-spec/source-contract.md: a5fd1e363cb026b25762803f80746fe0c9c9d13b62f15d961563268a2a985340
   02-spec/state.md: b8a95ebb607e680dbc45ec997297fafeecde11ca2521e2802489dafdc306ef9e
   02-spec/telegram.md: acd2d3792c0c96817aa912ad5d5e7c4c4fc1881f448fed2a5d4c0644928342b3
   02-spec/territories.md: c61ba983bdd91e922337a1c7a83bd11b48e0f8354e697c21a5e474c160cc99d9
@@ -24,7 +24,7 @@ pages:
   04-reference/cli.md: 7233a858e193d14c4f0640034d9776f5bef615d6bf1fb87084ebf7b94fba24df
   04-reference/configuration.md: 8611b919c78a8bf2136986401eb11f0c16f19104d8b8f04710f81010a12baf31
   04-reference/generated/invariants.md: 2c6469eabcb3330319ad898cb47cf835e3bbc5ca9c9d4ce8ad725df1e14f33d1
-  04-reference/generated/requirements-matrix.md: fb6d4d5cecb196336b9c25fba5ae2fe161774244db3601a204b185792d7e17d6
+  04-reference/generated/requirements-matrix.md: 0b54d0f794155d7fd3073c6333b079a88cfa199683ea4aa32e2059bc701a9058
   04-reference/messages.md: 57a2d5aa9e4105f78838e47b614d03689d16a37a76d005217172c92f4b0e3d8d
   04-reference/tools.md: b07602908fa076001a9cff619e97ebedd05376db6348098e8d7ca9f8b1f83415
   05-decisions/ADR-0001-docs-single-home.md: d065e09cfaececa639d89760268e21e4a08a449476607e9cee63260247e88173
@@ -39,10 +39,10 @@ pages:
   05-decisions/README.md: 29d0d8667430fb5d85c2875330e01d7cfc144705ebead4d2332f1015e2fca1f0
   06-design/design-package.md: 9dae81dd9d3e2c3107c50dd01d475354f69cf40e2f0bf6e19c3e45d4abc9b6a7
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
-  07-history/changelog.md: fa52498ec573310a4d4df1fe577420cf8f200552678fe02294ee849036521d25
+  07-history/changelog.md: c6949c7e6f706935ccf50226ce4420416e447bd5c10c9813f93b94b0df32510a
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: 30985b0800342336472966309bdc681cfd9b4d029ccdef4ef99bc32e2b9ae99e
-  README.md: 02eed961bcdb90bb465e68b98d5f94c03ffa598f7026267fbd752a45f5a585b5
+  07-history/worklog.md: 4f1f1a93a587ab538910646728d8a46029ec5c1499bf1395e0cbd1d3b722b7da
+  README.md: b25bfa034ef0845c20a721a94c2ef964dbd8895ca66da3e0f35f2bff1f22a7b4
   terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
 schema_version: 1
 source_language: uk
