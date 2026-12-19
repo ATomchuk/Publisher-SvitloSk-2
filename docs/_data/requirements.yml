@@ -346,6 +346,15 @@ requirements:
     invariants: [INV-STATE-001]
     spec: 02-spec/material-states.md
 
+  - id: REQ-STATE-005
+    title: "Порожній день закривається штатно: обкладинка й ГПВ обох каналів архівуються, journal/<дата>.json пишеться з порожнім entries"
+    status: implemented
+    coverage: full
+    tests: [tests/test_telegram_apply.py::test_close_yesterday_archives_empty_day_materials, tests/test_facebook_apply.py::test_finalize_day_facebook_archives_empty_day_posts, tests/test_history.py::test_write_journal_records_empty_day_covered_by_log]
+    adr: [ADR-0003, ADR-0004, ADR-0006]
+    spec: 02-spec/state.md
+    notes: "Порожній день, покритий журналом (day_log_started_at до півночі): finalize_day / finalize_day_facebook не повертають None, а архівують обкладинку й ГПВ (Telegram і Facebook); write_journal пише знімок з entries: []. Дні до старту журналу (міграція) лишаються на старому шляху."
+
   # ---------------------------------------------------------------- графіка
   - id: REQ-GRAPH-001
     title: "Рендер виконується лише після збігу MANIFEST.sha256 дизайн-пакету"

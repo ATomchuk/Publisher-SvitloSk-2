@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **59** · `implemented`: 59 · покриття: `full`: 41 · `missing`: 4 · `partial`: 14 · винятків від тестів: 4
+Усього вимог: **60** · `implemented`: 60 · покриття: `full`: 42 · `missing`: 4 · `partial`: 14 · винятків від тестів: 4
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -49,6 +49,7 @@
 | REQ-STATE-002 | Памʼять і звіт лежать на гілці state, а не в кеші чи артефактах | `implemented` | `missing` | — | ADR-0001 | Не перевіряється автоматично: це властивість воркфлоу, не коду. Виняток від тесту: Це властивість воркфлоу (гілки state), а не коду: перевіряється живими прогонами й оглядом, pytest-тесту не буде. |
 | REQ-STATE-003 | Історія в системі обмежена 35 добами; журнал подій і добові звіти зберігаються на гілці state | `implemented` | `partial` | `tests/test_history.py` | ADR-0006, ADR-0003 | Прибирання, архівування старих записів, journal/<дата>.json і reports/<дата>.jsonl реалізовано; інтеграційний шлях через воркфлоу перевіряється наживо, тому покриття часткове. |
 | REQ-STATE-004 | Фіналізований матеріал має явний стан archived і не редагується | `implemented` | `full` | `tests/test_telegram_apply.py` | ADR-0003, ADR-0006 | — |
+| REQ-STATE-005 | Порожній день закривається штатно: обкладинка й ГПВ обох каналів архівуються, journal/<дата>.json пишеться з порожнім entries | `implemented` | `full` | `tests/test_telegram_apply.py`, `tests/test_facebook_apply.py`, `tests/test_history.py` | ADR-0003, ADR-0004, ADR-0006 | Порожній день, покритий журналом (day_log_started_at до півночі): finalize_day / finalize_day_facebook не повертають None, а архівують обкладинку й ГПВ (Telegram і Facebook); write_journal пише знімок з entries: []. Дні до старту журналу (міграція) лишаються на старому шляху. |
 | REQ-GRAPH-001 | Рендер виконується лише після збігу MANIFEST.sha256 дизайн-пакету | `implemented` | `full` | `tests/test_graphics_render.py` | — | — |
 | REQ-GRAPH-002 | Ті самі дані, той самий час створення й та сама версія дизайну дають ідентичний PNG | `implemented` | `full` | `tests/test_graphics_render.py`, `tests/test_facebook_graphics.py` | — | — |
 | REQ-GRAPH-003 | Зображення відповідають golden-еталонам у межах допуску | `implemented` | `partial` | `tests/test_facebook_graphics.py` | — | Etalony Telegram (обкладинки, ГПВ) мають хеші, але тести їх не порівнюють. |

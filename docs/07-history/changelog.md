@@ -10,6 +10,23 @@
 
 ---
 
+## 2026-12-19 — закриття порожнього дня
+
+- **Порожній день (`REQ-STATE-005`).** Якщо доба не мала жодної події (обидва
+  сьогоднішні набори `ok` і порожні), ротація більше не пропускає її:
+  `finalize_day` архівує обкладинку й ГПВ Telegram (підпис обкладинки
+  підтверджується), `finalize_day_facebook` архівує денний пост і карусель без
+  редагування короткого тексту, а `write_journal` пише `journal/<дата>.json` з
+  `entries: []`. Дні до старту журналу (міграція) лишаються на старому шляху.
+- **Тести:** `test_close_yesterday_archives_empty_day_materials`,
+  `test_finalize_day_facebook_archives_empty_day_posts`,
+  `test_write_journal_records_empty_day_covered_by_log`.
+- **Документація:** `day-journal.md`, `facebook.md`, `state.md`, реєстр вимог
+  (`REQ-STATE-005`), `00-roadmap.md` (пункт 16 закрито).
+- **Коміт:** `0a8d0e2`; CI — нижче.
+
+---
+
 ## 2026-12-19 — порожній Facebook-день і гейт 20:00
 
 - **Facebook, порожній день (`REQ-FB-006`).** Коли обидва сьогоднішні набори
