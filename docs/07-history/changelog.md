@@ -23,7 +23,8 @@
   `test_write_journal_records_empty_day_covered_by_log`.
 - **Документація:** `day-journal.md`, `facebook.md`, `state.md`, реєстр вимог
   (`REQ-STATE-005`), `00-roadmap.md` (пункт 16 закрито).
-- **Коміт:** `0a8d0e2`; CI — нижче.
+- **Коміт:** `0a8d0e2` (після ребейзу на `741bbc8`); CI `50513168279` — success
+  (203 тести).
 
 ---
 
