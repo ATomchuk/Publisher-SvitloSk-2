@@ -2,7 +2,7 @@
 # Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
 pages:
   00-glossary.md: 2c08f8012b58ced1a52721cdb45daa6040d76c0452ebbd535d74b53aaa87d37a
-  00-roadmap.md: 0c7df2d3308cd41ce947399ec3f7aca6230514632b1c5e1b8250dbd34620800b
+  00-roadmap.md: ec9fefb15f017bbd1a423c7fdbae13c2a2c7fc7745b2f564420bc84af36aca77
   01-product/channels.md: 21cb7e74dac6cfec3cb24322011a685fac4ddcd683884a9545fe242887649a5d
   01-product/day-journal.md: 4427b0feb018c13306393874d18c583bcedd54e592ca7936540c1a81305afae2
   01-product/vision.md: 49d02ccd6ccf4335e5d16a92bc3b20db7292d944419db5d1f4e22d1cf1c905b0
@@ -18,9 +18,9 @@ pages:
   02-spec/verification.md: eb5a08f156794f407dde6e19e77f0669553d76bbafa15a4b38a921e1b49b4f7a
   03-operations/modes-and-flags.md: ad4da674560504d8b91184fedfb59f90c2c1bb4cd1399337694be00a4033e187
   03-operations/monitoring.md: 76a9cb15c8402e89db5ce7690fecf45f38d0ddf33f4015b5d52aa66119204291
-  03-operations/new-community.md: 31976893c0f785e5e665faa108ca2f4295679613e6f8c0ac3bf3d7f3cdfa602d
+  03-operations/new-community.md: d7ec4824f23cef0a36ac8c3037702431e5fb2a6850fe1fc9c74ccf80f2b14739
   03-operations/recovery.md: 98f85a9e56af312ea780dc6e38f629296530ed186cfb0a3bdec06fde4a5e652b
-  03-operations/runbook.md: d8e03f71ca0d2ef452c28f53ebecfeabb6ebf8e8c4505c84c422311eeed9fbeb
+  03-operations/runbook.md: 654fc35d9c70bb0e113241776a847cd856030e21daa6c4a0404afb67119ec7c3
   04-reference/cli.md: 7233a858e193d14c4f0640034d9776f5bef615d6bf1fb87084ebf7b94fba24df
   04-reference/configuration.md: 8611b919c78a8bf2136986401eb11f0c16f19104d8b8f04710f81010a12baf31
   04-reference/generated/invariants.md: 2c6469eabcb3330319ad898cb47cf835e3bbc5ca9c9d4ce8ad725df1e14f33d1
@@ -35,13 +35,13 @@ pages:
   05-decisions/ADR-0006-retention-and-weekly-channel.md: f5169e4caface817358fc35c685fbdd0622d71c3d45262af55b9d4b7f1f9e084
   05-decisions/ADR-0007-terminology-and-i18n.md: eefc7a7d065e42997b36d8f6ce3bcb7cb710b2f8620574baa2c7ba4fa5051788
   05-decisions/ADR-0008-parser-contract.md: ad8ec84d9b7b215564e3d811a78635a7436f45af846575a79453624e08b28fd6
-  05-decisions/ADR-0009-infrastructure.md: b0c23df2d9576806298a08cbe2817087ac223deaa9b0248952da4c5f713436c0
+  05-decisions/ADR-0009-infrastructure.md: e4b1bd86d605e7121c189b8b74d1d51db7d81bd3de49645344763ef577b288dc
   05-decisions/README.md: 29d0d8667430fb5d85c2875330e01d7cfc144705ebead4d2332f1015e2fca1f0
   06-design/design-package.md: 9dae81dd9d3e2c3107c50dd01d475354f69cf40e2f0bf6e19c3e45d4abc9b6a7
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
-  07-history/changelog.md: 218ee6335634e636aa44d86d93c33ec8ab94ffb97cf4264f938df38ff590b2ad
+  07-history/changelog.md: a54c72b92e4a11925477601c31b1948b958496d216cadd92b3dca3abed4a03b3
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: 6d527453061ef84a07b0d706dd24f539c45608ea09e86b80ae95733dd06ae45b
+  07-history/worklog.md: 5a61a702d262221de8a14184f0f872e60dab26b71aeb9f6e926a04f6458e0ff7
   README.md: 02eed961bcdb90bb465e68b98d5f94c03ffa598f7026267fbd752a45f5a585b5
   terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
 schema_version: 1
