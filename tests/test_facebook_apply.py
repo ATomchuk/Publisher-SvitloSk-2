@@ -1,6 +1,6 @@
 """Facebook planner tests with a fake client (TZ sections 4.3, 6.4).
 
-Traceability: INV-TEL-002, REQ-FB-001, REQ-FB-004, REQ-FB-005
+Traceability: INV-TEL-002, REQ-FB-001, REQ-FB-004, REQ-FB-005, REQ-FB-006
 """
 
 import hashlib
@@ -21,7 +21,7 @@ from publisher.facebook_apply import (
 )
 from publisher.facebook_client import FacebookUnknownOutcome
 from publisher.facebook_materials import DesiredFacebook, build_facebook_desireds
-from publisher.model import Address, Event, Territory
+from publisher.model import Address, AddressSlice, Event, Territory, parse_profile
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, SourceClient
 from publisher.state import empty_state
@@ -204,6 +204,40 @@ def test_facebook_texts_have_no_telegram_continuation_markers() -> None:
     # fixtures' waiting GPV it is simply absent, so assert on whatever exists.
     forecast_gpvs = [d for d in desireds if d.material_key.startswith("facebook:forecast_gpv:")]
     assert all("Попередні дані, можливі зміни." in d.message for d in forecast_gpvs)
+
+
+def test_empty_day_facebook_post_gets_telegram_no_outages_text(monkeypatch) -> None:
+    """REQ-FB-006: a valid empty day gets the same short text as Telegram."""
+    fetcher = FixtureFetcher(FIXTURES)
+    ctx_pm = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+    snapshot = SourceClient(fetcher, fetcher).collect(ctx_pm)
+    profile = parse_profile(snapshot.profile) if snapshot.profile else None
+    address_slices = {
+        "emergency/today": AddressSlice("emergency/today", "2026-12-11", "ok", ()),
+        "planned/today": AddressSlice("planned/today", "2026-12-11", "ok", ()),
+        "emergency/tomorrow": AddressSlice("emergency/tomorrow", "2026-12-12", "ok", ()),
+        "planned/tomorrow": AddressSlice("planned/tomorrow", "2026-12-12", "ok", ()),
+    }
+    monkeypatch.setattr(
+        facebook_materials,
+        "render_facebook_cover",
+        lambda *args, **kwargs: Image.new("RGB", (10, 10), "white"),
+    )
+    desireds, _frozen = build_facebook_desireds(
+        snapshot=snapshot,
+        address_slices=address_slices,
+        gpv_slices={},
+        profile=profile,
+        ctx=ctx_pm,
+        existing_records={},
+    )
+    today_text = next(d for d in desireds if d.material_key == "facebook:cover_post:2026-12-11")
+    assert today_text.message == (
+        "Журнал знеструмлень на 11.12.2026 п’ятниця.\n\nСтаном на 13:00 знеструмлень немає."
+    )
+    forecast = next(d for d in desireds if d.material_key == "facebook:forecast_post:2026-12-12")
+    assert "Станом на" not in forecast.message
+    assert forecast.message.endswith("Попередні дані, можливі зміни.")
 
 
 def test_runner_dry_run_plans_facebook_without_calls() -> None:

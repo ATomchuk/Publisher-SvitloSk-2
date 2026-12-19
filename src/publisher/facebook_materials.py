@@ -469,13 +469,27 @@ def build_facebook_desireds(
             summary_plain = [_strip_html(line) for line in summary]
             weekday_name = str(design["texts"]["weekdays_upper"][target.weekday()]).lower()
             blocks = _blocks_from_drafts(raw_drafts, target)
-            parts = _message_parts(
-                blocks,
-                target=target,
-                is_forecast=is_forecast,
-                weekday=weekday_name,
-                summary_lines=summary_plain,
-            )
+            if not is_forecast and not blocks:
+                # Valid empty day: the same short post as Telegram's emptied
+                # posts -- journal title line plus the no-outages sentence.
+                header = msg(
+                    "facebook.header",
+                    date=f"{target:%d.%m.%Y}",
+                    weekday=weekday_name,
+                    forecast="",
+                )
+                parts = [
+                    f"{header}\n\n"
+                    + msg("facebook.empty.no_outages", time=ctx.now.strftime("%H:%M"))
+                ]
+            else:
+                parts = _message_parts(
+                    blocks,
+                    target=target,
+                    is_forecast=is_forecast,
+                    weekday=weekday_name,
+                    summary_lines=summary_plain,
+                )
             if not parts:
                 frozen.append(text_key)
             else:

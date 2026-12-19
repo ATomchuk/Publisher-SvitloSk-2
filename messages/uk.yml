@@ -75,6 +75,8 @@ facebook:
   header: "Журнал знеструмлень на {date} {weekday}{forecast}."
   forecast_suffix: " ПРОГНОЗ"
   continuation: "продовження {index}/{total}"
+  empty:
+    no_outages: "Станом на {time} знеструмлень немає."
   trailer: "Попередні дані, можливі зміни."
   emergency_rail: "▎ {line}"
   gpv_caption: "Графік погодинних відключень на {date} ({weekday})."
