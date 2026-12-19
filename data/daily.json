@@ -222,7 +222,7 @@
               "start_time": "13:00",
               "starts_at": "2026-12-19T13:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Вільшана",
                 "вул. Загребельна",
@@ -334,5 +334,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-19T17:02:53.797288+02:00"
+  "updated_at": "2026-12-19T18:32:55.168447+02:00"
 }
