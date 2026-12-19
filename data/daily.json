@@ -115,6 +115,25 @@
               "type": "planned"
             },
             {
+              "end_time": "18:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-19T18:00:00+02:00",
+              "id": "em-UA68040390010084208-20261219T1155-2f9d6c",
+              "start_time": "11:55",
+              "starts_at": "2026-12-19T11:55:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Лесі Українки",
+                "вул. Садова",
+                "пров. Космонавтів",
+                "пров. Мирний"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-19T17:00:00+02:00",
@@ -122,7 +141,7 @@
               "start_time": "11:45",
               "starts_at": "2026-12-19T11:45:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Бурлуцького",
                 "вул. Вишневецького",
@@ -247,7 +266,7 @@
               "start_time": "11:45",
               "starts_at": "2026-12-19T11:45:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Зарічна",
                 "вул. Лесі Українки",
@@ -270,21 +289,6 @@
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-19T17:00:00+02:00",
-              "id": "em-UA68040390540018842-20261219T1145-34bd9c",
-              "start_time": "11:45",
-              "starts_at": "2026-12-19T11:45:00+02:00",
-              "starts_before_day": false,
-              "state": "active",
-              "streets": [
-                "урочище Новики"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            },
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-19T17:00:00+02:00",
               "id": "pl-UA68040390540018842-20261219T0900-f73b00",
               "start_time": "09:00",
               "starts_at": "2026-12-19T09:00:00+02:00",
@@ -295,6 +299,21 @@
               ],
               "time_status": "scheduled",
               "type": "planned"
+            },
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-19T17:00:00+02:00",
+              "id": "em-UA68040390540018842-20261219T1145-34bd9c",
+              "start_time": "11:45",
+              "starts_at": "2026-12-19T11:45:00+02:00",
+              "starts_before_day": false,
+              "state": "restored",
+              "streets": [
+                "урочище Новики"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
             }
           ],
           "id": "UA68040390540018842",
@@ -315,5 +334,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-19T14:03:08.437305+02:00"
+  "updated_at": "2026-12-19T15:03:03.986413+02:00"
 }
