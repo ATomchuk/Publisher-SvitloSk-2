@@ -31,7 +31,7 @@
     },
     "planned/today": {
       "error": null,
-      "sha256": "79385116966e629a8b5c174e7c34eda13bc8f1acab526c7583b3a81699a382a0",
+      "sha256": "32129eae114f07b6748b2827ca6fd430a6d2ae1abff58adcb6fed04fb13307df",
       "status": "ok"
     },
     "planned/tomorrow": {
@@ -41,7 +41,7 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-19T06:05:55.388462+02:00",
+  "finished_at": "2026-12-19T06:21:33.560265+02:00",
   "frozen_materials": [],
   "mode": "feed-only",
   "outputs": {
@@ -65,8 +65,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20261219T040555Z-e018eecf",
-  "started_at": "2026-12-19T06:05:55.388012+02:00",
+  "run_id": "20261219T042133Z-764726a8",
+  "started_at": "2026-12-19T06:21:33.559794+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
