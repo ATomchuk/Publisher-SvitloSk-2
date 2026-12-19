@@ -206,7 +206,7 @@ def test_close_yesterday_restores_full_text_and_freezes() -> None:
     assert len(client.calls) == calls_before + 1
 
 
-def test_close_yesterday_dry_run_mutates_nothing_and_purges_old() -> None:
+def test_close_yesterday_dry_run_mutates_nothing_and_keeps_old_for_retention() -> None:
     import copy
 
     state = empty_state()
@@ -234,6 +234,16 @@ def test_close_yesterday_dry_run_mutates_nothing_and_purges_old() -> None:
 
     real = close_yesterday(state=state, client=client, ctx=CTX2)
     assert real.edited == 1
+    # ADR-0006: the rollover only touches yesterday; the 35-day retention pass
+    # is what eventually removes older text records.
+    old = next(m for m in state["materials"] if m.get("target_date") == "2026-12-10")
+    assert old["material_key"] == "telegram:city:2026-12-10:planned:X:part1"
+
+    from publisher.history import apply_retention
+
+    ctx_after_window = RunContext.fix(now=datetime(2027, 1, 15, 0, 5, tzinfo=KYIV))
+    removed = apply_retention(state, ctx=ctx_after_window)
+    assert removed["materials"] == 1
     assert all(m.get("target_date") != "2026-12-10" for m in state["materials"])
 
 

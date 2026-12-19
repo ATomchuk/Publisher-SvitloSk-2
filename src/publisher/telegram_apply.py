@@ -661,30 +661,15 @@ def close_yesterday(
     events, including completed/restored/canceled), missing parts are created at
     the channel end, and every record becomes ``op_state="archived"``
     (ADR-0003). Without log data (migration path) the previous behaviour
-    applies: ``last_text`` is restored and the record is archived. State records
-    older than yesterday are purged from memory only; posts stay in the channel.
+    applies: ``last_text`` is restored and the record is archived. Older state
+    records stay in memory until the 35-day retention window (ADR-0006) prunes
+    them; the rollover itself only touches yesterday.
     """
     outcome = ApplyOutcome()
     if not dry_run and client is None:
         raise PublisherError("telegram client required when not dry-run")
     yesterday_iso = date.fromordinal(ctx.today.toordinal() - 1).isoformat()
     records = _materials(state)
-
-    # Purge state records older than yesterday (posts in channel untouched).
-    materials = state.get("materials")
-    if isinstance(materials, list) and not dry_run:
-        state["materials"] = [
-            m
-            for m in materials
-            if not (
-                isinstance(m, dict)
-                and m.get("channel") == "telegram"
-                and m.get("role") in TEXT_ROLES
-                and isinstance(m.get("target_date"), str)
-                and m["target_date"] < yesterday_iso
-            )
-        ]
-        records = _materials(state)
 
     # Yesterday's daily status photo is temporary: delete it (not history).
     for record in list(records):
