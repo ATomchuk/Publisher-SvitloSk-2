@@ -11,25 +11,6 @@
         {
           "events": [
             {
-              "end_time": "18:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-19T18:00:00+02:00",
-              "id": "em-UA68040390010084208-20261219T1155-2f9d6c",
-              "start_time": "11:55",
-              "starts_at": "2026-12-19T11:55:00+02:00",
-              "starts_before_day": false,
-              "state": "active",
-              "streets": [
-                "вул. Зарічна",
-                "вул. Лесі Українки",
-                "вул. Садова",
-                "пров. Космонавтів",
-                "пров. Мирний"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            },
-            {
               "end_time": "16:00",
               "ends_after_day": false,
               "ends_at": "2026-12-19T16:00:00+02:00",
@@ -206,6 +187,25 @@
               ],
               "time_status": "scheduled",
               "type": "emergency"
+            },
+            {
+              "end_time": "18:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-19T18:00:00+02:00",
+              "id": "em-UA68040390010084208-20261219T1155-2f9d6c",
+              "start_time": "11:55",
+              "starts_at": "2026-12-19T11:55:00+02:00",
+              "starts_before_day": false,
+              "state": "restored",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Лесі Українки",
+                "вул. Садова",
+                "пров. Космонавтів",
+                "пров. Мирний"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
             }
           ],
           "id": "UA68040390010084208",
@@ -334,5 +334,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-19T16:21:12.903368+02:00"
+  "updated_at": "2026-12-19T17:02:53.797288+02:00"
 }
