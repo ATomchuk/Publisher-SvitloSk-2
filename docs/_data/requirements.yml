@@ -226,7 +226,7 @@ requirements:
     tests: [tests/test_facebook_apply.py]
     invariants: [INV-TEL-002]
     adr: [ADR-0004, ADR-0002]
-    notes: "Прогноз видаляється, денний пост фіналізується з журналу й архівується, cleanup_pending повторюється, unknown_outcome термінальний; частини денного поста створюються/видаляються за потреби. Лишається: короткий текст для порожнього денного поста."
+    notes: "Прогноз видаляється, денний пост фіналізується з журналу й архівується, cleanup_pending повторюється, unknown_outcome термінальний; частини денного поста створюються/видаляються за потреби; порожній денний пост отримує короткий текст (REQ-FB-006)."
 
   - id: REQ-FB-005
     title: "Facebook-текст понад 63 206 символів ділиться на кілька постів між блоками адрес"
@@ -235,6 +235,14 @@ requirements:
     tests: [tests/test_facebook_apply.py::test_long_facebook_text_splits_into_two_posts, tests/test_facebook_apply.py::test_split_facebook_posts_create_and_remove_stale_part, tests/test_facebook_client.py::test_create_text_only_post_omits_attached_media]
     spec: 02-spec/facebook.md
     notes: "Перша частина зберігає обкладинку й базовий ключ, наступні створюються без зображення під :part2, :part3; контекст території повторюється, рядок адреси не ріжеться."
+
+  - id: REQ-FB-006
+    title: "Порожній денний пост Facebook отримує короткий текст «Станом на HH:MM знеструмлень немає.» — той самий, що в Telegram"
+    status: implemented
+    coverage: full
+    tests: [tests/test_facebook_apply.py::test_empty_day_facebook_post_gets_telegram_no_outages_text]
+    spec: 02-spec/facebook.md
+    notes: "Коли обидва сьогоднішні набори валідні й порожні, пост містить рядок журналу з датою й тижнем, порожній рядок і короткий текст; рядків підсумку й блоків територій немає. Прогнозний пост короткого тексту не отримує."
 
   # ---------------------------------------------------------------- канал даних
   - id: REQ-FEED-001
@@ -389,7 +397,7 @@ requirements:
     status: implemented
     coverage: full
     tests: [tests/test_feed_fingerprint.py]
-    notes: "Гейт гейтить лише важку фазу; канал даних перераховується в дешевій фазі щозапуску (ADR-0005)."
+    notes: "Гейт гейтить лише важку фазу; канал даних перераховується в дешевій фазі щозапуску (ADR-0005). Часові вікна: 00:00–00:30 (ротація), 12:00–12:30 (прогноз), 20:00–20:30 (перевірка ГПВ на завтра; додано 2026-12-19)."
 
   - id: REQ-OPS-005
     title: "Коди виходу CLI стабільні: 0 для ok і partial, 1 для failed, 2 для заглушок"

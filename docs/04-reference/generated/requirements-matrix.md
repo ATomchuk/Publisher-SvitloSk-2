@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **58** · `implemented`: 58 · покриття: `full`: 40 · `missing`: 4 · `partial`: 14 · винятків від тестів: 4
+Усього вимог: **59** · `implemented`: 59 · покриття: `full`: 41 · `missing`: 4 · `partial`: 14 · винятків від тестів: 4
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -34,8 +34,9 @@
 | REQ-FB-001 | Facebook публікує чотири матеріали, без службового статус-поста | `implemented` | `partial` | `tests/test_facebook_apply.py` | ADR-0004 | Є тести створення/правки/заміни, фіналізації денного поста й видалення частин; тести повного циклу прибирання застарілих матеріалів лишаються частковими. |
 | REQ-FB-002 | Публікація у Facebook зберігає post_id і порядок фото каруселі; 429 і таймаути обробляються | `implemented` | `full` | `tests/test_facebook_client.py` | — | — |
 | REQ-FB-003 | Графіка Facebook відповідає полотнам дизайн-пакету й golden-еталонів | `implemented` | `full` | `tests/test_facebook_graphics.py` | — | — |
-| REQ-FB-004 | Facebook має симетричний до Telegram добовий цикл: фіналізація денного поста, видалення прогнозу | `implemented` | `full` | `tests/test_facebook_apply.py` | ADR-0004, ADR-0002 | Прогноз видаляється, денний пост фіналізується з журналу й архівується, cleanup_pending повторюється, unknown_outcome термінальний; частини денного поста створюються/видаляються за потреби. Лишається: короткий текст для порожнього денного поста. |
+| REQ-FB-004 | Facebook має симетричний до Telegram добовий цикл: фіналізація денного поста, видалення прогнозу | `implemented` | `full` | `tests/test_facebook_apply.py` | ADR-0004, ADR-0002 | Прогноз видаляється, денний пост фіналізується з журналу й архівується, cleanup_pending повторюється, unknown_outcome термінальний; частини денного поста створюються/видаляються за потреби; порожній денний пост отримує короткий текст (REQ-FB-006). |
 | REQ-FB-005 | Facebook-текст понад 63 206 символів ділиться на кілька постів між блоками адрес | `implemented` | `full` | `tests/test_facebook_apply.py`, `tests/test_facebook_apply.py`, `tests/test_facebook_client.py` | — | Перша частина зберігає обкладинку й базовий ключ, наступні створюються без зображення під :part2, :part3; контекст території повторюється, рядок адреси не ріжеться. |
+| REQ-FB-006 | Порожній денний пост Facebook отримує короткий текст «Станом на HH:MM знеструмлень немає.» — той самий, що в Telegram | `implemented` | `full` | `tests/test_facebook_apply.py` | — | Коли обидва сьогоднішні набори валідні й порожні, пост містить рядок журналу з датою й тижнем, порожній рядок і короткий текст; рядків підсумку й блоків територій немає. Прогнозний пост короткого тексту не отримує. |
 | REQ-FEED-001 | daily.json і meta.json відповідають схемам; порядок запису daily → meta; хеш від записаних байтів | `implemented` | `full` | `tests/test_feed.py` | — | — |
 | REQ-FEED-002 | Незмінний вміст фіду не переписується | `implemented` | `full` | `tests/test_feed.py` | — | — |
 | REQ-FEED-003 | День tomorrow у фіді waiting до 12:00, ready після, unavailable при технічній помилці | `implemented` | `full` | `tests/test_feed.py`, `tests/test_feed.py` | — | Ключі feed:tomorrow_unavailable і feed:today_stale потрапляють у звіт, коли вміст фіду справді змінився. |
@@ -54,7 +55,7 @@
 | REQ-OPS-001 | Перелік режимів CLI фіксований; незавершені режими повідомляють про заглушку | `implemented` | `partial` | `tests/test_cli.py` | — | Тести покривають перелік і загальну поведінку; окремих тестів для telegram-only/facebook-only немає. |
 | REQ-OPS-002 | Алерт адміністратору надсилається одним повідомленням без секретів і не валить запуск | `implemented` | `partial` | `tests/test_alerts.py` | — | — |
 | REQ-OPS-003 | Сторож свіжості повідомляє, коли канал даних старіший за поріг або останній запуск невдалий | `implemented` | `full` | `tests/test_feed_watchdog.py` | — | — |
-| REQ-OPS-004 | Fingerprint-гейт пропускає важку фазу за відсутності змін і враховує часові вікна та стан | `implemented` | `full` | `tests/test_feed_fingerprint.py` | — | Гейт гейтить лише важку фазу; канал даних перераховується в дешевій фазі щозапуску (ADR-0005). |
+| REQ-OPS-004 | Fingerprint-гейт пропускає важку фазу за відсутності змін і враховує часові вікна та стан | `implemented` | `full` | `tests/test_feed_fingerprint.py` | — | Гейт гейтить лише важку фазу; канал даних перераховується в дешевій фазі щозапуску (ADR-0005). Часові вікна: 00:00–00:30 (ротація), 12:00–12:30 (прогноз), 20:00–20:30 (перевірка ГПВ на завтра; додано 2026-12-19). |
 | REQ-OPS-005 | Коди виходу CLI стабільні: 0 для ok і partial, 1 для failed, 2 для заглушок | `implemented` | `full` | `tests/test_cli.py`, `tests/test_cli.py` | — | Покрито коди 0 (ok/partial), 1 (failed) і 2 (заглушка). |
 | REQ-OPS-006 | Кожен клас збою має документовану дію оператора й перевірку після відновлення | `implemented` | `missing` | — | — | Процедури описані в recovery.md; автоматичної перевірки немає. Виняток від тесту: Норма операційна: кожен клас збою описано в recovery.md, автоматичної перевірки немає. |
 | REQ-OPS-007 | Сторож свіжості сигналить не лише про застарілий heartbeat, а й про невдалий чи частковий останній запуск (`publisher.result: failed`/`partial`) | `implemented` | `full` | `tests/test_feed_watchdog.py` | ADR-0005 | Сигнали — `generated_at` і `publisher.result` у `meta.json`; поріг — `freshness.stale_after_minutes` (типово 90 хв). Заморожений канал виявляється за віком heartbeat. |
