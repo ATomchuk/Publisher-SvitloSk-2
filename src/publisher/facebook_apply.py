@@ -338,13 +338,12 @@ def finalize_day_facebook(
     """Finalize yesterday's Facebook day post from the day log (ADR-0004).
 
     Returns ``None`` when the log does not cover the closed day (migration) so
-    the post keeps its last content, exactly like the Telegram fallback.
+    the post keeps its last content, exactly like the Telegram fallback. An
+    empty day covered by the log is closed too: the short-text day post is
+    already final, so only the day's records are archived.
     """
     yesterday = date.fromordinal(ctx.today.toordinal() - 1)
     yesterday_iso = yesterday.isoformat()
-    grouped = events_for_date(state, yesterday_iso)
-    if not any(grouped.values()):
-        return None
     started_raw = state.get("day_log_started_at")
     started = parse_dt(started_raw) if isinstance(started_raw, str) else None
     midnight = datetime.combine(yesterday, time.min, tzinfo=ctx.now.tzinfo)
@@ -352,6 +351,11 @@ def finalize_day_facebook(
         return None
     outcome = FacebookOutcome()
     if not dry_run and client is None:
+        return outcome
+    grouped = events_for_date(state, yesterday_iso)
+    if not any(grouped.values()):
+        if not dry_run:
+            _archive_facebook_day_records(state, yesterday_iso, roles=frozenset({"cover", "gpv"}))
         return outcome
     parts = build_facebook_history_parts(
         events=grouped, profile=profile, target=yesterday, months=months
@@ -474,13 +478,24 @@ def finalize_day_facebook(
 
     # The closed day's carousel becomes history as well.
     if not dry_run:
-        for material in state.get("materials", []):
-            if not isinstance(material, dict) or material.get("channel") != "facebook":
-                continue
-            if material.get("target_date") != yesterday_iso:
-                continue
-            if material.get("role") == "gpv" and material.get("op_state") != "unknown_outcome":
-                material.update(
-                    {"op_state": "archived", "op_reason": "day closed", "last_error": None}
-                )
+        _archive_facebook_day_records(state, yesterday_iso, roles=frozenset({"gpv"}))
     return outcome
+
+
+def _archive_facebook_day_records(
+    state: dict[str, Any],
+    yesterday_iso: str,
+    *,
+    roles: frozenset[str],
+) -> None:
+    """Mark closed-day records of the given roles as archived history."""
+    for material in state.get("materials", []):
+        if not isinstance(material, dict) or material.get("channel") != "facebook":
+            continue
+        if material.get("target_date") != yesterday_iso:
+            continue
+        if material.get("role") not in roles:
+            continue
+        if material.get("op_state") == "unknown_outcome":
+            continue
+        material.update({"op_state": "archived", "op_reason": "day closed", "last_error": None})

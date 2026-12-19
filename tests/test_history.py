@@ -1,6 +1,6 @@
 """History retention and journal-file tests (ADR-0006).
 
-Traceability: REQ-STATE-003
+Traceability: REQ-STATE-003, REQ-STATE-005
 """
 
 import json
@@ -105,6 +105,18 @@ def test_write_journal_creates_sorted_snapshot(tmp_path: Path) -> None:
 
     missing = write_journal(state, date_iso="2026-12-13", history_dir=tmp_path)
     assert missing is None
+
+
+def test_write_journal_records_empty_day_covered_by_log(tmp_path: Path) -> None:
+    """REQ-STATE-005: a closed empty day gets an explicit empty journal."""
+    state = empty_state()
+    state["day_log_started_at"] = "2026-12-09T00:05:00+02:00"
+    path = write_journal(state, date_iso="2026-12-10", history_dir=tmp_path)
+    assert path is not None
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert payload["date"] == "2026-12-10" and payload["entries"] == []
+    # A day before the log started has nothing trustworthy to snapshot.
+    assert write_journal(state, date_iso="2026-12-09", history_dir=tmp_path) is None
 
 
 def test_append_report_keeps_one_line_per_run(tmp_path: Path) -> None:

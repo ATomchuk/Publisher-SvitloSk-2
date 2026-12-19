@@ -13,12 +13,12 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
 from publisher.daylog import prune_day_log
-from publisher.timectx import RunContext
+from publisher.timectx import RunContext, parse_dt
 
 HISTORY_RETENTION_DAYS = 35
 JOURNAL_KIND = "svitlosk.journal"
@@ -107,10 +107,29 @@ def journal_entries(state: dict[str, Any], date_iso: str) -> list[dict[str, Any]
     )
 
 
+def log_covers_day(state: dict[str, Any], date_iso: str) -> bool:
+    """True when the cumulative log started before the given day's midnight."""
+    started_raw = state.get("day_log_started_at")
+    started = parse_dt(started_raw) if isinstance(started_raw, str) else None
+    if started is None:
+        return False
+    try:
+        day = date.fromisoformat(date_iso)
+    except ValueError:
+        return False
+    midnight = datetime.combine(day, time.min, tzinfo=started.tzinfo)
+    return started < midnight
+
+
 def write_journal(state: dict[str, Any], *, date_iso: str, history_dir: Path) -> Path | None:
-    """Write ``journal/<date>.json`` for a closed day; None when it is empty."""
+    """Write ``journal/<date>.json`` for a closed day.
+
+    An empty day covered by the log is snapshotted too (``entries: []``), so
+    every closed day has a journal. Days before the log started (migration)
+    have nothing trustworthy to snapshot and return None.
+    """
     entries = journal_entries(state, date_iso)
-    if not entries:
+    if not entries and not log_covers_day(state, date_iso):
         return None
     payload = {
         "schema_version": 1,

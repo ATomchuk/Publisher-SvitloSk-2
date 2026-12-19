@@ -430,21 +430,21 @@ def finalize_day(
 ) -> ApplyOutcome | None:
     """Finalize yesterday's journal from the cumulative day log (ADR-0003).
 
-    Returns ``None`` when the log holds no events for yesterday, so the caller
-    can fall back to restoring ``last_text`` (migration path). Otherwise the
-    posts of the closed day are edited to the complete day text built from all
-    logged events (including completed, restored and canceled ones), missing
-    parts are created at the channel end, parts that no longer exist are
-    deleted, and every touched record becomes ``op_state="archived"``.
+    Returns ``None`` when the log does not cover the whole closed day
+    (migration/first run), so the caller can fall back to restoring
+    ``last_text``. Otherwise the posts of the closed day are edited to the
+    complete day text built from all logged events (including completed,
+    restored and canceled ones), missing parts are created at the channel end,
+    parts that no longer exist are deleted, and every touched record becomes
+    ``op_state="archived"``. An empty day covered by the log is finalized too:
+    there are no text posts to rebuild, but the cover and GPV carousel are
+    archived and the cover caption is confirmed.
     """
     outcome = ApplyOutcome()
     if not dry_run and client is None:
         raise PublisherError("telegram client required when not dry-run")
     yesterday = date.fromordinal(ctx.today.toordinal() - 1)
     yesterday_iso = yesterday.isoformat()
-    grouped = events_for_date(state, yesterday_iso)
-    if not any(grouped.values()):
-        return None
     started_raw = state.get("day_log_started_at")
     started = parse_dt(started_raw) if isinstance(started_raw, str) else None
     day_start = datetime.combine(yesterday, time.min, tzinfo=ctx.now.tzinfo)
@@ -452,6 +452,7 @@ def finalize_day(
         # The log does not cover the whole closed day (migration/first run):
         # keep the last_text path so events from before the deploy are kept.
         return None
+    grouped = events_for_date(state, yesterday_iso)
     resolved_months = months or MONTHS_GENITIVE_FALLBACK
     slices = history_slices(grouped, target=yesterday)
     drafts = build_history_drafts(

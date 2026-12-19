@@ -1,8 +1,8 @@
 """Telegram apply tests with a fake client (TZ sections 4.1, 6.4).
 
 Traceability: INV-JRN-001, INV-STATE-001, INV-TEL-002, INV-TEL-003, INV-TEL-004,
-REQ-STATE-004, REQ-TEL-003, REQ-TEL-004, REQ-TEL-005, REQ-TEL-006, REQ-TEL-008,
-REQ-TEL-009
+REQ-STATE-004, REQ-STATE-005, REQ-TEL-003, REQ-TEL-004, REQ-TEL-005, REQ-TEL-006,
+REQ-TEL-008, REQ-TEL-009
 """
 
 import json
@@ -245,6 +245,45 @@ def test_close_yesterday_dry_run_mutates_nothing_and_keeps_old_for_retention() -
     removed = apply_retention(state, ctx=ctx_after_window)
     assert removed["materials"] == 1
     assert all(m.get("target_date") != "2026-12-10" for m in state["materials"])
+
+
+def test_close_yesterday_archives_empty_day_materials() -> None:
+    """REQ-STATE-005: an empty day covered by the log still closes cleanly."""
+    state = empty_state()
+    state["day_log_started_at"] = "2026-12-09T00:05:00+02:00"
+    state["materials"] = [
+        {
+            "material_key": "telegram:cover:2026-12-10",
+            "channel": "telegram",
+            "target_date": "2026-12-10",
+            "role": "cover",
+            "remote_id": "700",
+            "content_hash": "0" * 64,
+            "caption_hash": "0" * 64,
+            "op_state": "active",
+        },
+        {
+            "material_key": "telegram:gpv:2026-12-10",
+            "channel": "telegram",
+            "target_date": "2026-12-10",
+            "role": "gpv",
+            "remote_id": "701",
+            "content_hash": "0" * 64,
+            "op_state": "active",
+        },
+    ]
+    client = FakeClient()
+    ctx_after_midnight = RunContext.fix(now=datetime(2026, 12, 11, 0, 10, tzinfo=KYIV))
+    outcome = close_yesterday(state=state, client=client, ctx=ctx_after_midnight)
+    cover = next(m for m in state["materials"] if m["material_key"] == "telegram:cover:2026-12-10")
+    gpv = next(m for m in state["materials"] if m["material_key"] == "telegram:gpv:2026-12-10")
+    assert cover["op_state"] == "archived" and cover["op_reason"] == "day closed"
+    assert gpv["op_state"] == "archived" and gpv["op_reason"] == "day closed"
+    caption_edits = [call for call in client.calls if call[0] == "edit_caption"]
+    assert caption_edits and "Планові:" in caption_edits[-1][2]
+    assert "Аварійні:" in caption_edits[-1][2]
+    assert outcome.frozen == [] and outcome.unknown == []
+    assert outcome.edited == 1
 
 
 def test_runner_rollover_closes_yesterday(tmp_path: Path) -> None:

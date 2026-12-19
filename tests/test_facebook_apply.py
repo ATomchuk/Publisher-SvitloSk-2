@@ -1,6 +1,7 @@
 """Facebook planner tests with a fake client (TZ sections 4.3, 6.4).
 
-Traceability: INV-TEL-002, REQ-FB-001, REQ-FB-004, REQ-FB-005, REQ-FB-006
+Traceability: INV-TEL-002, REQ-FB-001, REQ-FB-004, REQ-FB-005, REQ-FB-006,
+REQ-STATE-005
 """
 
 import hashlib
@@ -501,6 +502,25 @@ def test_finalize_day_facebook_falls_back_when_log_incomplete() -> None:
     )
     assert outcome is None
     assert client.edits == []
+
+
+def test_finalize_day_facebook_archives_empty_day_posts() -> None:
+    """REQ-STATE-005: an empty day archives its day post and carousel at rollover."""
+    state = _finalize_state("2026-12-09T00:05:00+02:00")
+    state["day_log"] = []
+    client = FakeFacebookClient()
+    ctx_after_midnight = RunContext.fix(now=datetime(2026, 12, 11, 0, 10, tzinfo=KYIV))
+    outcome = finalize_day_facebook(
+        state=state, client=client, ctx=ctx_after_midnight, profile=None
+    )
+    assert outcome is not None
+    assert client.edits == [] and client.posts == [] and client.deletes == []
+    cover = next(
+        m for m in state["materials"] if m["material_key"] == "facebook:cover_post:2026-12-10"
+    )
+    gpv = next(m for m in state["materials"] if m["material_key"] == "facebook:gpv:2026-12-10")
+    assert cover["op_state"] == "archived" and cover["op_reason"] == "day closed"
+    assert gpv["op_state"] == "archived" and gpv["op_reason"] == "day closed"
 
 
 def test_finalize_day_facebook_creates_missing_continuation_part(
