@@ -167,6 +167,33 @@ def test_time_gate_window_still_forces(
     assert result == {"changed": "true", "reason": "time_gate"}
 
 
+def test_evening_gate_forces_gpv_check_at_2000(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After 20:00 the heavy phase must run even if no dataset changed."""
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 20, 10, tzinfo=KYIV),
+        state_materials=[TODAY_COVER, TOMORROW_COVER, FB_TODAY, FB_TOMORROW],
+        tmp_path=tmp_path,
+    )
+    assert result == {"changed": "true", "reason": "time_gate"}
+
+
+def test_evening_gate_is_closed_after_2030(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 20, 31, tzinfo=KYIV),
+        state_materials=[TODAY_COVER, TOMORROW_COVER, FB_TODAY, FB_TOMORROW],
+        tmp_path=tmp_path,
+    )
+    assert result == {"changed": "false", "reason": "datasets_unchanged"}
+
+
 def test_datasets_changed_takes_precedence_over_pending(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

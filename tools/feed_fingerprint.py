@@ -13,6 +13,11 @@ cover for the relevant day -- tomorrow's cover after 12:00, today's
 cover before 12:00 (rollover). Without this, a single dropped or
 delayed 12:00-12:30 window run would leave the forecast unpublished
 until the next data change (observed live on 2026-12-15).
+
+The 20:00-20:30 window is the evening GPV check: after 20:00 a still
+``waiting`` GPV for tomorrow must freeze with one alert, even when no
+dataset changed. Before this window existed the 2026-12-18 alert only
+went out at 21:07, when the parser happened to update planned data.
 """
 
 from __future__ import annotations
@@ -76,7 +81,7 @@ def _previous_shas(report_path: str | None) -> dict[str, str] | None:
 
 
 def _in_gate_window(now: datetime) -> bool:
-    return (now.hour == 12 or now.hour == 0) and now.minute < 30
+    return now.hour in (0, 12, 20) and now.minute < 30
 
 
 def _state_covers(state_path: str | None) -> dict[str, bool] | None:
