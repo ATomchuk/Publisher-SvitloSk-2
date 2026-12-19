@@ -1,4 +1,8 @@
-"""Graphics renderer tests: covers, GPV gates, determinism (TZ 4.4)."""
+"""Graphics renderer tests: covers, GPV gates, determinism (TZ 4.4).
+
+Traceability: INV-GRAPH-001, INV-GRAPH-002, REQ-GRAPH-001, REQ-GRAPH-002, REQ-TEL-010,
+REQ-TEL-014
+"""
 
 import json
 import shutil

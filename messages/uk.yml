@@ -74,6 +74,7 @@ telegram:
 facebook:
   header: "Журнал знеструмлень на {date} {weekday}{forecast}."
   forecast_suffix: " ПРОГНОЗ"
+  continuation: "продовження {index}/{total}"
   trailer: "Попередні дані, можливі зміни."
   emergency_rail: "▎ {line}"
   gpv_caption: "Графік погодинних відключень на {date} ({weekday})."

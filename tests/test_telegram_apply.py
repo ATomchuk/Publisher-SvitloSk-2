@@ -1,4 +1,9 @@
-"""Telegram apply tests with a fake client (TZ sections 4.1, 6.4)."""
+"""Telegram apply tests with a fake client (TZ sections 4.1, 6.4).
+
+Traceability: INV-JRN-001, INV-STATE-001, INV-TEL-002, INV-TEL-003, INV-TEL-004,
+REQ-STATE-004, REQ-TEL-003, REQ-TEL-004, REQ-TEL-005, REQ-TEL-006, REQ-TEL-008,
+REQ-TEL-009
+"""
 
 import json
 import shutil

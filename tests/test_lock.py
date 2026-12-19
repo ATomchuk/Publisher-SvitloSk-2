@@ -1,4 +1,7 @@
-"""Run-lock tests (backlog item 8)."""
+"""Run-lock tests (backlog item 8).
+
+Traceability: REQ-OPS-009
+"""
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path

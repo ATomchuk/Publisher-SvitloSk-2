@@ -1,4 +1,7 @@
-"""Data feed freshness watchdog tests (ADR-0005): meta age and run result."""
+"""Data feed freshness watchdog tests (ADR-0005): meta age and run result.
+
+Traceability: INV-FEED-001, REQ-FEED-007, REQ-OPS-003, REQ-OPS-007
+"""
 
 import importlib.util
 from datetime import UTC, datetime, timedelta

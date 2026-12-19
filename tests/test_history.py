@@ -1,4 +1,7 @@
-"""History retention and journal-file tests (ADR-0006)."""
+"""History retention and journal-file tests (ADR-0006).
+
+Traceability: REQ-STATE-003
+"""
 
 import json
 from datetime import date, datetime, timedelta

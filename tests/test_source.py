@@ -1,4 +1,8 @@
-"""Source verification tests on packaged fixtures (TZ sections 2.5-2.7)."""
+"""Source verification tests on packaged fixtures (TZ sections 2.5-2.7).
+
+Traceability: INV-SRC-001, INV-SRC-002, INV-SRC-003, REQ-SRC-002, REQ-SRC-003, REQ-SRC-004,
+REQ-SRC-005, REQ-SRC-006
+"""
 
 import json
 import shutil
@@ -106,6 +110,57 @@ def test_canceled_slice_with_active_event_is_an_error(tmp_path: Path) -> None:
     result = _client(root).collect(CTX).datasets["planned/today"]
     assert result.error == "canceled_with_active"
     assert result.integrity_ok is False
+    assert result.usable is False
+
+
+def test_date_mismatch_is_error(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    payload = json.loads((root / "planned-today.json").read_text(encoding="utf-8"))
+    payload["date"] = "2026-12-12"
+    (root / "planned-today.json").write_text(
+        json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+    )
+
+    def mutate(manifest: dict) -> None:
+        manifest["datasets"]["planned/today"]["sha256"] = sha256_of_dataset(payload)
+
+    _rewrite_manifest(root, mutate)
+    result = _client(root).collect(CTX).datasets["planned/today"]
+    assert result.error and result.error.startswith("date_mismatch")
+    assert result.usable is False
+
+
+def test_dataset_slice_mismatch_is_error(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    payload = json.loads((root / "planned-today.json").read_text(encoding="utf-8"))
+    payload["slice"] = "tomorrow"
+    (root / "planned-today.json").write_text(
+        json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+    )
+
+    def mutate(manifest: dict) -> None:
+        manifest["datasets"]["planned/today"]["sha256"] = sha256_of_dataset(payload)
+
+    _rewrite_manifest(root, mutate)
+    result = _client(root).collect(CTX).datasets["planned/today"]
+    assert result.error == "dataset_slice_mismatch"
+    assert result.usable is False
+
+
+def test_status_mismatch_is_error(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    payload = json.loads((root / "planned-today.json").read_text(encoding="utf-8"))
+    payload["status"] = "stale"
+    (root / "planned-today.json").write_text(
+        json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+    )
+
+    def mutate(manifest: dict) -> None:
+        manifest["datasets"]["planned/today"]["sha256"] = sha256_of_dataset(payload)
+
+    _rewrite_manifest(root, mutate)
+    result = _client(root).collect(CTX).datasets["planned/today"]
+    assert result.error and result.error.startswith("status_mismatch")
     assert result.usable is False
 
 

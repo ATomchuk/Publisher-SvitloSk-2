@@ -1,5 +1,9 @@
-"""Cumulative day log tests (ADR-0003)."""
+"""Cumulative day log tests (ADR-0003).
 
+Traceability: INV-JRN-001, REQ-TEL-009, REQ-TEL-013
+"""
+
+from dataclasses import replace
 from datetime import datetime
 
 from publisher.daylog import event_to_record, events_for_date, merge_day_log, prune_day_log
@@ -125,6 +129,30 @@ def test_merge_covers_both_dates_and_categories() -> None:
     )
     dates = {(entry["date"], entry["category"]) for entry in state["day_log"]}
     assert dates == {("2026-12-11", "emergency"), ("2026-12-12", "planned")}
+
+
+def test_cross_day_event_is_logged_for_both_day_slices() -> None:
+    """Owner decision 2026-12-18: an overnight event may belong to both days."""
+    state = empty_state()
+    cross = replace(
+        _event("em-cross"),
+        starts_at=datetime(2026, 12, 16, 15, 30, tzinfo=KYIV),
+        ends_at=datetime(2026, 12, 17, 13, 0, tzinfo=KYIV),
+    )
+    ctx16 = RunContext.fix(now=datetime(2026, 12, 16, 23, 50, tzinfo=KYIV))
+    ctx17 = RunContext.fix(now=datetime(2026, 12, 17, 8, 0, tzinfo=KYIV))
+    merge_day_log(
+        state,
+        address_slices={"emergency/today": _slice("emergency/today", [cross])},
+        ctx=ctx16,
+    )
+    merge_day_log(
+        state,
+        address_slices={"emergency/today": _slice("emergency/today", [cross])},
+        ctx=ctx17,
+    )
+    dates = sorted(entry["date"] for entry in state["day_log"] if entry["event_uid"] == "em-cross")
+    assert dates == ["2026-12-16", "2026-12-17"]
 
 
 def test_prune_day_log_drops_old_dates() -> None:

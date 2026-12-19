@@ -1,4 +1,7 @@
-"""Status card renderer tests (phase 1 step 3, design_version 1.2 goldens)."""
+"""Status card renderer tests (phase 1 step 3, design_version 1.2 goldens).
+
+Traceability: REQ-TEL-015
+"""
 
 import hashlib
 import io

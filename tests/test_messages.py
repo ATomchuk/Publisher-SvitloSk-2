@@ -1,4 +1,7 @@
-"""Message catalog and catalog-linter tests (ADR-0007)."""
+"""Message catalog and catalog-linter tests (ADR-0007).
+
+Traceability: REQ-DOC-003, REQ-DOC-004
+"""
 
 import ast
 import importlib.util

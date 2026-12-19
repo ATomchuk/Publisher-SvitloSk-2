@@ -53,15 +53,15 @@ key_patterns:
     role: forecast
     note: "Прогнозний набір на завтра; фізично видаляється в кінці доби (ADR-0002)."
   - id: facebook.day
-    pattern: "^facebook:(cover_post|gpv):\\d{4}-\\d{2}-\\d{2}$"
+    pattern: "^facebook:(cover_post|gpv):\\d{4}-\\d{2}-\\d{2}(:part\\d+)?$"
     channel: facebook
     role: cover|gpv
-    note: "Денний матеріал сторінки Facebook."
+    note: "Денний матеріал сторінки Facebook; частини тексту — :part2, :part3…"
   - id: facebook.forecast
-    pattern: "^facebook:forecast_(post|gpv):\\d{4}-\\d{2}-\\d{2}$"
+    pattern: "^facebook:forecast_(post|gpv):\\d{4}-\\d{2}-\\d{2}(:part\\d+)?$"
     channel: facebook
     role: cover|gpv
-    note: "Прогнозний матеріал Facebook; фізично видаляється в кінці доби (ADR-0004)."
+    note: "Прогнозний матеріал Facebook; частини тексту — :part2, :part3…; фізично видаляється в кінці доби (ADR-0004)."
   - id: feed.daily
     pattern: "^feed:daily_contract$"
     channel: feed

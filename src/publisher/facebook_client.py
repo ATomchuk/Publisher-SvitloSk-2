@@ -177,13 +177,15 @@ class RealFacebookClient:
         return photo_id
 
     def create_post(self, message: str, photo_ids: list[str]) -> str:
+        data: dict[str, str] = {"message": message}
+        if photo_ids:
+            data["attached_media"] = json.dumps(
+                [{"media_fbid": photo_id} for photo_id in photo_ids]
+            )
         result = self._call_once(
             f"{self._page_id}/feed",
             creation=True,
-            data={
-                "message": message,
-                "attached_media": json.dumps([{"media_fbid": photo_id} for photo_id in photo_ids]),
-            },
+            data=data,
         )
         post_id = result.get("id")
         if not isinstance(post_id, str) or not post_id:

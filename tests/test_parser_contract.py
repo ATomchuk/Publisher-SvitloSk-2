@@ -1,4 +1,7 @@
-"""Parser contract lock tests (ADR-0008)."""
+"""Parser contract lock tests (ADR-0008).
+
+Traceability: REQ-DOC-005
+"""
 
 import importlib.util
 from datetime import UTC, datetime

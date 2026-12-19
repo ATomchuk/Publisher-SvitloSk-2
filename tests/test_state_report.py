@@ -1,4 +1,7 @@
-"""State store and run-report tests (TZ sections 6.2, 9.1)."""
+"""State store and run-report tests (TZ sections 6.2, 9.1).
+
+Traceability: INV-REP-001, INV-STATE-002, REQ-STATE-001
+"""
 
 import json
 from datetime import datetime
@@ -60,6 +63,23 @@ def test_state_v1_is_migrated_on_read(tmp_path: Path) -> None:
     state = FileStateStore(path).read()
     assert state["schema_version"] == 2
     assert state["day_log"] == []
+
+
+def test_corrupt_state_fails_without_rewriting_state(tmp_path: Path) -> None:
+    """REQ-STATE-001: damaged memory stops channels and is never overwritten."""
+    path = tmp_path / "state.json"
+    path.write_text("not json", encoding="utf-8")
+    fetcher = FixtureFetcher(FIXTURES)
+    run = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX,
+        mode="full",
+        state_store=FileStateStore(path),
+        write_state=True,
+    )
+    assert run.result == "failed"
+    assert run.fatal_error is not None and run.fatal_error.startswith("state:")
+    assert path.read_text(encoding="utf-8") == "not json"
 
 
 def test_core_report_matches_schema_and_hides_secrets() -> None:

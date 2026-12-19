@@ -357,9 +357,15 @@ def check_invariants(
             continue
         refs = [str(ref) for ref in (check.get("refs") or [])]
         for ref in refs:
-            ref_path = str(ref).split("::")[0]
-            if not (ROOT / ref_path).exists():
+            ref_path, separator, function = ref.partition("::")
+            target = ROOT / ref_path
+            if not target.exists():
                 fail(f"{where}: файл перевірки не знайдено -> {ref_path}")
+                continue
+            if separator and not re.search(
+                rf"^def {re.escape(function)}\(", target.read_text(encoding="utf-8"), re.M
+            ):
+                fail(f"{where}: функція перевірки не знайдена -> {ref}")
         test_exception = item.get("test_exception")
         if test_exception is not None and (
             not isinstance(test_exception, str) or len(test_exception.strip()) < 10
@@ -375,6 +381,32 @@ def check_invariants(
                 fail(f"{where}: невідомий ADR -> {adr}")
     ok(f"інваріанти: {len(ids)} записів, ID і перевірки валідні")
     return ids
+
+
+def check_test_traceability(requirements: dict[str, Any], invariants: dict[str, Any]) -> None:
+    """Every test file listed by a requirement/invariant must mention its ID."""
+    problems_before = len(problems)
+
+    def check_ids(item: dict[str, Any], item_id: str, refs: list[str]) -> None:
+        for ref in refs:
+            file_part = str(ref).split("::")[0]
+            if not file_part.startswith("tests/"):
+                continue
+            path = ROOT / file_part
+            if not path.exists():
+                continue  # the missing-file error is reported by the registry check
+            if item_id not in path.read_text(encoding="utf-8"):
+                fail(f"{item_id}: тест {file_part} не посилається на ID")
+
+    for item in requirements.get("requirements") or []:
+        if isinstance(item, dict):
+            check_ids(item, str(item.get("id", "")), list(item.get("tests") or []))
+    for item in invariants.get("invariants") or []:
+        if isinstance(item, dict):
+            check = item.get("check") or {}
+            check_ids(item, str(item.get("id", "")), list(check.get("refs") or []))
+    if len(problems) == problems_before:
+        ok("трасування: тести посилаються на свої REQ/INV")
 
 
 ADR_STATUS_RE = re.compile(r"\|\s*Статус\s*\|\s*`([a-z]+)`")
@@ -703,6 +735,7 @@ def main(argv: list[str]) -> int:
     invariant_ids = known_ids(invariants, "invariants")
     req_ids = check_requirements(requirements, naming, adr_ids, invariant_ids)
     check_invariants(invariants, naming, adr_ids, req_ids)
+    check_test_traceability(requirements, invariants)
 
     print("5) перехресні посилання")
     check_references(pages, req_ids, invariant_ids, adr_ids)

@@ -1,4 +1,7 @@
-"""CLI tests: fixed TZ mode enumeration plus core dry-run/state behaviour."""
+"""CLI tests: fixed TZ mode enumeration plus core dry-run/state behaviour.
+
+Traceability: REQ-OPS-001, REQ-OPS-005, REQ-SRC-004
+"""
 
 import json
 from pathlib import Path
@@ -102,6 +105,24 @@ def test_state_dump_empty_and_filled(tmp_path: Path, capsys: pytest.CaptureFixtu
 def test_future_mode_stub_reports_not_implemented(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["graphic-only"]) == 2
     assert "not implemented" in capsys.readouterr().err
+
+
+def test_failed_run_returns_exit_code_one(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state-data"
+    state_dir.mkdir()
+    (state_dir / "state.json").write_text("not json", encoding="utf-8")
+    code = main(
+        [
+            "full",
+            "--fixtures",
+            str(FIXTURES),
+            "--date",
+            "2026-12-11",
+            "--state-dir",
+            str(state_dir),
+        ]
+    )
+    assert code == 1
 
 
 def test_second_full_run_is_blocked_by_the_lock(

@@ -1,10 +1,21 @@
-"""Telegram text building tests (TZ sections 3, 4.1, 5)."""
+"""Telegram text building tests (TZ sections 3, 4.1, 5).
+
+Traceability: INV-SRC-004, INV-TEL-001, INV-TEL-005, REQ-SRC-005, REQ-TEL-001, REQ-TEL-002,
+REQ-TEL-007, REQ-TEL-011, REQ-TEL-012, REQ-TEL-013
+"""
 
 from dataclasses import replace as dc_replace
 from datetime import date, datetime
 from pathlib import Path
 
-from publisher.model import Address, Event, Territory, parse_address_slice, parse_profile
+from publisher.model import (
+    Address,
+    AddressSlice,
+    Event,
+    Territory,
+    parse_address_slice,
+    parse_profile,
+)
 from publisher.source import FixtureFetcher, SourceClient, SourceSnapshot
 from publisher.telegram_materials import (
     MONTHS_GENITIVE_FALLBACK,
@@ -13,11 +24,13 @@ from publisher.telegram_materials import (
     SectionDraft,
     build_history_drafts,
     build_telegram_drafts,
+    cover_caption,
     esc,
     load_months_genitive,
     period_label,
     render_drafts,
     status_caption,
+    summary_fits_caption,
     uk_sort_key,
     visible_len,
 )
@@ -104,6 +117,59 @@ def test_forecast_posts_have_no_marker_line() -> None:
     for item in render_drafts(forecast):
         assert "ПРОГНОЗ ·" not in item.text
         assert "Попередні дані, можливі зміни." in item.text
+
+
+def test_no_forecast_drafts_before_noon() -> None:
+    """REQ-TEL-007: at 11:59 only today's materials are planned."""
+    morning = RunContext.fix(now=datetime(2026, 12, 11, 11, 59, tzinfo=KYIV))
+    _snapshot, drafts = _drafts(morning)
+    assert drafts
+    assert all(draft.target_date == "2026-12-11" for draft in drafts)
+
+
+def test_cover_caption_limit_1024() -> None:
+    target = date(2026, 12, 11)
+    short = ["<b>Планові:</b> с. Тестове"]
+    assert summary_fits_caption(target, is_forecast=False, summary_lines=short)
+    long_lines = ["<b>Планові:</b> " + "с. ДовгаНазва, " * 100]
+    assert visible_len(cover_caption(target, is_forecast=False, summary_lines=long_lines)) > 1024
+    assert not summary_fits_caption(target, is_forecast=False, summary_lines=long_lines)
+
+
+def test_address_quality_statuses_are_not_hidden() -> None:
+    """REQ-TEL-012 / INV-TEL-005: source statuses never hide an address."""
+    template = _event("2026-12-11T03:25:00+02:00", "2026-12-11T04:25:00+02:00")
+    rows = (
+        ("вул. Невідома", ("1",), "1", "unverified_street"),
+        ("вул. Межова", ("2",), "2", "ambiguous_range"),
+        ("вул. Перенесена", (), "", "moved"),
+    )
+    events = tuple(
+        dc_replace(
+            template,
+            event_uid=f"em-address-{index}",
+            event_id=f"em-address-{index}",
+            addresses=(Address(street, houses, display, status),),
+        )
+        for index, (street, houses, display, status) in enumerate(rows)
+    )
+    slices = {
+        "emergency/today": AddressSlice("emergency/today", "2026-12-11", "ok", events),
+        "planned/today": AddressSlice("planned/today", "2026-12-11", "ok", ()),
+    }
+    drafts = build_telegram_drafts(
+        snapshot=SourceSnapshot(),
+        address_slices=slices,
+        profile=None,
+        ctx=CTX,
+        months=MONTHS_GENITIVE_FALLBACK,
+    )
+    text = "\n".join(item.text for item in render_drafts(drafts))
+    assert "вул. Невідома, буд. 1" in text
+    assert "вул. Межова, буд. 2" in text
+    assert "вул. Перенесена" in text
+    assert "вул. Перенесена, буд." not in text
+    assert "(усі будинки)" not in text
 
 
 def test_period_label_five_forms() -> None:

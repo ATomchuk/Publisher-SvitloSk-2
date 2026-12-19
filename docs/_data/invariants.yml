@@ -73,9 +73,8 @@ invariants:
     statement: "Жодна адреса не приховується через статус якості або порожній список будинків"
     scope: "тексти матеріалів, канал даних"
     severity: major
-    check: {type: test, refs: []}
+    check: {type: test, refs: [tests/test_telegram_materials.py::test_address_quality_statuses_are_not_hidden]}
     requirements: [REQ-TEL-012]
-    test_exception: "Тест на адресні статуси зʼявиться на кроці 3 плану (§10); поки що норма перевіряється оглядом."
 
   - id: INV-STATE-001
     statement: "Матеріал у стані frozen, unknown_outcome або archived не редагується і не видаляється паблішером"

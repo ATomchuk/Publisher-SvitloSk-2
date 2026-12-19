@@ -1,4 +1,7 @@
-"""Facebook graphics tests (TZ section 4.3; design 1.8 candidate)."""
+"""Facebook graphics tests (TZ section 4.3; design 1.8 candidate).
+
+Traceability: INV-GRAPH-001, REQ-FB-003, REQ-GRAPH-002, REQ-GRAPH-003
+"""
 
 import io
 import json

@@ -1,6 +1,9 @@
 """Fingerprint gate tests (TZ section 8): unchanged hashes must not skip
 the forecast set after 12:00 Europe/Kyiv while tomorrow's cover is not
-published yet (regression from the live miss on 2026-12-15)."""
+published yet (regression from the live miss on 2026-12-15).
+
+Traceability: REQ-OPS-004
+"""
 
 import importlib.util
 import json

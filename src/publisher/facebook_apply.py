@@ -19,7 +19,10 @@ from publisher.facebook_client import (
     FacebookClient,
     FacebookUnknownOutcome,
 )
-from publisher.facebook_materials import DesiredFacebook, build_facebook_history_message
+from publisher.facebook_materials import (
+    DesiredFacebook,
+    build_facebook_history_parts,
+)
 from publisher.model import Profile
 from publisher.timectx import RunContext, iso, parse_dt
 
@@ -62,13 +65,29 @@ def _find_record(state: dict[str, Any], key: str) -> dict[str, Any] | None:
     return None
 
 
+def _base_key(key: str) -> str:
+    base, separator, suffix = key.rpartition(":part")
+    return base if separator and suffix.isdigit() else key
+
+
+def _part_index(key: str, base: str) -> int | None:
+    if key == base:
+        return 1
+    prefix = f"{base}:part"
+    if key.startswith(prefix):
+        suffix = key[len(prefix) :]
+        if suffix.isdigit():
+            return int(suffix)
+    return None
+
+
 def _fresh_record(desired: DesiredFacebook, ctx: RunContext) -> dict[str, Any]:
     return {
         "material_key": desired.material_key,
         "channel": "facebook",
         "target_date": desired.target_date.isoformat(),
         "role": desired.role,
-        "part": None,
+        "part": desired.part,
         "channel_id": None,
         "remote_id": None,
         "remote_ids": None,
@@ -105,6 +124,7 @@ def _store_success(
     record["previous_ids"] = previous_ids
     record["content_hash"] = desired.content_hash
     record["caption_hash"] = _images_digest(desired.image_hashes)
+    record["part"] = desired.part
     record["op_state"] = "active"
     record["op_reason"] = None
     record["last_error"] = None
@@ -232,6 +252,39 @@ def apply_facebook(
         outcome.edited += 1
         outcome.created_keys.append(key)
 
+    # A post that used to need a continuation but no longer does must not leave
+    # the old continuation post in the feed.  Only parts whose base post is
+    # still desired are removed here, so a frozen material is never touched.
+    desired_keys = {desired.material_key for desired in desireds}
+    desired_bases = {_base_key(key) for key in desired_keys}
+    for record in list(materials):
+        if not isinstance(record, dict) or record.get("channel") != "facebook":
+            continue
+        key = str(record.get("material_key", ""))
+        base = _base_key(key)
+        if key == base or base not in desired_bases or key in desired_keys:
+            continue
+        if record.get("op_state") == "unknown_outcome":
+            outcome.unknown.append(key)
+            outcome.skipped += 1
+            continue
+        remote_id = record.get("remote_id")
+        if dry_run:
+            if isinstance(remote_id, str):
+                outcome.deleted += 1
+            continue
+        if not isinstance(remote_id, str) or client is None:
+            materials.remove(record)
+            continue
+        try:
+            client.delete_post(remote_id)
+        except FacebookApiError as exc:
+            record["last_error"] = f"facebook {exc.error_code}"
+            outcome.frozen.append(key)
+            continue
+        materials.remove(record)
+        outcome.deleted += 1
+
     return outcome
 
 
@@ -300,19 +353,58 @@ def finalize_day_facebook(
     outcome = FacebookOutcome()
     if not dry_run and client is None:
         return outcome
-    message = build_facebook_history_message(
+    parts = build_facebook_history_parts(
         events=grouped, profile=profile, target=yesterday, months=months
     )
-    key = f"facebook:cover_post:{yesterday_iso}"
-    record = next(
-        (
-            material
-            for material in state.get("materials", [])
-            if isinstance(material, dict) and material.get("material_key") == key
-        ),
-        None,
-    )
-    if record is not None:
+    base_key = f"facebook:cover_post:{yesterday_iso}"
+    if not parts:
+        outcome.frozen.append(base_key)
+        return outcome
+    wanted = {index: message for index, message in enumerate(parts, start=1)}
+    existing: dict[int, dict[str, Any]] = {}
+    for material in state.get("materials", []):
+        if not isinstance(material, dict) or material.get("channel") != "facebook":
+            continue
+        if material.get("role") != "cover" or material.get("target_date") != yesterday_iso:
+            continue
+        index = _part_index(str(material.get("material_key", "")), base_key)
+        if index is not None:
+            existing[index] = material
+
+    for index, message in wanted.items():
+        key = base_key if index == 1 else f"{base_key}:part{index}"
+        record = existing.get(index)
+        if record is None:
+            if index == 1:
+                continue  # no live day post to finalize (legacy state)
+            if dry_run:
+                outcome.created += 1
+                continue
+            assert client is not None
+            desired = DesiredFacebook(
+                material_key=key,
+                role="cover",
+                target_date=yesterday,
+                message=message,
+                images=(),
+                image_hashes=(),
+                content_hash=hashlib.sha256(message.encode("utf-8")).hexdigest(),
+                source_datasets=(),
+                design_version="",
+                part=index,
+            )
+            record = _fresh_record(desired, ctx)
+            materials = state.setdefault("materials", [])
+            materials.append(record)
+            created_post = _create_post(desired, client, record, outcome)
+            if created_post is not None:
+                post_id, photo_ids = created_post
+                _store_success(record, desired, ctx, post_id, photo_ids, previous_ids=[])
+                record.update(
+                    {"op_state": "archived", "op_reason": "day closed", "last_error": None}
+                )
+                outcome.created += 1
+            continue
         if record.get("op_state") == "unknown_outcome":
             outcome.unknown.append(key)
             outcome.skipped += 1
@@ -347,6 +439,38 @@ def finalize_day_facebook(
         else:
             outcome.frozen.append(key)
             outcome.skipped += 1
+
+    # Parts that were needed while the day was live but are no longer needed
+    # in the finalized text are removed, never left in the feed as orphans.
+    for index, record in existing.items():
+        if index in wanted:
+            continue
+        key = str(record.get("material_key", ""))
+        if record.get("op_state") == "unknown_outcome":
+            outcome.unknown.append(key)
+            outcome.skipped += 1
+            continue
+        remote_id = record.get("remote_id")
+        if dry_run:
+            if isinstance(remote_id, str):
+                outcome.deleted += 1
+            continue
+        if isinstance(remote_id, str):
+            try:
+                client.delete_post(remote_id)  # type: ignore[union-attr]
+            except FacebookApiError as exc:
+                record.update(
+                    {
+                        "op_state": "cleanup_pending",
+                        "last_error": f"facebook {exc.error_code}",
+                    }
+                )
+                outcome.frozen.append(key)
+                continue
+            outcome.deleted += 1
+        materials_list = state.get("materials")
+        if isinstance(materials_list, list) and record in materials_list:
+            materials_list.remove(record)
 
     # The closed day's carousel becomes history as well.
     if not dry_run:

@@ -1,4 +1,7 @@
-"""Facebook Graph API client tests (fake session, no network)."""
+"""Facebook Graph API client tests (fake session, no network).
+
+Traceability: REQ-FB-002, REQ-FB-005
+"""
 
 import json
 from typing import Any
@@ -69,6 +72,15 @@ def test_create_post_attached_media_order() -> None:
     assert call["url"].endswith("/v19.0/111/feed")
     attached = json.loads(call["data"]["attached_media"])
     assert [a["media_fbid"] for a in attached] == ["p1", "p2", "p3", "p4"]
+
+
+def test_create_text_only_post_omits_attached_media() -> None:
+    session = FakeSession([FakeResponse({"id": "111_223"})])
+    post_id = _client(session).create_post("continued text", [])
+    assert post_id == "111_223"
+    call = session.calls[0]
+    assert call["data"]["message"] == "continued text"
+    assert "attached_media" not in call["data"]
 
 
 def test_creation_timeout_is_unknown_outcome() -> None:

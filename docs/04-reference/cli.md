@@ -79,3 +79,4 @@ uv run python -m publisher.cli state dump --state-dir ../state_branch
 
 - `REQ-OPS-001` — фіксований перелік режимів і поведінка заглушок.
 - `REQ-OPS-005` — стабільні коди виходу.
+- `REQ-OPS-009` — файл-лок запуску й код виходу 3.

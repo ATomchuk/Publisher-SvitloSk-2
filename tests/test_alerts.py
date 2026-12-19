@@ -1,4 +1,7 @@
-"""Admin alert tests (TZ section 9.2): classification, secrecy, best-effort send."""
+"""Admin alert tests (TZ section 9.2): classification, secrecy, best-effort send.
+
+Traceability: INV-SRC-003, REQ-OPS-002, REQ-OPS-008
+"""
 
 from pathlib import Path
 

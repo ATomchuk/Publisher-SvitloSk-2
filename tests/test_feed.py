@@ -1,4 +1,9 @@
-"""Data feed builder tests (TZ section 4.2; contract v2 — ADR-0005)."""
+"""Data feed builder tests (TZ section 4.2; contract v2 — ADR-0005).
+
+Traceability: INV-FEED-002, INV-FEED-003, INV-SRC-001, INV-SRC-004, REQ-FEED-001,
+REQ-FEED-002, REQ-FEED-003, REQ-FEED-004, REQ-FEED-005, REQ-FEED-006,
+REQ-FEED-008, REQ-SRC-002, REQ-SRC-005, REQ-SRC-007
+"""
 
 import hashlib
 import json
@@ -374,3 +379,29 @@ def test_runner_freezes_feed_without_community_profile(tmp_path: Path) -> None:
     assert run.feed_action == "frozen"
     assert "feed:daily_contract" in run.report["frozen_materials"]
     assert not (feed_dir / "data" / "daily.json").exists()
+
+
+def test_runner_reports_feed_alert_keys_for_unavailable_tomorrow(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """REQ-FEED-003 / INV-FEED-003: the broken-tomorrow signal reaches the report."""
+    from publisher import runner as runner_module
+    from publisher.feed import FeedBuild
+
+    monkeypatch.setattr(
+        runner_module,
+        "build_daily",
+        lambda **kwargs: FeedBuild(
+            action="edited",
+            daily={"days": [{"status": "stale"}, {"status": "unavailable"}]},
+        ),
+    )
+    fetcher = FixtureFetcher(FIXTURES)
+    run = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX_AM,
+        mode="feed-only",
+        feed_dir=tmp_path / "feed",
+    )
+    assert "feed:today_stale" in run.report["frozen_materials"]
+    assert "feed:tomorrow_unavailable" in run.report["frozen_materials"]

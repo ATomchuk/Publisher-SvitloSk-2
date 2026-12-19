@@ -1,9 +1,17 @@
-"""Facebook planner tests with a fake client (TZ sections 4.3, 6.4)."""
+"""Facebook planner tests with a fake client (TZ sections 4.3, 6.4).
+
+Traceability: INV-TEL-002, REQ-FB-001, REQ-FB-004, REQ-FB-005
+"""
 
 import hashlib
 from datetime import date, datetime
 from pathlib import Path
 
+import pytest
+from PIL import Image
+
+import publisher.facebook_apply as facebook_apply
+import publisher.facebook_materials as facebook_materials
 from publisher.daylog import event_to_record
 from publisher.facebook_apply import (
     FacebookOutcome,
@@ -57,6 +65,8 @@ def _desired(
     key: str = "facebook:gpv:2026-12-11",
     message: str = "caption",
     images: tuple[bytes, ...] = (b"img1", b"img2"),
+    role: str = "gpv",
+    part: int | None = None,
 ) -> DesiredFacebook:
     image_hashes = tuple(hashlib.sha256(data).hexdigest() for data in images)
     digest = hashlib.sha256()
@@ -66,7 +76,7 @@ def _desired(
         digest.update(image_hash.encode("ascii"))
     return DesiredFacebook(
         material_key=key,
-        role="gpv",
+        role=role,
         target_date=date(2026, 12, 11),
         message=message,
         images=images,
@@ -74,6 +84,7 @@ def _desired(
         content_hash=digest.hexdigest(),
         source_datasets=("gpv/today",),
         design_version="1.8",
+        part=part,
     )
 
 
@@ -219,6 +230,94 @@ def test_dry_run_plans_without_client_calls() -> None:
     assert outcome.created == 1
     assert client.uploads == [] and client.posts == []
     assert state["materials"] == []
+
+
+def test_long_facebook_text_splits_into_two_posts(monkeypatch) -> None:
+    """A message above the Facebook limit becomes two posts, not a freeze."""
+    fetcher = FixtureFetcher(FIXTURES)
+    ctx_pm = RunContext.fix(now=datetime(2026, 12, 11, 13, 0, tzinfo=KYIV))
+    snapshot = SourceClient(fetcher, fetcher).collect(ctx_pm)
+    from publisher.model import parse_address_slice, parse_profile
+
+    address_slices = {
+        key: parse_address_slice(key, item.payload)
+        for key, item in snapshot.datasets.items()
+        if item.usable and item.payload is not None and not key.startswith("gpv/")
+    }
+    profile = parse_profile(snapshot.profile) if snapshot.profile else None
+    monkeypatch.setattr(
+        facebook_materials,
+        "render_facebook_cover",
+        lambda *args, **kwargs: Image.new("RGB", (10, 10), "white"),
+    )
+
+    def build(limit: int) -> tuple[list[DesiredFacebook], list[str]]:
+        monkeypatch.setattr(facebook_materials, "FACEBOOK_TEXT_LIMIT", limit)
+        return facebook_materials.build_facebook_desireds(
+            snapshot=snapshot,
+            address_slices=address_slices,
+            gpv_slices={},
+            profile=profile,
+            ctx=ctx_pm,
+            existing_records={},
+        )
+
+    full_desireds, _ = build(63206)
+    full_message = next(
+        d for d in full_desireds if d.target_date == ctx_pm.today and d.role == "cover"
+    ).message
+    desireds, frozen = build(1000)
+    covers = [d for d in desireds if d.target_date == ctx_pm.today and d.role == "cover"]
+    assert [d.material_key for d in covers] == [
+        "facebook:cover_post:2026-12-11",
+        "facebook:cover_post:2026-12-11:part2",
+    ]
+    assert [d.part for d in covers] == [1, 2]
+    assert all(len(d.message) <= 1000 for d in covers)
+    assert covers[0].images and not covers[1].images
+    assert "продовження 1/2" in covers[0].message
+    assert "продовження 2/2" in covers[1].message
+    assert not any(key.startswith("facebook:cover_post") for key in frozen)
+    joined = "\n".join(d.message for d in covers)
+    for line in full_message.splitlines():
+        if line.startswith(("- ", "▎ - ")):
+            assert line in joined
+
+
+def test_split_facebook_posts_create_and_remove_stale_part() -> None:
+    state = empty_state()
+    client = FakeFacebookClient()
+    first = _desired(
+        key="facebook:cover_post:2026-12-11",
+        message="part one",
+        images=(b"cover",),
+        role="cover",
+    )
+    second = _desired(
+        key="facebook:cover_post:2026-12-11:part2",
+        message="part two",
+        images=(),
+        role="cover",
+        part=2,
+    )
+    created = apply_facebook(
+        desireds=[first, second],
+        state=state,
+        client=client,
+        ctx=CTX,
+        dry_run=False,
+    )
+    assert created.created == 2
+    assert len(client.posts[0][1]) == 1
+    assert client.posts[1][1] == []
+    assert _record(state, first.material_key)["part"] is None
+    assert _record(state, second.material_key)["part"] == 2
+    second_remote_id = _record(state, second.material_key)["remote_id"]
+
+    shortened = apply_facebook(desireds=[first], state=state, client=client, ctx=CTX, dry_run=False)
+    assert shortened.deleted == 1
+    assert client.deletes == [second_remote_id]
+    assert all(m["material_key"] != second.material_key for m in state["materials"])
 
 
 def test_unknown_outcome_is_terminal_not_frozen() -> None:
@@ -368,3 +467,63 @@ def test_finalize_day_facebook_falls_back_when_log_incomplete() -> None:
     )
     assert outcome is None
     assert client.edits == []
+
+
+def test_finalize_day_facebook_creates_missing_continuation_part(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = _finalize_state("2026-12-09T00:05:00+02:00")
+    client = FakeFacebookClient()
+    ctx_after_midnight = RunContext.fix(now=datetime(2026, 12, 11, 0, 10, tzinfo=KYIV))
+    monkeypatch.setattr(
+        facebook_apply,
+        "build_facebook_history_parts",
+        lambda **kwargs: ["Final one", "Final two"],
+    )
+    outcome = finalize_day_facebook(
+        state=state, client=client, ctx=ctx_after_midnight, profile=None
+    )
+    assert outcome is not None
+    assert outcome.edited == 1
+    assert outcome.created == 1
+    assert client.edits == [("500", "Final one")]
+    assert client.posts == [("Final two", [])]
+    assert _record(state, "facebook:cover_post:2026-12-10")["op_state"] == "archived"
+    continuation = _record(state, "facebook:cover_post:2026-12-10:part2")
+    assert continuation["op_state"] == "archived"
+    assert continuation["part"] == 2
+
+
+def test_finalize_day_facebook_deletes_extra_part(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = _finalize_state("2026-12-09T00:05:00+02:00")
+    state["materials"].append(
+        {
+            "material_key": "facebook:cover_post:2026-12-10:part2",
+            "channel": "facebook",
+            "target_date": "2026-12-10",
+            "role": "cover",
+            "part": 2,
+            "content_hash": "0" * 64,
+            "op_state": "active",
+            "remote_id": "502",
+            "last_text": "old continuation",
+        }
+    )
+    client = FakeFacebookClient()
+    ctx_after_midnight = RunContext.fix(now=datetime(2026, 12, 11, 0, 10, tzinfo=KYIV))
+    monkeypatch.setattr(
+        facebook_apply,
+        "build_facebook_history_parts",
+        lambda **kwargs: ["Final one"],
+    )
+    outcome = finalize_day_facebook(
+        state=state, client=client, ctx=ctx_after_midnight, profile=None
+    )
+    assert outcome is not None
+    assert client.deletes == ["502"]
+    assert outcome.deleted == 1
+    assert all(
+        m["material_key"] != "facebook:cover_post:2026-12-10:part2" for m in state["materials"]
+    )

@@ -1,4 +1,7 @@
-"""Canonical JSON + SHA-256 vectors from TZ section 2.4 (mandatory test 1)."""
+"""Canonical JSON + SHA-256 vectors from TZ section 2.4 (mandatory test 1).
+
+Traceability: REQ-SRC-001
+"""
 
 from publisher.canonical import canonical_bytes, sha256_of_dataset
 
