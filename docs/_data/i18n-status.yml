@@ -2,7 +2,7 @@
 # Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
 pages:
   00-glossary.md: 2c08f8012b58ced1a52721cdb45daa6040d76c0452ebbd535d74b53aaa87d37a
-  00-roadmap.md: 86eac46f0ef6ae565cb141507c7508f49a279685258835354b7b2092b3500fef
+  00-roadmap.md: dba7ea50ea7536545ec5bc607a91563a7d1aa1b95d27f7b5e99537fb394f6b3c
   01-product/channels.md: 21cb7e74dac6cfec3cb24322011a685fac4ddcd683884a9545fe242887649a5d
   01-product/day-journal.md: 3af546c3f6126b977d95c8fc3c5f40788d435ad4318022b30400131c289174f8
   01-product/vision.md: 49d02ccd6ccf4335e5d16a92bc3b20db7292d944419db5d1f4e22d1cf1c905b0
