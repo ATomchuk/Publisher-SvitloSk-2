@@ -2,7 +2,7 @@
 # Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
 pages:
   00-glossary.md: 2c08f8012b58ced1a52721cdb45daa6040d76c0452ebbd535d74b53aaa87d37a
-  00-roadmap.md: ec9fefb15f017bbd1a423c7fdbae13c2a2c7fc7745b2f564420bc84af36aca77
+  00-roadmap.md: 89d7f0f4000d966dc02ad92c26e50cef87a4b2848c85dc201064a21a40cc09b9
   01-product/channels.md: 21cb7e74dac6cfec3cb24322011a685fac4ddcd683884a9545fe242887649a5d
   01-product/day-journal.md: 4427b0feb018c13306393874d18c583bcedd54e592ca7936540c1a81305afae2
   01-product/vision.md: 49d02ccd6ccf4335e5d16a92bc3b20db7292d944419db5d1f4e22d1cf1c905b0
@@ -41,7 +41,7 @@ pages:
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
   07-history/changelog.md: a54c72b92e4a11925477601c31b1948b958496d216cadd92b3dca3abed4a03b3
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: 5a61a702d262221de8a14184f0f872e60dab26b71aeb9f6e926a04f6458e0ff7
+  07-history/worklog.md: dba0a72cf056ecf051b2267c01a0e9eb1f3f5c9423e585b41dec61b0d592b61b
   README.md: 02eed961bcdb90bb465e68b98d5f94c03ffa598f7026267fbd752a45f5a585b5
   terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
 schema_version: 1
