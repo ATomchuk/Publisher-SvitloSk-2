@@ -13362,12 +13362,12 @@
   "day_log_started_at": "2026-12-16T10:48:31.782107+02:00",
   "last_rotation_date": "2026-12-20",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-20T10:05:41.543904+02:00",
-    "source:emergency/tomorrow": "2026-12-20T10:05:41.543904+02:00",
-    "source:gpv/today": "2026-12-20T10:05:41.543904+02:00",
+    "source:emergency/today": "2026-12-20T11:05:41.365856+02:00",
+    "source:emergency/tomorrow": "2026-12-20T11:05:41.365856+02:00",
+    "source:gpv/today": "2026-12-20T11:05:41.365856+02:00",
     "source:gpv/tomorrow": "2026-12-19T23:16:23.788827+02:00",
-    "source:planned/today": "2026-12-20T10:05:41.543904+02:00",
-    "source:planned/tomorrow": "2026-12-20T10:05:41.543904+02:00"
+    "source:planned/today": "2026-12-20T11:05:41.365856+02:00",
+    "source:planned/tomorrow": "2026-12-20T11:05:41.365856+02:00"
   },
   "materials": [
     {
