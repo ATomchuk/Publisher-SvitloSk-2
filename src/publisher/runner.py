@@ -678,7 +678,7 @@ def run_core(
             # pruned, and the closed day is snapshotted outside state.json.
             yesterday_iso = (ctx.today - timedelta(days=1)).isoformat()
             archived_legacy = archive_legacy_records(state_data, ctx=ctx)
-            retention = apply_retention(state_data, ctx=ctx)
+            retention = apply_retention(state_data, ctx=ctx, history_dir=history_dir)
             journal_path = (
                 write_journal(state_data, date_iso=yesterday_iso, history_dir=history_dir)
                 if history_dir is not None

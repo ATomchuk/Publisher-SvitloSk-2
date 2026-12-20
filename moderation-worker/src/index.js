@@ -9,7 +9,7 @@
 //
 // Required bindings/secrets:
 //   TELEGRAM_BOT_TOKEN       (secret) moderator bot token
-//   TELEGRAM_WEBHOOK_SECRET  (secret) value checked against Telegram header
+//   WEBHOOK_SECRET           (secret, required) value checked against Telegram header
 //   DISCUSSION_GROUP_ID      (var)    discussion group chat id, e.g. -100...
 //   TELEGRAM_CHANNEL_ID      (var)    channel chat id, e.g. -100... (optional)
 //   STATE_URL                (var, optional) publisher state.json URL
@@ -199,11 +199,15 @@ export default {
     if (request.method !== "POST" || url.pathname !== "/telegram") {
       return new Response("not found", { status: 404 });
     }
-    if (env.WEBHOOK_SECRET) {
-      const header = request.headers.get("x-telegram-bot-api-secret-token");
-      if (header !== env.WEBHOOK_SECRET) {
-        return new Response("unauthorized", { status: 401 });
-      }
+    const secret = env.WEBHOOK_SECRET;
+    if (!secret) {
+      // Fail closed: an unconfigured secret must never accept arbitrary updates.
+      console.error("moderation: WEBHOOK_SECRET is not configured; refusing updates");
+      return new Response("server misconfigured", { status: 500 });
+    }
+    const header = request.headers.get("x-telegram-bot-api-secret-token");
+    if (header !== secret) {
+      return new Response("unauthorized", { status: 401 });
     }
     let update;
     try {

@@ -48,6 +48,9 @@ jobs:
       - name: Run pytest
         run: uv run pytest
 
+      - name: Test moderation worker
+        run: node --test moderation-worker/test/index.test.mjs
+
       - name: Check specification package integrity
         run: uv run python tools/check_docs.py
 

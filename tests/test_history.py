@@ -88,6 +88,30 @@ def test_apply_retention_prunes_log_and_materials_but_keeps_pending() -> None:
     assert uids == {"recent-1"}
 
 
+def test_apply_retention_prunes_old_journal_and_reports_files(tmp_path: Path) -> None:
+    """REQ-STATE-003: history files outside the 35-day window are removed."""
+    state = empty_state()
+    journal = tmp_path / "journal"
+    reports = tmp_path / "reports"
+    journal.mkdir()
+    reports.mkdir()
+    (journal / "2026-10-01.json").write_text("{}", encoding="utf-8")
+    (journal / "2026-12-10.json").write_text("{}", encoding="utf-8")
+    (journal / "README.txt").write_text("keep", encoding="utf-8")
+    (reports / "2026-10-01.jsonl").write_text("{}\n", encoding="utf-8")
+    (reports / "2026-12-10.jsonl").write_text("{}\n", encoding="utf-8")
+    (reports / "notes.txt").write_text("keep", encoding="utf-8")
+
+    removed = apply_retention(state, ctx=CTX, history_dir=tmp_path)
+
+    assert removed["journal"] == 1 and removed["reports"] == 1
+    assert not (journal / "2026-10-01.json").exists()
+    assert not (reports / "2026-10-01.jsonl").exists()
+    assert (journal / "2026-12-10.json").exists()
+    assert (reports / "2026-12-10.jsonl").exists()
+    assert (journal / "README.txt").exists() and (reports / "notes.txt").exists()
+
+
 def test_write_journal_creates_sorted_snapshot(tmp_path: Path) -> None:
     state = empty_state()
     state["day_log"] = [

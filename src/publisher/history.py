@@ -60,8 +60,9 @@ def apply_retention(
     *,
     ctx: RunContext,
     days: int = HISTORY_RETENTION_DAYS,
+    history_dir: Path | None = None,
 ) -> dict[str, int]:
-    """Prune the day log and material records outside the retention window."""
+    """Prune state records and history files outside the retention window."""
     cutoff = retention_cutoff(ctx, days)
     removed_log = prune_day_log(state, before_date_iso=cutoff)
     materials = state.get("materials")
@@ -81,7 +82,39 @@ def apply_retention(
                 continue
             removed_materials += 1
         state["materials"] = keep
-    return {"day_log": removed_log, "materials": removed_materials}
+    journal_removed = 0
+    reports_removed = 0
+    if history_dir is not None:
+        journal_removed = _prune_history_files(
+            history_dir / "journal", suffix=".json", cutoff=cutoff
+        )
+        reports_removed = _prune_history_files(
+            history_dir / "reports", suffix=".jsonl", cutoff=cutoff
+        )
+    return {
+        "day_log": removed_log,
+        "materials": removed_materials,
+        "journal": journal_removed,
+        "reports": reports_removed,
+    }
+
+
+def _prune_history_files(directory: Path, *, suffix: str, cutoff: str) -> int:
+    """Delete dated history files older than ``cutoff``; ignore foreign files."""
+    if not directory.is_dir():
+        return 0
+    removed = 0
+    for path in sorted(directory.iterdir()):
+        if not path.is_file() or path.suffix != suffix:
+            continue
+        try:
+            day = date.fromisoformat(path.stem)
+        except ValueError:
+            continue
+        if day.isoformat() < cutoff:
+            path.unlink(missing_ok=True)
+            removed += 1
+    return removed
 
 
 def _atomic_write(path: Path, payload: bytes) -> None:

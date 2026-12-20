@@ -1,7 +1,8 @@
 name: Publisher
 
-# Triggers (TZ section 8): parser repository_dispatch is primary,
-# hourly GitHub schedule is the safety fallback, manual dispatch for ops.
+# Triggers (TZ section 8): the parser calls workflow_dispatch through the API
+# after a real data change (primary), the hourly GitHub schedule and external
+# cron-job.org are safety fallbacks, manual dispatch is for operations.
 on:
   workflow_dispatch:
     inputs:
@@ -28,8 +29,6 @@ on:
         description: "Delete and recreate today's and tomorrow's whole set in correct order"
         type: boolean
         default: false
-  repository_dispatch:
-    types: [svitlosk-data-changed]
   schedule:
     - cron: "25 * * * *"
 
@@ -61,11 +60,13 @@ jobs:
           fi
 
       - name: Checkout publisher code (main)
+        id: checkout-main
         uses: actions/checkout@v7
         with:
           path: publisher
 
       - name: Checkout feed branch
+        id: checkout-feed
         if: steps.branches.outputs.feed == 'true'
         uses: actions/checkout@v7
         with:
@@ -74,6 +75,7 @@ jobs:
           fetch-depth: 1
 
       - name: Checkout state branch
+        id: checkout-state
         if: steps.branches.outputs.state == 'true'
         uses: actions/checkout@v7
         with:
@@ -172,7 +174,7 @@ jobs:
             $REBUILD_ARG
 
       - name: Commit feed branch
-        if: steps.branches.outputs.feed == 'true' && inputs.mode != 'dry-run'
+        if: always() && steps.branches.outputs.feed == 'true' && inputs.mode != 'dry-run' && steps.checkout-feed.outcome == 'success'
         working-directory: feed_branch
         run: |
           git config user.name "github-actions[bot]"
@@ -193,11 +195,12 @@ jobs:
           exit 1
 
       - name: Commit state branch
-        if: steps.branches.outputs.state == 'true' && inputs.mode != 'dry-run'
+        if: always() && steps.branches.outputs.state == 'true' && inputs.mode != 'dry-run' && steps.checkout-state.outcome == 'success'
         working-directory: state_branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f run.lock.json
           git add -A
           if git diff --cached --quiet; then
             echo "No state changes to commit."

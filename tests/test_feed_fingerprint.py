@@ -61,6 +61,9 @@ TODAY_COVER = ("telegram:cover:2026-12-15", "101")
 TOMORROW_COVER = ("telegram:forecast:cover:2026-12-16", "201")
 FB_TODAY = ("facebook:cover_post:2026-12-15", "301")
 FB_TOMORROW = ("facebook:forecast_post:2026-12-16", "401")
+TOMORROW_GPV = ("telegram:forecast:gpv:2026-12-16", "501")
+FB_TOMORROW_GPV = ("facebook:forecast_gpv:2026-12-16", "601")
+EVENING_COVERS = [TODAY_COVER, TOMORROW_COVER, FB_TODAY, FB_TOMORROW]
 
 
 def test_after_noon_unchanged_without_tomorrow_cover_forces_forecast(
@@ -181,17 +184,70 @@ def test_evening_gate_forces_gpv_check_at_2000(
     assert result == {"changed": "true", "reason": "time_gate"}
 
 
-def test_evening_gate_is_closed_after_2030(
+def test_missing_gpv_forces_heavy_phase_after_the_evening_window(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After 20:30 a still-missing tomorrow GPV keeps forcing the check."""
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 20, 31, tzinfo=KYIV),
+        state_materials=EVENING_COVERS,
+        tmp_path=tmp_path,
+    )
+    assert result == {"changed": "true", "reason": "gpv_pending"}
+
+
+def test_gpv_pending_forces_until_midnight(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 23, 59, tzinfo=KYIV),
+        state_materials=EVENING_COVERS,
+        tmp_path=tmp_path,
+    )
+    assert result == {"changed": "true", "reason": "gpv_pending"}
+
+
+def test_published_gpv_lets_the_evening_heavy_phase_skip(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     result = _gate(
         capsys,
         monkeypatch,
         now=datetime(2026, 12, 15, 20, 31, tzinfo=KYIV),
-        state_materials=[TODAY_COVER, TOMORROW_COVER, FB_TODAY, FB_TOMORROW],
+        state_materials=[*EVENING_COVERS, TOMORROW_GPV, FB_TOMORROW_GPV],
         tmp_path=tmp_path,
     )
     assert result == {"changed": "false", "reason": "datasets_unchanged"}
+
+
+def test_missing_gpv_before_2000_is_normal_waiting(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 19, 59, tzinfo=KYIV),
+        state_materials=EVENING_COVERS,
+        tmp_path=tmp_path,
+    )
+    assert result == {"changed": "false", "reason": "datasets_unchanged"}
+
+
+def test_missing_facebook_gpv_after_2000_is_pending_when_facebook_is_used(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 21, 30, tzinfo=KYIV),
+        state_materials=[*EVENING_COVERS, TOMORROW_GPV],
+        tmp_path=tmp_path,
+    )
+    assert result == {"changed": "true", "reason": "gpv_pending"}
 
 
 def test_datasets_changed_takes_precedence_over_pending(

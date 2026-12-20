@@ -34,7 +34,8 @@
      `TELEGRAM_CHANNEL_ID` (значення — крок 4);
    - у розділі **Secrets** (Encrypt): `TELEGRAM_BOT_TOKEN` = токен бота,
      `WEBHOOK_SECRET` = випадковий довгий рядок із менеджера паролів
-     (мінімум 32 символи).
+     (мінімум 32 символи). **`WEBHOOK_SECRET` обовʼязковий:** без нього
+     воркер відповідає `500` і не обробляє жодних оновлень (fail-closed).
 
 Варіант B — через wrangler CLI (якщо встановлено): `npx wrangler deploy`
 у цій теці, потім `npx wrangler secret put TELEGRAM_BOT_TOKEN` тощо.
@@ -74,6 +75,14 @@ https://api.telegram.org/bot<TOKEN_БОТА>/setWebhook?url=https://svitlosk-com
    якщо писав не адміністратор.
 4. Напиши від імені адміністратора групи — має лишатися.
 
+Автоматичні тести воркера (Node.js 18+):
+
+```bash
+node --test moderation-worker/test/index.test.mjs
+```
+
+Їх виконує CI (`.github/workflows/ci.yml`).
+
 ## Нотатки
 
 - Токен бота живе лише секретом воркера; у репозиторії його немає.
@@ -85,5 +94,7 @@ https://api.telegram.org/bot<TOKEN_БОТА>/setWebhook?url=https://svitlosk-com
   відмовив у видаленні повідомлення каналу; перевір адмін-права бота.
 - Якщо `setWebhook` повертає помилку — звір піддомен воркера і що шлях саме
   `/telegram`.
+- Якщо в логах `moderation: WEBHOOK_SECRET is not configured` — задай секрет
+  `WEBHOOK_SECRET` і передеплой; без нього вебхук свідомо не працює.
 - Ліміти безкоштовного тарифу Cloudflare Workers (100k запитів/добу) для
   коментарів каналу більш ніж достатні.

@@ -13,4 +13,4 @@ TELEGRAM_CHANNEL_ID = "-1004394558011"
 
 # Secrets (never commit real values):
 #   TELEGRAM_BOT_TOKEN
-#   TELEGRAM_WEBHOOK_SECRET
+#   WEBHOOK_SECRET  (required: the worker refuses updates when it is missing)

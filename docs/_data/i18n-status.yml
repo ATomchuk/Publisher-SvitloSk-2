@@ -13,7 +13,7 @@ pages:
   02-spec/parser-changes.md: 6881ea49ba1731e18c00fe6a0b7e16f8b467e253e89e95a7cd6918e241e960a3
   02-spec/source-contract.md: a5fd1e363cb026b25762803f80746fe0c9c9d13b62f15d961563268a2a985340
   02-spec/state.md: b8a95ebb607e680dbc45ec997297fafeecde11ca2521e2802489dafdc306ef9e
-  02-spec/telegram.md: acd2d3792c0c96817aa912ad5d5e7c4c4fc1881f448fed2a5d4c0644928342b3
+  02-spec/telegram.md: 6ef0672fb83920e372bd4d41d5fb385bc8bee6e476e9422b98b58a78d95b195d
   02-spec/territories.md: c61ba983bdd91e922337a1c7a83bd11b48e0f8354e697c21a5e474c160cc99d9
   02-spec/verification.md: eb5a08f156794f407dde6e19e77f0669553d76bbafa15a4b38a921e1b49b4f7a
   03-operations/modes-and-flags.md: ad4da674560504d8b91184fedfb59f90c2c1bb4cd1399337694be00a4033e187
@@ -24,7 +24,7 @@ pages:
   04-reference/cli.md: 7233a858e193d14c4f0640034d9776f5bef615d6bf1fb87084ebf7b94fba24df
   04-reference/configuration.md: 8611b919c78a8bf2136986401eb11f0c16f19104d8b8f04710f81010a12baf31
   04-reference/generated/invariants.md: 2c6469eabcb3330319ad898cb47cf835e3bbc5ca9c9d4ce8ad725df1e14f33d1
-  04-reference/generated/requirements-matrix.md: 0b54d0f794155d7fd3073c6333b079a88cfa199683ea4aa32e2059bc701a9058
+  04-reference/generated/requirements-matrix.md: a0dea55702ec24f52385abeb1822f0a25b5851a11efc2e065fee92ccb3d1b530
   04-reference/messages.md: 57a2d5aa9e4105f78838e47b614d03689d16a37a76d005217172c92f4b0e3d8d
   04-reference/tools.md: b07602908fa076001a9cff619e97ebedd05376db6348098e8d7ca9f8b1f83415
   05-decisions/ADR-0001-docs-single-home.md: d065e09cfaececa639d89760268e21e4a08a449476607e9cee63260247e88173

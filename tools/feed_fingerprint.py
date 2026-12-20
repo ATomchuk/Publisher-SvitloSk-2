@@ -18,6 +18,10 @@ The 20:00-20:30 window is the evening GPV check: after 20:00 a still
 ``waiting`` GPV for tomorrow must freeze with one alert, even when no
 dataset changed. Before this window existed the 2026-12-18 alert only
 went out at 21:07, when the parser happened to update planned data.
+After 20:30 the state-aware ``gpv_pending`` reason keeps forcing the heavy
+phase on every run until tomorrow's GPV is published (or the day rolls
+over), so a missed or delayed run inside the window cannot postpone the
+freeze and alert indefinitely.
 """
 
 from __future__ import annotations
@@ -121,6 +125,8 @@ def _pending_reason(now: datetime, covers: dict[str, bool] | None) -> str | None
     (``forecast_pending``); before 12:00 today's journal must exist
     (``today_pending``, covers the midnight rollover), including the
     Facebook cover post when Facebook materials are in use at all.
+    After 20:00 tomorrow's GPV must be published too (``gpv_pending``);
+    the heavy phase is forced on every run until the GPV appears.
     """
     if covers is None:
         return None
@@ -141,6 +147,13 @@ def _pending_reason(now: datetime, covers: dict[str, bool] | None) -> str | None
     facebook_used = any(key.startswith("facebook:") for key in covers)
     if facebook_used and not covers.get(facebook_key, False):
         return reason
+    if now.hour >= 20:
+        gpv_telegram = f"telegram:forecast:gpv:{target.isoformat()}"
+        gpv_facebook = f"facebook:forecast_gpv:{target.isoformat()}"
+        if not covers.get(gpv_telegram, False):
+            return "gpv_pending"
+        if facebook_used and not covers.get(gpv_facebook, False):
+            return "gpv_pending"
     return None
 
 

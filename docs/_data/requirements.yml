@@ -206,6 +206,14 @@ requirements:
     spec: 02-spec/telegram.md
     notes: "render_status_card дає 1280×560 RGB, golden-еталон і QR-декодування; save_status_card пише PNG."
 
+  - id: REQ-TEL-016
+    title: "Вебхук бота-модератора обовʼязково перевіряє WEBHOOK_SECRET і відхиляє запити без нього (fail-closed)"
+    status: implemented
+    coverage: full
+    tests: [moderation-worker/test/index.test.mjs]
+    spec: 02-spec/telegram.md
+    notes: "Без WEBHOOK_SECRET воркер відповідає 500 і не обробляє оновлення; з невірним секретом — 401. Тести Node (node --test) виконуються в CI."
+
   # ---------------------------------------------------------------- Facebook
   - id: REQ-FB-001
     title: "Facebook публікує чотири матеріали, без службового статус-поста"
@@ -344,7 +352,7 @@ requirements:
     adr: [ADR-0006, ADR-0003]
     invariants: [INV-JRN-001]
     spec: 02-spec/material-states.md
-    notes: "Прибирання, архівування старих записів, journal/<дата>.json і reports/<дата>.jsonl реалізовано; інтеграційний шлях через воркфлоу перевіряється наживо, тому покриття часткове."
+    notes: "Прибирання, архівування старих записів, journal/<дата>.json і reports/<дата>.jsonl реалізовано; apply_retention прибирає також файли journal/ і reports/, старші за 35 діб (2026-12-20). Інтеграційний шлях через воркфлоу перевіряється наживо, тому покриття часткове."
 
   - id: REQ-STATE-004
     title: "Фіналізований матеріал має явний стан archived і не редагується"
@@ -415,7 +423,7 @@ requirements:
     status: implemented
     coverage: full
     tests: [tests/test_feed_fingerprint.py]
-    notes: "Гейт гейтить лише важку фазу; канал даних перераховується в дешевій фазі щозапуску (ADR-0005). Часові вікна: 00:00–00:30 (ротація), 12:00–12:30 (прогноз), 20:00–20:30 (перевірка ГПВ на завтра; додано 2026-12-19)."
+    notes: "Гейт гейтить лише важку фазу; канал даних перераховується в дешевій фазі щозапуску (ADR-0005). Часові вікна: 00:00–00:30 (ротація), 12:00–12:30 (прогноз), 20:00–20:30 (перша перевірка ГПВ на завтра; додано 2026-12-19). Після 20:00, поки ГПВ на завтра не опубліковано, кожен запуск форсується причиною gpv_pending (до 00:00; 2026-12-20)."
 
   - id: REQ-OPS-005
     title: "Коди виходу CLI стабільні: 0 для ok і partial, 1 для failed, 2 для заглушок"
@@ -459,6 +467,14 @@ requirements:
     tests: [tests/test_lock.py]
     spec: 03-operations/modes-and-flags.md
     notes: "run.lock.json у каталозі стану, TTL 30 хв, застарілий лок перехоплюється; лок знімається перед комітом."
+
+  - id: REQ-OPS-010
+    title: "Артефакти невдалого важкого прогону не губляться: коміти feed/state виконуються й після помилки важкої фази"
+    status: implemented
+    coverage: full
+    tests: [tests/test_workflows.py]
+    spec: 03-operations/runbook.md
+    notes: "Кроки Commit feed branch і Commit state branch мають if: always() з перевіркою успішного checkout відповідної гілки; run.lock.json перед комітом state видаляється. Статичний тест YAML у tests/test_workflows.py."
 
   # ---------------------------------------------------------------- документація
   - id: REQ-DOC-001
