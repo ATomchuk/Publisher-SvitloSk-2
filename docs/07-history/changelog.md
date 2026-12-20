@@ -39,6 +39,11 @@
   `day-journal` (аномалія не фіксується; стани не маркуються), `territories`
   (`REQ-TEL-012` покритий), `state` (retention файлів), `tools`, `telegram`
   (fail-closed webhook); реєстр — 63 вимоги.
+- **Публікація:** `0dee1af` (код+тести), `fbd1ffc` (аудит+docs), `1e61557`
+  (нормалізація LF у `00-roadmap.md`). CI `50629634552` на `1e61557` —
+  **success**: 210 pytest + 4 Node-тести. Перший CI `50628993991` на `fbd1ffc`
+  упав лише через застарілий `i18n-status.yml` (CRLF у робочій копії roadmap
+  проти LF у git); виправлено `1e61557`.
 
 ---
 
