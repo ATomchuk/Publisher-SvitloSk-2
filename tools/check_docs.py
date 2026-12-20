@@ -76,6 +76,7 @@ ALLOWED_DIRS = {
     ".mypy_cache",
     ".pytest_cache",
     "moderation-worker",
+    "temp",
 }
 for entry in sorted(os.listdir(".")):
     if os.path.isdir(entry):
@@ -91,7 +92,7 @@ if not any(p.startswith(("зайвий", "відсутній")) for p in problem
     ok(
         f"корінь містить рівно {len(REQUIRED)} обов'язкових файлів + "
         "design/, fixtures/, tools/, _archive/, tmp/, .git/, terminology/, docs/, "
-        "messages/, .opencode/"
+        "messages/, .opencode/, temp/ (інструкції власника)"
     )
 
 # ------------------------------------------------------------------ 2
