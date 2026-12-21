@@ -5,66 +5,8 @@
   },
   "days": [
     {
-      "date": "2026-12-21",
-      "label": "today",
-      "localities": [
-        {
-          "events": [
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-21T17:00:00+02:00",
-              "id": "pl-UA68040390560094489-20261221T0900-08a299",
-              "start_time": "09:00",
-              "starts_at": "2026-12-21T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "completed",
-              "streets": [
-                "вул. Барвінкова",
-                "вул. Квітнева",
-                "вул. Ланковецька",
-                "вул. Перемоги",
-                "вул. Радісна"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            }
-          ],
-          "id": "UA68040390560094489",
-          "name": "с. Радківці",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-21T17:00:00+02:00",
-              "id": "pl-UA68040390650033566-20261221T0900-f6e14b",
-              "start_time": "09:00",
-              "starts_at": "2026-12-21T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "completed",
-              "streets": [
-                "вул. Незалежності",
-                "вул. Польова",
-                "вул. Садова",
-                "вул. Хмельницького"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            }
-          ],
-          "id": "UA68040390650033566",
-          "name": "с. Хутори",
-          "type": "starostynskyi_okrug"
-        }
-      ],
-      "status": "ready"
-    },
-    {
       "date": "2026-12-22",
-      "label": "tomorrow",
+      "label": "today",
       "localities": [
         {
           "events": [
@@ -145,11 +87,17 @@
         }
       ],
       "status": "ready"
+    },
+    {
+      "date": "2026-12-23",
+      "label": "tomorrow",
+      "localities": [],
+      "status": "waiting"
     }
   ],
   "kind": "svitlosk.daily",
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-21T21:21:13.842747+02:00"
+  "updated_at": "2026-12-22T00:04:18.812172+02:00"
 }
