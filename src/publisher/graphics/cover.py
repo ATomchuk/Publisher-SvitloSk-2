@@ -20,9 +20,6 @@ from publisher.graphics.design import (
 )
 from publisher.graphics.render import screenshot_html
 
-CAPSULE_COLORS_TODAY = {"O": "#F2B488", "S": "#ADB8C6"}
-CAPSULE_COLORS_TOMORROW = {"W": "#FFFFFF", "S": "#98A6B9", "M": "#C7D2E0"}
-
 
 def _text_width(text: str, font_file: str, size: float, design_dir: Path) -> float:
     font = ImageFont.truetype(str(design_dir / "fonts" / font_file), size=int(round(size)))
@@ -37,19 +34,28 @@ def _bulb_path(design_dir: Path) -> str:
     return match.group(1)
 
 
-def _capsules(pattern: str, colors: dict[str, str], base_lengths: dict[str, float]) -> str:
-    cx, cy = 1178.0, 245.22
+def _capsules(
+    pattern: str,
+    colors: dict[str, str],
+    base_lengths: dict[str, float],
+    *,
+    cx: float,
+    cy: float,
+    start_deg: float,
+    step_deg: float,
+    inner_radius: float,
+) -> str:
     parts: list[str] = []
     for index, symbol in enumerate(pattern):
-        angle = 304.0 - index * 9.78
+        angle = start_deg - index * step_deg
         rad = math.radians(angle)
         base = base_lengths.get(symbol, 38.0)
         modulation = 0.88 + 0.12 * math.cos(
             (index / max(1, len(pattern) - 1)) * math.pi - math.pi / 2
         )
         length = base * modulation
-        x = cx + math.cos(rad) * 166
-        y = cy + math.sin(rad) * 166
+        x = cx + math.cos(rad) * inner_radius
+        y = cy + math.sin(rad) * inner_radius
         parts.append(
             f'<rect x="{x:.1f}" y="{y - 3.25:.1f}" width="{length:.1f}" height="6.5" '
             f'rx="3.25" fill="{colors[symbol]}" transform="rotate({angle:.2f} {x:.1f} {y:.1f})"/>'
@@ -72,17 +78,27 @@ def build_cover_html(
     month_name = texts["months_genitive"][target.month - 1]
     weekday = texts["weekdays_upper"][target.weekday()]
     date_label = f"{target.day} {month_name} {target.year}"
-    pattern = covers["background_3d"]["patterns"][variant]
-    if is_tomorrow:
-        capsules = _capsules(pattern, CAPSULE_COLORS_TOMORROW, {"W": 52.0, "S": 40.0, "M": 30.0})
-        card_fill = "url(#cardGrad)"
-        bulb_stops = ("#E6EDF5", "#D2DCE9")
-    else:
-        capsules = _capsules(pattern, CAPSULE_COLORS_TODAY, {"O": 40.0, "S": 40.0})
-        card_fill = "#FFFFFF"
-        bulb_stops = ("#F3EDE2", "#E6DCC9")
+    bg3d = covers["background_3d"]
+    pattern = bg3d["patterns"][variant]
+    colors = bg3d["capsule_colors"][variant]
+    lengths = {k: float(v) for k, v in bg3d["capsule_lengths"][variant].items()}
+    bulb_stops = tuple(bg3d["bulb_gradient"][variant])
+    arc = bg3d["arc_center"]
+    bulb = bg3d["bulb_center"]
+    bulb_scale = bg3d["bulb_scale"]
+    capsules = _capsules(
+        pattern,
+        colors,
+        lengths,
+        cx=float(arc["x"]),
+        cy=float(arc["y"]),
+        start_deg=float(bg3d["sector_deg"]["to"]),
+        step_deg=float(bg3d["step_deg"]),
+        inner_radius=float(bg3d["inner_radius"]),
+    )
+    card_fill = "url(#cardGrad)" if is_tomorrow else palette["card"]
     bulb_d = _bulb_path(design_dir)
-    bulb_transform = "translate(1178 298) scale(0.58)"
+    bulb_transform = f"translate({bulb['x']} {bulb['y']}) scale({bulb_scale})"
     badge = spec["date_badge"]
     # Badge segment widths per design package section 6.2 formula.
     date_width = _text_width(date_label, "Roboto-Black.ttf", badge["date_font"], design_dir)

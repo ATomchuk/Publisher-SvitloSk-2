@@ -38,9 +38,22 @@ STATE_DOT_COLORS = {
 }
 
 
+def _hex_rgb(value: object, fallback: tuple[int, int, int]) -> tuple[int, int, int]:
+    """Parse a ``#RRGGBB`` hex color into an RGB tuple, else return ``fallback``."""
+    if not isinstance(value, str):
+        return fallback
+    text = value.strip().lstrip("#")
+    if len(text) != 6:
+        return fallback
+    try:
+        return (int(text[0:2], 16), int(text[2:4], 16), int(text[4:6], 16))
+    except ValueError:
+        return fallback
+
+
 @dataclass(frozen=True)
 class StatusCardSpec:
-    """Status-card geometry; defaults mirror design.json (design_version 1.4)."""
+    """Status-card geometry and palette; defaults mirror design.json (1.8)."""
 
     width: int = 1280
     height: int = 560
@@ -50,6 +63,7 @@ class StatusCardSpec:
     qr_frame: int = 300
     qr_code: int = 244
     qr_icon_size: int = 56
+    qr_icon_file: str = "assets/icon-cutout-orange.png"
     qr_label: str = "SvitloSk"
     qr_url: str = QR_URL
     eyebrow_size: int = 30
@@ -58,10 +72,20 @@ class StatusCardSpec:
     restrictions_line_height: int = 52
     system_size: int = 21
     qr_label_size: int = 44
+    canvas_bg: tuple[int, int, int] = CANVAS_BG
+    card_fill: tuple[int, int, int] = CARD_FILL
+    card_border: tuple[int, int, int] = CARD_BORDER
+    graphite: tuple[int, int, int] = GRAPHITE
+    orange: tuple[int, int, int] = ORANGE
+    muted: tuple[int, int, int] = MUTED
+    body: tuple[int, int, int] = BODY
+    state_dot_colors: tuple[tuple[str, tuple[int, int, int]], ...] = tuple(STATE_DOT_COLORS.items())
+    qr_label_svitlo_color: tuple[int, int, int] = ORANGE
+    qr_label_sk_color: tuple[int, int, int] = GRAPHITE
 
     @classmethod
     def from_design(cls, path: Path | None = None) -> StatusCardSpec:
-        """Load geometry from design.json, falling back to defaults."""
+        """Load geometry, colors, and QR settings from design.json."""
         design_path = path or (REPO_ROOT / "design" / "design.json")
         try:
             data = json.loads(design_path.read_text(encoding="utf-8"))
@@ -69,6 +93,7 @@ class StatusCardSpec:
             return cls()
         canvas = data.get("canvases", {}).get("status_card", {})
         block = data.get("status_card", {})
+        palette = data.get("palette", {})
         qr_block = data.get("qr", {})
 
         def int_of(node: object, key: str, default: int) -> int:
@@ -78,7 +103,25 @@ class StatusCardSpec:
         def size_of(section: str, default: int) -> int:
             return int_of(block.get(section, {}), "size", default)
 
-        icon_size = int_of(block.get("qr_center_icon", {}), "size", 42)
+        orange = _hex_rgb(palette.get("state_on"), ORANGE)
+        graphite = _hex_rgb(palette.get("state_off"), GRAPHITE)
+        muted = _hex_rgb(palette.get("secondary"), MUTED)
+        body = _hex_rgb(palette.get("body_text"), BODY)
+        raw_dots = block.get("state_dot_colors", {})
+        if isinstance(raw_dots, dict) and raw_dots:
+            dot_colors = tuple(
+                (str(label), _hex_rgb(color, graphite)) for label, color in raw_dots.items()
+            )
+        else:
+            dot_colors = tuple(STATE_DOT_COLORS.items())
+        label_colors = block.get("qr_label", {}).get("colors", {})
+        icon_cfg = block.get("qr_center_icon", {})
+        icon_size = int_of(icon_cfg, "size", 42)
+        icon_file = (
+            str(icon_cfg.get("file"))
+            if isinstance(icon_cfg, dict) and icon_cfg.get("file")
+            else "assets/icon-cutout-orange.png"
+        )
         return cls(
             width=int_of(canvas, "width", 1280),
             height=int_of(canvas, "height", 560),
@@ -88,6 +131,7 @@ class StatusCardSpec:
             qr_frame=int_of(block, "qr_frame", 300),
             qr_code=int_of(block, "qr_code", 244),
             qr_icon_size=icon_size or 48,
+            qr_icon_file=icon_file,
             qr_label=str(block.get("qr_label", {}).get("text", "SvitloSk")),
             qr_url=str(qr_block.get("url", QR_URL)),
             eyebrow_size=size_of("eyebrow", 30),
@@ -96,6 +140,16 @@ class StatusCardSpec:
             restrictions_line_height=int_of(block.get("restrictions", {}), "line_height", 52),
             system_size=size_of("system_id", 21),
             qr_label_size=size_of("qr_label", 44),
+            canvas_bg=_hex_rgb(palette.get("canvas"), CANVAS_BG),
+            card_fill=_hex_rgb(palette.get("card"), CARD_FILL),
+            card_border=_hex_rgb(palette.get("card_border"), CARD_BORDER),
+            graphite=graphite,
+            orange=orange,
+            muted=muted,
+            body=body,
+            state_dot_colors=dot_colors,
+            qr_label_svitlo_color=_hex_rgb(label_colors.get("Svitlo"), orange),
+            qr_label_sk_color=_hex_rgb(label_colors.get("Sk"), graphite),
         )
 
 
@@ -116,7 +170,7 @@ def _qr_image(spec: StatusCardSpec) -> Image.Image:
                 pixels[x, y] = 0
     code = small.resize((spec.qr_code, spec.qr_code), Image.Resampling.NEAREST).convert("RGB")
     # Colored bulb icon in the center (same asset family as the GPV QR).
-    icon_path = REPO_ROOT / "design" / "assets" / "icon-cutout-orange.png"
+    icon_path = REPO_ROOT / "design" / spec.qr_icon_file
     if icon_path.exists() and spec.qr_icon_size > 0:
         icon = (
             Image.open(icon_path)
@@ -142,19 +196,19 @@ def render_status_card(
 ) -> Image.Image:
     """Render the status card deterministically (same inputs, same pixels)."""
     spec = spec or StatusCardSpec.from_design()
-    image = Image.new("RGB", (spec.width, spec.height), CANVAS_BG)
+    image = Image.new("RGB", (spec.width, spec.height), spec.canvas_bg)
     draw = ImageDraw.Draw(image)
     inset = spec.inset
     card_box = (inset, inset, spec.width - inset, spec.height - inset)
     draw.rounded_rectangle(
-        card_box, radius=spec.card_radius, fill=CARD_FILL, outline=CARD_BORDER, width=2
+        card_box, radius=spec.card_radius, fill=spec.card_fill, outline=spec.card_border, width=2
     )
     # Accent bar on the left edge of the card.
     bar_x0 = inset + 18
     draw.rounded_rectangle(
         (bar_x0, inset + 36, bar_x0 + spec.accent_width, spec.height - inset - 36),
         radius=spec.accent_width // 2,
-        fill=ORANGE if state_label == msg("telegram.status.state.active") else GRAPHITE,
+        fill=spec.orange if state_label == msg("telegram.status.state.active") else spec.graphite,
     )
     left_x = bar_x0 + spec.accent_width + 36
 
@@ -170,24 +224,24 @@ def render_status_card(
     body_font = _font("OpenSans-Regular.ttf", spec.restrictions_size)
     small_font = _font("Roboto-Medium.ttf", spec.system_size)
 
-    draw.text((left_x, inset + 28), msg("status_card.eyebrow"), font=eyebrow_font, fill=MUTED)
+    draw.text((left_x, inset + 28), msg("status_card.eyebrow"), font=eyebrow_font, fill=spec.muted)
 
-    dot_color = STATE_DOT_COLORS.get(state_label, GRAPHITE)
+    dot_color = dict(spec.state_dot_colors).get(state_label, spec.graphite)
     dot_y = inset + 132
     draw.ellipse((left_x, dot_y, left_x + 30, dot_y + 30), fill=dot_color)
-    draw.text((left_x + 48, dot_y - 20), state_label, font=state_font, fill=GRAPHITE)
+    draw.text((left_x + 48, dot_y - 20), state_label, font=state_font, fill=spec.graphite)
 
     y = dot_y + 96
     shown = restrictions[:3]
     for restriction in shown:
-        draw.text((left_x, y), f"— {restriction}", font=body_font, fill=BODY)
+        draw.text((left_x, y), f"— {restriction}", font=body_font, fill=spec.body)
         y += spec.restrictions_line_height
     if len(restrictions) > 3:
-        draw.text((left_x, y), msg("status_card.restrictions_more"), font=body_font, fill=BODY)
+        draw.text((left_x, y), msg("status_card.restrictions_more"), font=body_font, fill=spec.body)
         y += spec.restrictions_line_height
 
     system_id = created_at.strftime("SvitloSk · %d.%m.%Y, %H:%M")
-    draw.text((left_x, spec.height - inset - 38), system_id, font=small_font, fill=MUTED)
+    draw.text((left_x, spec.height - inset - 38), system_id, font=small_font, fill=spec.muted)
 
     # QR block on the right: framed code with quiet zone + short label.
     frame = spec.qr_frame
@@ -196,8 +250,8 @@ def render_status_card(
     draw.rounded_rectangle(
         (frame_x0, frame_y0, frame_x0 + frame, frame_y0 + frame),
         radius=18,
-        fill=(255, 255, 255),
-        outline=CARD_BORDER,
+        fill=spec.card_fill,
+        outline=spec.card_border,
         width=2,
     )
     qr = _qr_image(spec)
@@ -205,9 +259,9 @@ def render_status_card(
     image.paste(qr, (frame_x0 + pad, frame_y0 + pad))
     label_font = _font("Roboto-Black.ttf", spec.qr_label_size)
     label_parts = (
-        [("Svitlo", ORANGE), ("Sk", GRAPHITE)]
+        [("Svitlo", spec.qr_label_svitlo_color), ("Sk", spec.qr_label_sk_color)]
         if spec.qr_label == "SvitloSk"
-        else [(spec.qr_label, GRAPHITE)]
+        else [(spec.qr_label, spec.graphite)]
     )
     label_width = sum(draw.textlength(part, font=label_font) for part, _color in label_parts)
     label_x = frame_x0 + (frame - label_width) / 2

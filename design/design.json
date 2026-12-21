@@ -706,6 +706,38 @@
       "patterns": {
         "today": "OOSSOOOSSOOOOSSOOOS",
         "tomorrow": "WSWMWSMSWSWMWSMSWSW"
+      },
+      "capsule_colors": {
+        "today": {
+          "O": "#F2B488",
+          "S": "#ADB8C6"
+        },
+        "tomorrow": {
+          "W": "#FFFFFF",
+          "S": "#98A6B9",
+          "M": "#C7D2E0"
+        }
+      },
+      "capsule_lengths": {
+        "today": {
+          "O": 40.0,
+          "S": 40.0
+        },
+        "tomorrow": {
+          "W": 52.0,
+          "S": 40.0,
+          "M": 30.0
+        }
+      },
+      "bulb_gradient": {
+        "today": [
+          "#F3EDE2",
+          "#E6DCC9"
+        ],
+        "tomorrow": [
+          "#E6EDF5",
+          "#D2DCE9"
+        ]
       }
     }
   },

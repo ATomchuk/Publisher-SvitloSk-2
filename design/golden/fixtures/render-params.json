@@ -4,29 +4,29 @@
     "input": "fixtures/gpv-today.json",
     "created_at_local": "04.12.2026, 07:00",
     "expected_sha256": "ad7ac8781346b7378923ff3e14672aaca61851bb0d1e146604e8ffba4af2115b",
-    "design_version": "1.7"
+    "design_version": "1.8"
   },
   "gpv-tomorrow.png": {
     "input": "fixtures/gpv-today.json",
     "created_at_local": "04.12.2026, 07:00",
     "variant": "tomorrow",
     "expected_sha256": "3bcdc3e553ad9d103a9d9b7953d0f4e7371f9c558aec4855488aa50a1044a9c4",
-    "design_version": "1.7"
+    "design_version": "1.8"
   },
   "cover-today.png": {
     "date": "2026-12-06",
     "variant": "today",
     "expected_sha256": "8b19e579661276959d10b5dd89cb563d3c8d4ffc8d0e670f5ef628f8b4f8b533",
-    "design_version": "1.5"
+    "design_version": "1.8"
   },
   "cover-tomorrow.png": {
     "date": "2026-12-07",
     "variant": "tomorrow",
     "expected_sha256": "5d7c318383b6635671d8b41c1ac029e5a346b82bc37716a2026ed3fc3def3dd3",
-    "design_version": "1.5"
+    "design_version": "1.8"
   },
   "status-active.png": {
-    "design_version": "1.5",
+    "design_version": "1.8",
     "renderer": "publisher.graphics.status_card",
     "state_label": "активний",
     "restrictions": [],
@@ -34,7 +34,7 @@
     "expected_sha256": "4bc92ee01fe71333cdccedf730833e0115d2f97697713966210ec05e444cea21"
   },
   "status-clarifying.png": {
-    "design_version": "1.5",
+    "design_version": "1.8",
     "renderer": "publisher.graphics.status_card",
     "state_label": "дані уточнюються",
     "restrictions": [
@@ -45,7 +45,7 @@
     "expected_sha256": "29985515b41331c5edbb05a8ccc0449bad6c3a9d27fa532cdd0f1b7f1ab1447c"
   },
   "status-unavailable.png": {
-    "design_version": "1.5",
+    "design_version": "1.8",
     "renderer": "publisher.graphics.status_card",
     "state_label": "тимчасово недоступні",
     "restrictions": [
