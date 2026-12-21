@@ -12,6 +12,7 @@
 ```bash
 uv run python -m publisher.cli <режим> [опції]
 uv run python -m publisher.cli state dump [--state-dir <каталог>]
+uv run python -m publisher.cli status        # заглушка, код виходу 2
 ```
 
 Режим обовʼязковий; перелік фіксований (`REQ-OPS-001`). Опції приймають лише
@@ -38,7 +39,9 @@ uv run python -m publisher.cli state dump --state-dir ../state_branch
 ```
 
 У GitHub Actions те саме задається входами `mode`, `force`, `rebuild_day`,
-`rebuild_forecast`; `dry-run` пише звіт у тимчасовий файл і нічого не комітить.
+`rebuild_forecast`. Вхід `mode` має додаткове значення `auto` (типове), якого
+немає в CLI: воркфлоу перетворює його на `full`. `dry-run` пише звіт у
+тимчасовий файл і нічого не комітить.
 
 ## 3. Що вмикається змінними середовища
 
@@ -67,7 +70,9 @@ uv run python -m publisher.cli state dump --state-dir ../state_branch
    доби поїдуть; лише для локальних перевірок.
 3. **`--fixtures` разом із живими токенами** — дані з фікстур, а публікація
    справжня: отримаєте пости за минулу дату.
-4. **Немає `--report-out`** — звіт нікуди не зберігається, і розбирати збій нічим.
+4. **Немає `--report-out`** — не буде окремого `run-report.json`, і розбирати збій
+   доведеться за рядком у `reports/<дата>.jsonl` (він дописується для всіх
+   живих режимів; у `dry-run` звіту на диску справді немає).
 5. **Два запуски одночасно** — у живих режимах паблішер бере файл-лок
    `run.lock.json` у каталозі стану (TTL 30 хв, `--lock-ttl-minutes`): другий
    запуск завершується кодом 3; серіалізацію додатково дає `concurrency`

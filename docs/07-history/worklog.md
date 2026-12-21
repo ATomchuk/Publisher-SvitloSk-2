@@ -139,15 +139,13 @@
 | 2026-12-21 10:20 | 4 | Закрито **A7** (drift-чек контракту парсера): `tools/sync_parser_contract.py` (`--open-issue`, `--notify-telegram`, дедупліковане GitHub Issue + Telegram-алерт при дрейфі без блокування публікацій); `.github/workflows/parser-contract-drift.yml` (`issues: write`, передача `GITHUB_TOKEN` і `TELEGRAM_*`); тести в `tests/test_parser_contract.py` і `tests/test_workflows.py`; лок `schemas/parser/CONTRACT.lock.yml` освіжено на `925dd3a` (схеми ідентичні); `REQ-DOC-005` → `full` | коміт `03133aa`; CI `50759323883` **success** |
 | 2026-12-21 10:35 | 4 | Закрито технічно **A8** (дизайн §13 пп. 5–7): `capsule_colors`/`capsule_lengths`/`bulb_gradient` у `design.json`, `cover.py` і `status_card.py` читають параметри з `design.json` без зміни пікселів; `MANIFEST.sha256` оновлено; усі 7 еталонів Telegram/status у `render-params.json` переведено на `1.8` із піксельним порівнянням (`test_graphics_render.py` 4/4, `test_status_card.py` 3/3); додано тести адаптивної таблиці 5–6 періодів; п. 8 (телефони) лишається за власником | коміт `afbdeb2`; CI `50760543765` 229/230 passed (виправлено допуск статус-карток на Linux FreeType) |
 | 2026-12-21 10:45 | 4 | Закрито **A9** (тестові прогалини + якість `tools/*`): schema-invalid маніфест/зріз (`REQ-SRC-002`), пошкоджений стан end-to-end без виклику каналів і з оновленням фіду (`REQ-STATE-001`), зникла подія end-to-end (`REQ-TEL-013`), workflow-тести `REQ-STATE-002`/`REQ-FEED-006`, `REQ-GRAPH-003` → `full`; `ruff` і `mypy --strict` у CI для всіх `tools/*`; допуск статус-карток у `test_status_card.py` вирівняно під Linux FreeType | локальні ruff/mypy/pytest/check_docs/doc_contract — зелені; CI — після відправлення в GitHub |
+| 2026-12-21 14:50 | 4 | Закрито **A11** (документація): чотири сторінки зі статусом `decided` (`channels`, `vision`, `new-community`, `recovery`) переведено на `implemented` з відкладеними напрямами в тексті; прибрано `ADR-0007, proposed`; вирівняно roadmap §0/§4/§5/§7/§8/§11 і блок «Наступний запис» worklog; runbook — 5 заглушок із `status`, `feed-report.json` у `state`, алерти сторожа, `--fixtures` лише з `dry-run`, фактичний cron-job.org/2FA; monitoring §8 без уже покритого `data_age_seconds`; configuration — порядок увімкнення Facebook, файли state, без PR-обіцянки; cli/modes/tools — `auto`, `status`, історія `reports/`, drift-прапорці; data-feed — heartbeat v2, поріг 360 хв, `REQ-FEED-008`; source-contract — профіль заморожує фід, а не блокує всі канали; new-community — ризик відсутньої `state`, типові адреси; recovery — `429` не є `unknown_outcome`; state — `archived`; day-journal — ключі Facebook; README/temp; `REQ-DOC-007` → `planned` через відкладену реплікацію | `doc_contract --write` і перевірки — у наступному записі |
 
-## Наступний запис
+## Поточний стан
 
-20.12: о 20:05 — перша перевірка ГПВ 21.12 (якщо `waiting` — заморожування й
-один алерт; далі до появи графіка — `gpv_pending` на кожному запуску). О 00:04
-21.12 — ротація 20→21.12: якщо 20.12 залишиться порожнім — перша жива перевірка
-`REQ-STATE-005` (`journal/2026-12-20.json` з `entries: []`, архівування
-обкладинки/ГПВ/Facebook-поста). Далі — відкриті пункти аудиту за пріоритетом
-(спершу cron-job.org/PAT і сторож), потім відкладені напрями за рішенням власника.
+Актуальні відкриті пункти й наступний крок — у [roadmap §0 і §11](../00-roadmap.md).
+Після A11 наступний пункт плану — **A10** (постачання); A8 п. 8 і A12 — за
+рішенням власника. Журнал фіксує лише виконані кроки.
 
 ## Правила ведення
 

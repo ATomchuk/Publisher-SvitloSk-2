@@ -21,7 +21,7 @@
 | `facebook_live_test.py` | живі створення, правка й видалення постів на сторінці | ні (окремий ручний воркфлоу) | так | **так** (пости на живій сторінці) | перед увімкненням Facebook і після зміни доступу |
 | `sync_parser_contract.py` | знімок схем парсера, лок і drift-чек контракту (`--write`, `--check`, `--local-only`, `--open-issue`, `--notify-telegram`) | так (`--local-only`); `--check --open-issue --notify-telegram` — у `parser-contract-drift.yml` | так (`--write`, `--check`, GitHub Issues, Telegram) | **так** лише з `--write` | коли контракт парсера змінився свідомо; щодня — автоматично |
 
-## 2. Що запускає CI
+## 2. Що запускають воркфлоу
 
 | Воркфлоу | Інструменти |
 |---|---|
@@ -29,7 +29,7 @@
 | `publisher.yml` | `feed_fingerprint.py` (крок гейта) |
 | `watchdog.yml` | `feed_watchdog.py` |
 | `facebook-test.yml` | `facebook_live_test.py` (лише ручний запуск) |
-| `parser-contract-drift.yml` | `sync_parser_contract.py --check` (щодня; дрейф не блокує публікації) |
+| `parser-contract-drift.yml` | `sync_parser_contract.py --check --open-issue --notify-telegram` (щодня; дрейф створює дедуплікований GitHub Issue і Telegram-алерт, публікації не блокує) |
 
 `verify_live.py` і `snapshot_fixtures.py` у CI не входять:
 перший залежить від живих даних, другий переписує
@@ -68,7 +68,7 @@
 | Нова версія дизайн-пакету | `check_docs.py`, потім `pytest` |
 | Дані парсера змінили структуру | `verify_live.py`, далі `snapshot_fixtures.py` |
 | Підозра, що гейт «заморозив» публікації | `feed_fingerprint.py` вручну з `--previous-report` |
-| Немає запусків, а алерта не було | `feed_watchdog.py --no-notify` |
+| Немає запусків, а алерта не було | `feed_watchdog.py --repo ATomchuk/Publisher-SvitloSk-2 --no-notify` |
 | Готуються до Facebook | `facebook_live_test.py` через воркфлоу, не локально |
 | Підозра, що парсер змінив контракт | `sync_parser_contract.py --check` (або дочекатися щоденного воркфлоу) |
 
