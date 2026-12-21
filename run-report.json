@@ -41,8 +41,11 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-21T16:21:39.098785+02:00",
-  "frozen_materials": [],
+  "finished_at": "2026-12-21T20:05:53.352463+02:00",
+  "frozen_materials": [
+    "telegram:forecast:gpv:2026-12-22",
+    "facebook:forecast_gpv:2026-12-22"
+  ],
   "mode": "full",
   "outputs": {
     "facebook": {
@@ -65,8 +68,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20261221T142139Z-a1046b68",
-  "started_at": "2026-12-21T16:21:39.098100+02:00",
+  "run_id": "20261221T180553Z-ddb8ac9c",
+  "started_at": "2026-12-21T20:05:53.351764+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
