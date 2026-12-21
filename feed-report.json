@@ -6,42 +6,50 @@
     "source": "raw",
     "telegram": "not-configured"
   },
+  "data_quality": {
+    "empty_houses_addresses": {
+      "count": 1,
+      "examples": [
+        "pl-UA68040390180015357-20261223T0900-3cc5f3 вул. Лісова"
+      ]
+    }
+  },
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "5ebac966f4319e98567d3a34d690112111f64c4322d1165276c959fcfbb69eac",
+      "sha256": "de454b04794fcc71148f189ad56960d03f5e07fd238daaa0854862a4d8bdf0db",
       "status": "ok"
     },
     "emergency/tomorrow": {
       "error": null,
-      "sha256": "b7b497b00d7ec962616d7983a63f90f5c485a62bef8534629a2319d38083f38d",
+      "sha256": "98a00504290aac4f6ed1a2ad6ef3e99bcf6d0921460bd356959a5ac49ef571f0",
       "status": "ok"
     },
     "gpv/today": {
       "error": null,
-      "sha256": "052c937133970200bdd84f9ba5bb8c43ca6127ae1b212518d145cfe846d2d45f",
+      "sha256": "b92a80c37697856662f996bf18adc3dc237671becbafb9fabeb5403b406c192d",
       "status": "initial",
       "unparsed_notice": null
     },
     "gpv/tomorrow": {
       "error": null,
-      "sha256": "259b538340ede07b5a2fac23b475db586ae24843e41d0206d9c609ac88ca8cac",
-      "status": "initial",
+      "sha256": "8498e23ee3adeac6674bd4a786ba1158d8b71140e9c8f39b372bb552dd0a4f20",
+      "status": "waiting",
       "unparsed_notice": null
     },
     "planned/today": {
       "error": null,
-      "sha256": "2a045a9939aa2cdec55072455fb93ba006fb2de240f39730d42fad9fdca74160",
+      "sha256": "ac949f2acd6eb77719ece165885d3e0c9e545a7e50bf4f17bb5f7b0e7a8bebdf",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "ff6e4a18075a872043b0d79bde6a1bb0e57685de0a6c2acfd783df7d67a8ce5a",
+      "sha256": "23433cb587b486227e0065eff050850c067672ad48c4dbab42107a69e94ceef1",
       "status": "ok"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-21T23:05:45.681581+02:00",
+  "finished_at": "2026-12-22T00:04:18.812625+02:00",
   "frozen_materials": [],
   "mode": "feed-only",
   "outputs": {
@@ -65,11 +73,12 @@
     }
   },
   "result": "ok",
-  "run_id": "20261221T210545Z-c7eb16a7",
-  "started_at": "2026-12-21T23:05:45.681044+02:00",
+  "run_id": "20261221T220418Z-5c54b75d",
+  "started_at": "2026-12-22T00:04:18.812172+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
+    "stats/ops-weekly",
     "stats/weekly",
     "subqueues/changes",
     "subqueues/registry",
