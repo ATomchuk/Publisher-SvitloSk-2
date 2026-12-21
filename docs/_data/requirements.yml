@@ -516,10 +516,10 @@ requirements:
   - id: REQ-DOC-005
     title: "Контракт із парсером фіксується знімком і локом, дрейф виявляється автоматично"
     status: implemented
-    coverage: partial
-    tests: [tests/test_parser_contract.py]
+    coverage: full
+    tests: [tests/test_parser_contract.py, tests/test_workflows.py]
     adr: [ADR-0008]
-    notes: "Знімок і лок: schemas/parser/CONTRACT.lock.yml; --local-only у CI, --check щодня в parser-contract-drift.yml. Зміни для парсера (data_contract, нічні події) реалізовано 2026-12-19 (02-spec/parser-changes.md); знімок і лок оновлено (741bbc8), живий маніфест містить data_contract, --check без drift."
+    notes: "Знімок і лок: schemas/parser/CONTRACT.lock.yml (освіжено на 925dd3a 2026-12-21); --local-only у CI; щодня parser-contract-drift.yml запускає --check --open-issue --notify-telegram (дедупліковане GitHub Issue + Telegram-алерт без блокування публікацій)."
 
   - id: REQ-DOC-006
     title: "Кожен інваріант має щонайменше один тест або моніторингову перевірку"

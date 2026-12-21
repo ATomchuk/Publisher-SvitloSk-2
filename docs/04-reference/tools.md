@@ -19,7 +19,7 @@
 | `verify_live.py` | звірка специфікації з живими даними парсера: SHA-256, поля контракту, правила адрес, ГПВ, профіль | ні | так | **так** (звіт у `_archive/`) | перед релізом, після зміни контракту парсера |
 | `snapshot_fixtures.py` | знімок живих даних і синтетичних крайових випадків у `fixtures/` | ні | так | **так** (`fixtures/`, `fixtures/README.md`) | коли дані парсера змінилися настільки, що фікстури застаріли |
 | `facebook_live_test.py` | живі створення, правка й видалення постів на сторінці | ні (окремий ручний воркфлоу) | так | **так** (пости на живій сторінці) | перед увімкненням Facebook і після зміни доступу |
-| `sync_parser_contract.py` | знімок схем парсера, лок і drift-чек контракту (`--write`, `--check`, `--local-only`) | так (`--local-only`); `--check` — у `parser-contract-drift.yml` | так (`--write`, `--check`) | **так** лише з `--write` | коли контракт парсера змінився свідомо; щодня — автоматично |
+| `sync_parser_contract.py` | знімок схем парсера, лок і drift-чек контракту (`--write`, `--check`, `--local-only`, `--open-issue`, `--notify-telegram`) | так (`--local-only`); `--check --open-issue --notify-telegram` — у `parser-contract-drift.yml` | так (`--write`, `--check`, GitHub Issues, Telegram) | **так** лише з `--write` | коли контракт парсера змінився свідомо; щодня — автоматично |
 
 ## 2. Що запускає CI
 

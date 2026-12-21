@@ -2,7 +2,7 @@
 # Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
 pages:
   00-glossary.md: 2c08f8012b58ced1a52721cdb45daa6040d76c0452ebbd535d74b53aaa87d37a
-  00-roadmap.md: c5449e15b57f8fe69a5abc21c5205e463f54ce30db47c1d8f9b921adce36ca53
+  00-roadmap.md: 30ace5ebd84b5cc419655539b2aadc74092265f6286f5a23e6a08e1430df5487
   01-product/channels.md: 21cb7e74dac6cfec3cb24322011a685fac4ddcd683884a9545fe242887649a5d
   01-product/day-journal.md: 8236f88d8b1062d72ed106543574eb2f6ee72d28f1ea650bf9ccabf45a439c3b
   01-product/vision.md: 49d02ccd6ccf4335e5d16a92bc3b20db7292d944419db5d1f4e22d1cf1c905b0
@@ -24,9 +24,9 @@ pages:
   04-reference/cli.md: 7233a858e193d14c4f0640034d9776f5bef615d6bf1fb87084ebf7b94fba24df
   04-reference/configuration.md: 715fb1fc5914ed9390161fc77f6009ed4e3cdf5c11a7656e7e31c8fb99ca8bd2
   04-reference/generated/invariants.md: 2c6469eabcb3330319ad898cb47cf835e3bbc5ca9c9d4ce8ad725df1e14f33d1
-  04-reference/generated/requirements-matrix.md: b7b2b6c4c952686337361e82ced3a8568066254a763913e1109fe276f5cf47a8
+  04-reference/generated/requirements-matrix.md: e2306b8e5783d900ba21ea667e7cfec123e765c997d725f0c424f172a04001fe
   04-reference/messages.md: 57a2d5aa9e4105f78838e47b614d03689d16a37a76d005217172c92f4b0e3d8d
-  04-reference/tools.md: 22418bc80f87932bb61a7e6426219a2768cf2dc04f4b14fbd3b26c981253f9dd
+  04-reference/tools.md: d7d5686d680d4ef10c2d1cad33e022995bfc224188e163a1b533195323111850
   05-decisions/ADR-0001-docs-single-home.md: d065e09cfaececa639d89760268e21e4a08a449476607e9cee63260247e88173
   05-decisions/ADR-0002-forecast-materials-deleted.md: 5f7815e6223288b17b43baadd6d4a30bdbe0fcada4824bb6abf3bf979f484203
   05-decisions/ADR-0003-cumulative-day-journal.md: 30a2d532ac6f8f6ff1fbf0f7b0a9bb48971e9dd707b3c3b467dd842ba267ff4d
@@ -42,7 +42,7 @@ pages:
   07-history/audit-2026-12-20.md: e6d3a47efb9f302926135a31ee76149dcadf6f4e744494f8b0284e3aa14db6a2
   07-history/changelog.md: 2f16acdb575cb6e44912330e64799ca545544aa13ef3433564c6a7720edd8139
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: aa4eb54a7b57c3b7cb1beebc949e8e81e3acbc8b45ba42cbeb0017457257688f
+  07-history/worklog.md: 6ee42ebe99ac0c542177ff47004eff0639bd50b4bd8f0165b4997271613c71b6
   README.md: 4dd7c58d0dc6431596209357ac30d5ea9e25e1a9ef5899837906c4710085e589
   terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
 schema_version: 1

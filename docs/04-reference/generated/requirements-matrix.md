@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **63** · `implemented`: 63 · покриття: `full`: 45 · `missing`: 4 · `partial`: 14 · винятків від тестів: 4
+Усього вимог: **63** · `implemented`: 63 · покриття: `full`: 46 · `missing`: 4 · `partial`: 13 · винятків від тестів: 4
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -69,6 +69,6 @@
 | REQ-DOC-002 | Контракт документації перевіряє посилання, ID, реєстри, ADR і свіжість генерованих сторінок | `implemented` | `partial` | `tests/test_doc_contract.py` | ADR-0001 | Інструмент tools/doc_contract.py у CI з 2026-12-15; pytest-тест запускає його на репозиторії. |
 | REQ-DOC-003 | Терміни й видимі тексти продукту живуть у реєстрі та каталозі повідомлень, а не в коді | `implemented` | `full` | `tests/test_messages.py` | ADR-0007 | messages/uk.yml + src/publisher/messages.py; лінтер забороняє кириличні літерали в src поза каталогом (винятки: docstring, graphics/, маркер # i18n:). |
 | REQ-DOC-004 | Документація готова до двомовності: стабільні ID розділів і перевірюваний паритет документів | `implemented` | `partial` | `tests/test_messages.py` | ADR-0007 | i18n-status.yml з хешами українських сторінок генерується doc_contract --write; паритет docs/en перевірятиметься автоматично, коли переклад зʼявиться. Переклад відкладено рішенням власника 2026-12-18. |
-| REQ-DOC-005 | Контракт із парсером фіксується знімком і локом, дрейф виявляється автоматично | `implemented` | `partial` | `tests/test_parser_contract.py` | ADR-0008 | Знімок і лок: schemas/parser/CONTRACT.lock.yml; --local-only у CI, --check щодня в parser-contract-drift.yml. Зміни для парсера (data_contract, нічні події) реалізовано 2026-12-19 (02-spec/parser-changes.md); знімок і лок оновлено (741bbc8), живий маніфест містить data_contract, --check без drift. |
+| REQ-DOC-005 | Контракт із парсером фіксується знімком і локом, дрейф виявляється автоматично | `implemented` | `full` | `tests/test_parser_contract.py`, `tests/test_workflows.py` | ADR-0008 | Знімок і лок: schemas/parser/CONTRACT.lock.yml (освіжено на 925dd3a 2026-12-21); --local-only у CI; щодня parser-contract-drift.yml запускає --check --open-issue --notify-telegram (дедупліковане GitHub Issue + Telegram-алерт без блокування публікацій). |
 | REQ-DOC-006 | Кожен інваріант має щонайменше один тест або моніторингову перевірку | `implemented` | `full` | `tests/test_doc_contract.py` | — | doc_contract перевіряє наявність refs або винятку для кожного інваріанта; test_doc_contract запускає контракт. |
 | REQ-DOC-007 | Запуск нової громади виконується за чеклістом без змін у коді паблішера | `implemented` | `missing` | — | — | Виняток від тесту: Чекліст нової громади — операційна процедура; автоматичної перевірки немає, звіряється оглядом. |

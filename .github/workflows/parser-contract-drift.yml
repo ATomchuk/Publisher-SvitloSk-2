@@ -1,9 +1,10 @@
 name: Parser contract drift
 
 # ADR-0008: daily drift check between the vendored parser schemas and the live
-# parser repository. A drift fails this workflow (and can be wired to an issue)
-# but never blocks publishing: the publisher keeps using the pinned snapshot
-# fail-closed, and the owner decides when to refresh it.
+# parser repository. A drift fails this workflow, opens a deduplicated GitHub
+# issue, and sends an admin Telegram alert — but never blocks publishing: the
+# publisher keeps using the pinned snapshot fail-closed until the owner
+# decides to refresh it.
 on:
   schedule:
     - cron: "15 5 * * *"
@@ -11,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: parser-contract-drift
@@ -33,4 +35,8 @@ jobs:
         run: uv sync --frozen
 
       - name: Compare the snapshot with the live parser contract
-        run: uv run python tools/sync_parser_contract.py --check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+        run: uv run python tools/sync_parser_contract.py --check --open-issue --notify-telegram

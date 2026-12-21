@@ -1,6 +1,6 @@
-"""Static GitHub Actions workflow checks (REQ-OPS-010).
+"""Static GitHub Actions workflow checks (REQ-OPS-010, REQ-DOC-005).
 
-Traceability: REQ-OPS-010
+Traceability: REQ-OPS-010, REQ-DOC-005
 """
 
 from pathlib import Path
@@ -11,6 +11,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 PUBLISHER = REPO / ".github" / "workflows" / "publisher.yml"
 WATCHDOG = REPO / ".github" / "workflows" / "watchdog.yml"
+DRIFT = REPO / ".github" / "workflows" / "parser-contract-drift.yml"
 
 
 def _workflow(path: Path = PUBLISHER) -> dict[str, Any]:
@@ -71,3 +72,19 @@ def test_watchdog_workflow_enables_dedup_with_read_only_permissions() -> None:
     assert "GITHUB_TOKEN" in check["env"]
     assert "feed_watchdog.py" in check["run"]
     assert "--dedup-workflow watchdog.yml" in check["run"]
+
+
+def test_drift_workflow_wires_issue_and_telegram_alert() -> None:
+    """Drift check opens a deduplicated issue and alerts admin on Telegram."""
+    wf = _workflow(DRIFT)
+    assert wf["permissions"] == {"contents": "read", "issues": "write"}
+    steps = wf["jobs"]["drift"]["steps"]
+    by_name = {step["name"]: step for step in steps}
+    step = by_name["Compare the snapshot with the live parser contract"]
+    assert "GITHUB_TOKEN" in step["env"]
+    assert "TELEGRAM_BOT_TOKEN" in step["env"]
+    assert "TELEGRAM_ADMIN_CHAT_ID" in step["env"]
+    assert "sync_parser_contract.py" in step["run"]
+    assert "--check" in step["run"]
+    assert "--open-issue" in step["run"]
+    assert "--notify-telegram" in step["run"]

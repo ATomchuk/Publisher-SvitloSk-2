@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 import urllib.request
 from datetime import UTC, datetime
@@ -52,6 +53,10 @@ VENDORED: dict[str, str] = {
 
 RAW_URL = "https://raw.githubusercontent.com/{repo}/{ref}/{path}"
 COMMIT_URL = "https://api.github.com/repos/{repo}/commits/{ref}"
+ISSUES_URL = "https://api.github.com/repos/{repo}/issues"
+TELEGRAM_BASE = "https://api.telegram.org/bot"
+DRIFT_ISSUE_TITLE = "Дрейф контракту парсера (ADR-0008)"
+DRIFT_ISSUE_MARKER = "<!-- parser-contract-drift -->"
 
 
 def sha256(data: bytes) -> str:
@@ -224,6 +229,128 @@ def write_snapshot(remote_files: dict[str, bytes], *, contract_dir: Path = CONTR
         (contract_dir / local_name).write_bytes(remote_files[remote_path])
 
 
+def build_drift_issue_body(
+    problems: list[str],
+    *,
+    parser_commit: str = "",
+    locked_commit: str = "",
+) -> str:
+    """Compose a markdown body for a deduplicated drift GitHub issue."""
+    lines = [
+        DRIFT_ISSUE_MARKER,
+        "Щоденна перевірка `parser-contract-drift.yml` виявила розбіжність контракту парсера.",
+    ]
+    if parser_commit or locked_commit:
+        lines.append(
+            f"Коміт парсера: `{parser_commit[:12] or '?'}` · зафіксовано в локу: "
+            f"`{locked_commit[:12] or '?'}`."
+        )
+    lines.append("")
+    lines.append("### Розбіжності")
+    for problem in problems:
+        lines.append(f"- {problem}")
+    lines.append("")
+    lines.append("### Що робити")
+    lines.append("1. Перевірити зміни схем у `Parser-SvitloSk-2`.")
+    lines.append(
+        "2. Якщо зміни очікувані — оновити знімок і лок: "
+        "`uv run python tools/sync_parser_contract.py --write`."
+    )
+    lines.append("")
+    lines.append(
+        "Публікації не заблоковані: паблішер продовжує використовувати зафіксований знімок."
+    )
+    return "\n".join(lines)
+
+
+def ensure_drift_issue(
+    repo: str,
+    token: str,
+    problems: list[str],
+    *,
+    parser_commit: str = "",
+    locked_commit: str = "",
+) -> str:
+    """Open a drift GitHub issue unless one is already open (best-effort)."""
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "publisher-svitlosk2-parser-contract",
+    }
+    base_url = ISSUES_URL.format(repo=repo)
+    try:
+        list_req = urllib.request.Request(f"{base_url}?state=open&per_page=50", headers=headers)
+        with urllib.request.urlopen(list_req, timeout=20) as response:  # noqa: S310 - fixed API host
+            items = json.loads(response.read().decode("utf-8"))
+        if isinstance(items, list):
+            for item in items:
+                if not isinstance(item, dict) or "pull_request" in item:
+                    continue
+                if item.get("title") == DRIFT_ISSUE_TITLE or DRIFT_ISSUE_MARKER in str(
+                    item.get("body") or ""
+                ):
+                    return "existing"
+        body = json.dumps(
+            {
+                "title": DRIFT_ISSUE_TITLE,
+                "body": build_drift_issue_body(
+                    problems,
+                    parser_commit=parser_commit,
+                    locked_commit=locked_commit,
+                ),
+            }
+        ).encode("utf-8")
+        create_req = urllib.request.Request(
+            base_url,
+            data=body,
+            headers={**headers, "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(create_req, timeout=20):  # noqa: S310 - fixed API host
+            return "created"
+    except Exception:
+        return "failed"
+
+
+def build_drift_alert_text(problems: list[str]) -> str:
+    """Plain-text admin Telegram message for parser contract drift."""
+    lines = [
+        "SvitloSk паблішер — ДРЕЙФ КОНТРАКТУ ПАРСЕРА",
+        f"Виявлено розбіжності ({len(problems)}):",
+    ]
+    for problem in problems[:5]:
+        lines.append(f"- {problem}")
+    if len(problems) > 5:
+        lines.append(f"... та інші ({len(problems) - 5})")
+    lines.append(
+        "Перевірте GitHub Issue / parser-contract-drift.yml і за потреби оновіть знімок (--write)."
+    )
+    return "\n".join(lines)
+
+
+def send_drift_telegram(bot_token: str, chat_id: str, problems: list[str]) -> bool:
+    """POST a drift alert to the admin Telegram chat; False on any failure."""
+    body = json.dumps({"chat_id": chat_id, "text": build_drift_alert_text(problems)}).encode(
+        "utf-8"
+    )
+    request = urllib.request.Request(
+        f"{TELEGRAM_BASE}{bot_token}/sendMessage",
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "publisher-svitlosk2-parser-contract",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310 - fixed API host
+            result = json.loads(response.read().decode("utf-8"))
+    except Exception:
+        return False
+    return isinstance(result, dict) and result.get("ok") is True
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -232,6 +359,8 @@ def main(
         RAW_URL.format(repo=PARSER_REPO, ref=MANIFEST_BRANCH, path=MANIFEST_PATH)
     ),
     fetch_commit: Any = remote_commit,
+    open_issue_fn: Any = ensure_drift_issue,
+    send_telegram_fn: Any = send_drift_telegram,
     now: datetime | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -241,6 +370,16 @@ def main(
         "--local-only",
         action="store_true",
         help="compare the local snapshot with the lock (offline, used in CI)",
+    )
+    parser.add_argument(
+        "--open-issue",
+        action="store_true",
+        help="open a deduplicated GitHub issue when drift is detected",
+    )
+    parser.add_argument(
+        "--notify-telegram",
+        action="store_true",
+        help="send an admin Telegram alert when drift is detected",
     )
     args = parser.parse_args(argv)
     if not (args.write or args.check or args.local_only):
@@ -273,11 +412,11 @@ def main(
         return 0
 
     try:
-        lock = load_lock()
+        lock = load_lock(LOCK_PATH)
     except (OSError, ValueError, yaml.YAMLError) as exc:
         print(f"parser-contract: lock unreadable ({exc})", file=sys.stderr)
         return 2
-    local_problems = compare_local(lock)
+    local_problems = compare_local(lock, CONTRACT_DIR)
     if local_problems:
         for problem in local_problems:
             print(f"  - {problem}")
@@ -305,6 +444,34 @@ def main(
         for problem in problems:
             print(f"  - {problem}")
         print(f"parser-contract: DRIFT ({len(problems)}): контракт парсера змінився")
+        issue_status = ""
+        if args.open_issue:
+            repo = os.environ.get("GITHUB_REPOSITORY", "")
+            token = os.environ.get("GITHUB_TOKEN", "")
+            if repo and token:
+                issue_status = open_issue_fn(
+                    repo,
+                    token,
+                    problems,
+                    parser_commit=commit,
+                    locked_commit=locked_commit,
+                )
+                print(f"parser-contract: issue {issue_status}")
+            else:
+                print("parser-contract: issue skipped (GITHUB_REPOSITORY/GITHUB_TOKEN missing)")
+        if args.notify_telegram:
+            if issue_status == "existing":
+                print(
+                    "parser-contract: telegram alert suppressed (open drift issue already exists)"
+                )
+            else:
+                bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+                chat_id = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "")
+                if bot_token and chat_id:
+                    sent = send_telegram_fn(bot_token, chat_id, problems)
+                    print(f"parser-contract: telegram alert {'sent' if sent else 'failed'}")
+                else:
+                    print("parser-contract: telegram alert not configured (TELEGRAM_* env missing)")
         return 1
     print(
         f"parser-contract: drift не виявлено (commit {commit[:12]}, "
