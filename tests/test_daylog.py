@@ -164,3 +164,86 @@ def test_prune_day_log_drops_old_dates() -> None:
     removed = prune_day_log(state, before_date_iso="2026-12-10")
     assert removed == 1
     assert [entry["event_uid"] for entry in state["day_log"]] == ["new"]
+
+
+def test_vanished_event_keeps_message_and_appears_in_finalized_day() -> None:
+    """REQ-TEL-013: vanished event never deletes its message and survives finalization."""
+    from publisher.source import SourceSnapshot
+    from publisher.telegram_apply import apply_telegram_texts, finalize_day
+    from publisher.telegram_materials import build_telegram_drafts, render_drafts
+
+    class _FakeTelegram:
+        def __init__(self) -> None:
+            self.sent: list[str] = []
+            self.edited: list[tuple[str, str]] = []
+            self.deleted: list[str] = []
+            self.next_id = 100
+
+        def send_message(self, text: str) -> str:
+            self.next_id += 1
+            self.sent.append(text)
+            return str(self.next_id)
+
+        def edit_message(self, remote_id: str, text: str) -> None:
+            self.edited.append((remote_id, text))
+
+        def send_photo(self, photo_bytes: bytes, caption: str) -> str:
+            raise AssertionError("unexpected send_photo")
+
+        def edit_caption(self, remote_id: str, caption: str) -> None:
+            raise AssertionError("unexpected edit_caption")
+
+        def pin_message(self, remote_id: str) -> None:
+            pass
+
+        def delete_message(self, remote_id: str) -> None:
+            self.deleted.append(remote_id)
+
+    state = empty_state()
+    client = _FakeTelegram()
+    state["day_log_started_at"] = "2026-12-10T00:00:00+02:00"
+
+    # Step A (10:00): em-1 is published in a city message.
+    ctx10 = RunContext.fix(now=datetime(2026, 12, 11, 10, 0, tzinfo=KYIV))
+    slices_a = {"emergency/today": _slice("emergency/today", [_event("em-1")])}
+    merge_day_log(state, address_slices=slices_a, ctx=ctx10)
+    desired_a = render_drafts(
+        build_telegram_drafts(
+            snapshot=SourceSnapshot(),
+            address_slices=slices_a,
+            profile=None,
+            ctx=ctx10,
+        )
+    )
+    apply_telegram_texts(desired=desired_a, state=state, client=client, ctx=ctx10)
+    city_rec = next(m for m in state["materials"] if m["role"] == "city")
+    city_id = city_rec["remote_id"]
+    assert city_id is not None
+    assert "вул. Миру" in client.sent[-1]
+
+    # Step B (11:00): em-1 vanishes from the slice without a completed status.
+    ctx11 = RunContext.fix(now=datetime(2026, 12, 11, 11, 0, tzinfo=KYIV))
+    slices_b = {"emergency/today": _slice("emergency/today", [])}
+    merge_day_log(state, address_slices=slices_b, ctx=ctx11)
+    desired_b = render_drafts(
+        build_telegram_drafts(
+            snapshot=SourceSnapshot(),
+            address_slices=slices_b,
+            profile=None,
+            ctx=ctx11,
+        )
+    )
+    apply_telegram_texts(desired=desired_b, state=state, client=client, ctx=ctx11)
+    assert city_id not in client.deleted
+
+    # Step C (00:05 next day): finalization preserves em-1 and archives the record.
+    ctx_next = RunContext.fix(now=datetime(2026, 12, 12, 0, 5, tzinfo=KYIV))
+    outcome = finalize_day(state=state, client=client, ctx=ctx_next)
+    assert outcome is not None
+    assert city_rec["op_state"] == "archived"
+    assert city_id not in client.deleted
+    final_texts = [t for rid, t in client.edited if rid == city_id]
+    if final_texts:
+        assert "вул. Миру" in final_texts[-1]
+    else:
+        assert "вул. Миру" in city_rec.get("last_text", "")

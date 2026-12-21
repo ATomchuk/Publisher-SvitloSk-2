@@ -196,7 +196,7 @@ def nested(obj: Any, pointer: list[str]) -> Any:
 def fetch_text(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "publisher-term-lint"})
     with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - fixed GitHub raw URLs
-        return resp.read().decode("utf-8")
+        return str(resp.read().decode("utf-8"))
 
 
 def enum_values(term: dict[str, Any]) -> list[tuple[str, str, str]]:

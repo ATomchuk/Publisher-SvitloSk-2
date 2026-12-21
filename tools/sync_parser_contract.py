@@ -70,7 +70,7 @@ def fetch_bytes(url: str) -> bytes:
         url, headers={"User-Agent": "publisher-svitlosk2-parser-contract"}
     )
     with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - fixed hosts
-        return response.read()
+        return bytes(response.read())
 
 
 def fetch_json(url: str) -> dict[str, Any]:

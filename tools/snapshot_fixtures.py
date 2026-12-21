@@ -4,31 +4,34 @@
 Пише у fixtures/ і fixtures/README.md з атрибуцією джерела й SHA.
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
 import os
 import urllib.request
+from typing import Any
 
 RAW = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/data/"
 MAIN = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/"
 OUT = "fixtures"
 
 os.makedirs(OUT, exist_ok=True)
-catalog = []
+catalog: list[tuple[str, str, str, str]] = []
 
 
-def fetch(url):
+def fetch(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "svitlosk-fixture-snapshot"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read()
+        return bytes(r.read())
 
 
-def canon_sha_bytes(obj):
+def canon_sha_bytes(obj: Any) -> str:
     s = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
 
-def save(name, obj, source, note=""):
+def save(name: str, obj: Any, source: str, note: str = "") -> None:
     path = os.path.join(OUT, name)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
@@ -215,7 +218,8 @@ lines += [
     "",
     "## Атрибуція",
     "",
-    "Реальні файли — це опубліковані артефакти `Parser-SvitloSk-2` (гілка `data`, профіль з `main`).",
+    "Реальні файли — це опубліковані артефакти `Parser-SvitloSk-2` "
+    "(гілка `data`, профіль з `main`).",
     "Синтетичні варіанти отримані детермінованою модифікацією реальних і не є даними парсера.",
     "Перед прийманням фікстури перевіряються на актуальність проти живого маніфесту.",
 ]

@@ -2,7 +2,7 @@
 # Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
 pages:
   00-glossary.md: 2c08f8012b58ced1a52721cdb45daa6040d76c0452ebbd535d74b53aaa87d37a
-  00-roadmap.md: a08874a21ad9127665b92d0f9dc76eac1e1d9890c75ba77292d5191c15843ce4
+  00-roadmap.md: f1dc239314215503efb69f182277e30adbd64fe54894e46f8d08ac39677f552d
   01-product/channels.md: 21cb7e74dac6cfec3cb24322011a685fac4ddcd683884a9545fe242887649a5d
   01-product/day-journal.md: 8236f88d8b1062d72ed106543574eb2f6ee72d28f1ea650bf9ccabf45a439c3b
   01-product/vision.md: 49d02ccd6ccf4335e5d16a92bc3b20db7292d944419db5d1f4e22d1cf1c905b0
@@ -24,7 +24,7 @@ pages:
   04-reference/cli.md: 7233a858e193d14c4f0640034d9776f5bef615d6bf1fb87084ebf7b94fba24df
   04-reference/configuration.md: 715fb1fc5914ed9390161fc77f6009ed4e3cdf5c11a7656e7e31c8fb99ca8bd2
   04-reference/generated/invariants.md: 2c6469eabcb3330319ad898cb47cf835e3bbc5ca9c9d4ce8ad725df1e14f33d1
-  04-reference/generated/requirements-matrix.md: e2306b8e5783d900ba21ea667e7cfec123e765c997d725f0c424f172a04001fe
+  04-reference/generated/requirements-matrix.md: 0bc10b50a84887bab4d88bcbcc1b4ae9dc4b35fcee8955f4b85d96a7d4d8ab6e
   04-reference/messages.md: 57a2d5aa9e4105f78838e47b614d03689d16a37a76d005217172c92f4b0e3d8d
   04-reference/tools.md: d7d5686d680d4ef10c2d1cad33e022995bfc224188e163a1b533195323111850
   05-decisions/ADR-0001-docs-single-home.md: d065e09cfaececa639d89760268e21e4a08a449476607e9cee63260247e88173
@@ -42,7 +42,7 @@ pages:
   07-history/audit-2026-12-20.md: e6d3a47efb9f302926135a31ee76149dcadf6f4e744494f8b0284e3aa14db6a2
   07-history/changelog.md: 2f16acdb575cb6e44912330e64799ca545544aa13ef3433564c6a7720edd8139
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: 867562be71fbb406707bb0395ef9a7b5e3d483acca65d9877bade1e9545c40df
+  07-history/worklog.md: 7ec8d12ca04382e4d4ce04b2b61f6611fa7f42e0efeab75eb799150e239d7609
   README.md: 4dd7c58d0dc6431596209357ac30d5ea9e25e1a9ef5899837906c4710085e589
   terminology.md: 3e048d076348d9131cc58feb55abac6f5a2f94334801265a435c612e841bdbf9
 schema_version: 1

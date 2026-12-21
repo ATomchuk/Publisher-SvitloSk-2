@@ -11,40 +11,43 @@
 Друкує звіт у markdown і зберігає у ЗВІРКА_З_ЖИВИМИ_ДАНИМИ_v1.md
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
 import os
 import urllib.request
+from typing import Any
 
 RAW = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/data/"
 MAIN = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/"
 
-out = []
-problems = []
+out: list[str] = []
+problems: list[str] = []
 
 
-def say(line=""):
+def say(line: str = "") -> None:
     print(line)
     out.append(line)
 
 
-def get(url):
+def get(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "spec-verify"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read()
+        return bytes(r.read())
 
 
-def canon_sha(raw_bytes):
+def canon_sha(raw_bytes: bytes) -> str:
     obj = json.loads(raw_bytes.decode("utf-8"))
     canon = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canon.encode("utf-8")).hexdigest()
 
 
-def slot_hhmm(s):
+def slot_hhmm(s: int) -> str:
     return "24:00" if s == 48 else f"{(s * 30) // 60:02d}:{(s * 30) % 60:02d}"
 
 
-def derive_intervals(grid):
+def derive_intervals(grid: str) -> list[dict[str, str]]:
     res, start = [], None
     for k in range(48):
         if grid[k] == "0" and start is None:
@@ -80,7 +83,7 @@ USED = [
     "gpv/tomorrow",
     "planned/upcoming",
 ]
-payloads = {}
+payloads: dict[str, Any] = {}
 ok_count = 0
 for key in USED:
     meta = man["datasets"].get(key)
@@ -118,7 +121,7 @@ else:
     say()
     ter = ev["territory"]
     addr = ev["addresses"][0]
-FIELDS = {
+FIELDS: dict[str, tuple[Any, str]] = {
     "event_uid": (ev, "event_uid"),
     "event_id": (ev, "event_id"),
     "kind": (ev, "kind"),
@@ -144,6 +147,8 @@ if ev is None:
     say("| — | — | перевірку пропущено: немає подій |")
 else:
     for label, (node, key) in FIELDS.items():
+        if node is None:
+            continue
         present = key in node
         if not present:
             problems.append(f"поле {label} відсутнє")
@@ -209,10 +214,10 @@ okruhy = prof.get("starostynski_okruhy", [])
 settlements = [s for o in okruhy for s in o.get("settlements", [])]
 say(f"- громада: `{prof['community']['community_id']}` — {prof['community']['name']}")
 say(f"- округів: **{len(okruhy)}**, населених пунктів: **{len(settlements)}**")
-say(
-    f"- КАТОТТГ-формат `settlement_id`: "
-    f"{'✅' if all(len(s['settlement_id']) == 19 and s['settlement_id'].startswith('UA') for s in settlements) else '❌'}"
+all_katottg = all(
+    len(s["settlement_id"]) == 19 and s["settlement_id"].startswith("UA") for s in settlements
 )
+say(f"- КАТОТТГ-формат `settlement_id`: {'✅' if all_katottg else '❌'}")
 say()
 
 # ---------------------------------------------------------------- 6
@@ -222,7 +227,8 @@ for key in ("stats/daily", "stats/weekly"):
     meta = man["datasets"].get(key)
     if meta:
         say(
-            f"- `{key}`: присутній у маніфесті, `date` = `{meta['date']}`, статус `{meta['status']}`"
+            f"- `{key}`: присутній у маніфесті, `date` = `{meta['date']}`, "
+            f"статус `{meta['status']}`"
         )
     else:
         problems.append(f"{key} відсутній у маніфесті")

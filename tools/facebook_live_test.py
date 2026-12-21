@@ -16,7 +16,7 @@ import sys
 import requests
 
 from publisher.facebook_client import DEFAULT_API_VERSION, RealFacebookClient
-from publisher.facebook_materials import build_facebook_desireds
+from publisher.facebook_materials import DesiredFacebook, build_facebook_desireds
 from publisher.model import parse_address_slice, parse_gpv_slice, parse_profile
 from publisher.source import RawFetcher, SourceClient
 from publisher.timectx import RunContext
@@ -25,7 +25,12 @@ DATA_BASE_URL = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/da
 MAIN_BASE_URL = "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/"
 
 
-def _exercise(client: RealFacebookClient, desired, page_id: str, token: str) -> None:
+def _exercise(
+    client: RealFacebookClient,
+    desired: DesiredFacebook,
+    page_id: str,
+    token: str,
+) -> None:
     photo_ids = [client.upload_unpublished_photo(img) for img in desired.images]
     post_id = client.create_post(desired.message, photo_ids)
     print(f"created {desired.material_key} post_id={post_id}")

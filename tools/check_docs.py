@@ -14,23 +14,27 @@
   8. внутрішні посилання в документах ведуть на наявні файли.
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
 import os
 import re
 import sys
+from pathlib import Path
+from typing import Any
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
-problems = []
+problems: list[str] = []
 
 
-def fail(msg):
+def fail(msg: str) -> None:
     problems.append(msg)
 
 
-def ok(msg):
+def ok(msg: str) -> None:
     print(f"  ok   {msg}")
 
 
@@ -115,7 +119,7 @@ ALLOW_MARKERS = ["Редакція 1.0", "редакції 1.0", "Редакці
 for path in [README, DOCS_INDEX, DESIGN_PAGE, FEED_PAGE]:
     if not os.path.exists(path):
         continue
-    for i, line in enumerate(open(path, encoding="utf-8").read().splitlines(), 1):
+    for i, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
         if any(m in line for m in ALLOW_MARKERS):
             continue
         for bad in FORBIDDEN:
@@ -127,39 +131,39 @@ if not any("заборонений маркер" in p for p in problems):
 # ------------------------------------------------------------------ 3
 print("3) дизайн-пакет")
 manifest = [
-    l.split()
-    for l in open("design/MANIFEST.sha256", encoding="utf-8").read().splitlines()
-    if l.strip()
+    line.split()
+    for line in Path("design/MANIFEST.sha256").read_text(encoding="utf-8").splitlines()
+    if line.strip()
 ]
 if len(manifest) != 15:
     fail(f"MANIFEST: очікувалося 15 записів, знайдено {len(manifest)}")
-bad = 0
+bad_count = 0
 for h, name in manifest:
     p = os.path.join("design", name)
     if not os.path.exists(p):
         fail(f"MANIFEST: файл відсутній {name}")
-        bad += 1
+        bad_count += 1
         continue
-    if hashlib.sha256(open(p, "rb").read()).hexdigest() != h:
+    if hashlib.sha256(Path(p).read_bytes()).hexdigest() != h:
         fail(f"MANIFEST: хеш не збігається для {name}")
-        bad += 1
-if not bad:
+        bad_count += 1
+if not bad_count:
     ok(f"MANIFEST: {len(manifest)}/{len(manifest)} хешів збігаються")
 
-params = json.load(open("design/golden/fixtures/render-params.json", encoding="utf-8"))
-bad = 0
+params = json.loads(Path("design/golden/fixtures/render-params.json").read_text(encoding="utf-8"))
+bad_count = 0
 for name, meta in params.items():
     if not isinstance(meta, dict) or "expected_sha256" not in meta:
         continue
     p = os.path.join("design/golden", name)
     if not os.path.exists(p):
         fail(f"golden: файл відсутній {name}")
-        bad += 1
+        bad_count += 1
         continue
-    if hashlib.sha256(open(p, "rb").read()).hexdigest() != meta["expected_sha256"]:
+    if hashlib.sha256(Path(p).read_bytes()).hexdigest() != meta["expected_sha256"]:
         fail(f"golden: хеш не збігається для {name}")
-        bad += 1
-if not bad:
+        bad_count += 1
+if not bad_count:
     total_golden = sum(1 for v in params.values() if isinstance(v, dict))
     ok(f"golden: {total_golden}/{total_golden} еталони збігаються з render-params.json")
 
@@ -168,7 +172,7 @@ try:
 
     # Expected sizes come from design.json canvases (single source of truth);
     # a hardcoded copy here drifted once already (2464 -> 2308 in design 1.6).
-    design_doc = json.load(open(os.path.join("design", "design.json"), encoding="utf-8"))
+    design_doc = json.loads(Path("design", "design.json").read_text(encoding="utf-8"))
     canvases = design_doc.get("canvases") or {}
     expectations = [
         ("gpv-today.png", "gpv_graphic"),
@@ -236,7 +240,7 @@ for name, uid in SCHEMAS.items():
     if not os.path.exists(name):
         continue
     try:
-        s = json.load(open(name, encoding="utf-8"))
+        s = json.loads(Path(name).read_text(encoding="utf-8"))
     except Exception as exc:
         fail(f"схема {name}: не валідний JSON — {exc}")
         continue
@@ -261,17 +265,15 @@ if missing_terms:
     fail(f"термінологія: відсутні файли {missing_terms}")
 else:
     try:
-        ts = json.load(open("terminology/terms.schema.json", encoding="utf-8"))
-        if ts.get("$id") != "urn:svitlosk:publisher:terminology:terms:v1":
-            fail(
-                f"термінологія: $id = {ts.get('$id')}, очікувалося urn:svitlosk:publisher:terminology:terms:v1"
-            )
+        ts = json.loads(Path("terminology/terms.schema.json").read_text(encoding="utf-8"))
+        expected_ts_id = "urn:svitlosk:publisher:terminology:terms:v1"
+        if ts.get("$id") != expected_ts_id:
+            fail(f"термінологія: $id = {ts.get('$id')}, очікувалося {expected_ts_id}")
     except Exception as exc:
         fail(f"термінологія: не валідний JSON схеми реєстру — {exc}")
 if not any(p.startswith("термінологія") for p in problems):
-    ok(
-        f"термінологія: {len(TERMINOLOGY_FILES)}/{len(TERMINOLOGY_FILES)} файлів реєстру й інструментів на місці"
-    )
+    n_terms = len(TERMINOLOGY_FILES)
+    ok(f"термінологія: {n_terms}/{n_terms} файлів реєстру й інструментів на місці")
 
 root_dupes = [
     os.path.basename(name)
@@ -313,8 +315,8 @@ else:
     ok(f"фікстури: {len(FIXTURES)}/{len(FIXTURES)} на місці")
 
 
-def no_dup(pairs):
-    seen = {}
+def no_dup(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    seen: dict[str, Any] = {}
     for k, v in pairs:
         if k in seen:
             raise ValueError(f"повторний ключ {k}")
@@ -327,23 +329,27 @@ for f in FIXTURES:
         continue
     p = os.path.join("fixtures", f)
     try:
-        json.loads(open(p, encoding="utf-8").read(), object_pairs_hook=no_dup)
+        json.loads(Path(p).read_text(encoding="utf-8"), object_pairs_hook=no_dup)
     except Exception as exc:
         fail(f"фікстура {f}: {exc}")
 
 # перевірка вмісту ключових фікстур
 try:
-    sev = json.load(open("fixtures/synthetic-gpv-seven-periods.json", encoding="utf-8"))
+    sev = json.loads(Path("fixtures/synthetic-gpv-seven-periods.json").read_text(encoding="utf-8"))
     n = len(sev["subqueues"]["1.1"]["intervals"])
     if n != 7:
         fail(f"фікстура 7 періодів: очікувалося 7, знайдено {n}")
-    full = json.load(open("fixtures/synthetic-gpv-full-day-outage.json", encoding="utf-8"))
+    full = json.loads(
+        Path("fixtures/synthetic-gpv-full-day-outage.json").read_text(encoding="utf-8")
+    )
     if set(full["subqueues"]["1.1"]["grid_48"]) != {"0"}:
         fail("фікстура 48 нулів: grid_48 має бути з самих нулів")
-    ca = json.load(open("fixtures/synthetic-address-canceled-with-active.json", encoding="utf-8"))
+    ca = json.loads(
+        Path("fixtures/synthetic-address-canceled-with-active.json").read_text(encoding="utf-8")
+    )
     if ca["status"] != "canceled" or not any(e["state"] == "active" for e in ca["events"]):
         fail("фікстура canceled-with-active: очікувався статус canceled і подія active")
-    st = json.load(open("fixtures/state-example.json", encoding="utf-8"))
+    st = json.loads(Path("fixtures/state-example.json").read_text(encoding="utf-8"))
     for field in (
         "schema_version",
         "cover_published_date",
@@ -361,7 +367,7 @@ except Exception as exc:
 
 # ------------------------------------------------------------------ 7
 print("7) приклад із Додатка A")
-feed_text = open(FEED_PAGE, encoding="utf-8").read()
+feed_text = Path(FEED_PAGE).read_text(encoding="utf-8")
 m = re.search(r"## Додаток A\..*?```json\n(.*?)```", feed_text, re.S)
 if not m:
     fail("Додаток A: не знайдено json-блоку")
@@ -372,7 +378,7 @@ else:
         fail(f"Додаток A: {exc}")
         example = None
     if example:
-        schema = json.load(open(DAILY, encoding="utf-8"))
+        schema = json.loads(Path(DAILY).read_text(encoding="utf-8"))
         required = schema.get("required", [])
         missing = [k for k in required if k not in example]
         if missing:

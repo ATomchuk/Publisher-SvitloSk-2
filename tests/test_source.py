@@ -235,3 +235,33 @@ def test_manifest_data_contract_unsupported_major_fails_closed(tmp_path: Path) -
     assert "data_contract" in run.fatal_error
     assert "major=2" in run.fatal_error
     assert run.snapshot.datasets == {}
+
+
+def test_schema_invalid_manifest_fails_closed(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    _rewrite_manifest(root, lambda m: m.pop("datasets", None))
+    client = _client(root)
+    with pytest.raises(SchemaInvalid):
+        client.load_manifest()
+    run = run_core(source=client, ctx=CTX, mode="dry-run")
+    assert run.result == "failed"
+    assert run.fatal_error is not None
+    assert run.snapshot.datasets == {}
+
+
+def test_schema_invalid_address_slice_rejected(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    payload = json.loads((root / "planned-today.json").read_text(encoding="utf-8"))
+    payload.pop("events", None)
+    (root / "planned-today.json").write_text(
+        json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+    )
+
+    def mutate(manifest: dict) -> None:
+        manifest["datasets"]["planned/today"]["sha256"] = sha256_of_dataset(payload)
+
+    _rewrite_manifest(root, mutate)
+    result = _client(root).collect(CTX).datasets["planned/today"]
+    assert result.error is not None and "schema" in result.error
+    assert result.integrity_ok is False
+    assert result.usable is False

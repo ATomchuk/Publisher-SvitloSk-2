@@ -1,6 +1,6 @@
-"""Static GitHub Actions workflow checks (REQ-OPS-010, REQ-DOC-005).
+"""Static GitHub Actions workflow checks (REQ-OPS-010, REQ-DOC-005, REQ-STATE-002, REQ-FEED-006).
 
-Traceability: REQ-OPS-010, REQ-DOC-005
+Traceability: REQ-OPS-010, REQ-DOC-005, REQ-STATE-002, REQ-FEED-006
 """
 
 from pathlib import Path
@@ -88,3 +88,32 @@ def test_drift_workflow_wires_issue_and_telegram_alert() -> None:
     assert "--check" in step["run"]
     assert "--open-issue" in step["run"]
     assert "--notify-telegram" in step["run"]
+
+
+def test_publisher_workflow_stores_state_on_state_branch() -> None:
+    """REQ-STATE-002: state and reports live on the state branch, not artifacts."""
+    wf = _workflow(PUBLISHER)
+    steps = _steps(wf)
+    by_name = {step["name"]: step for step in steps}
+    checkout_state = by_name["Checkout state branch"]
+    assert checkout_state["with"]["ref"] == "state"
+    assert checkout_state["with"]["path"] == "state_branch"
+    assert "--state-dir ../state_branch" in by_name["Publish data feed and heartbeat"]["run"]
+    assert "--state-dir ../state_branch" in by_name["Run publisher"]["run"]
+    commit_state = by_name["Commit state branch"]
+    assert commit_state["working-directory"] == "state_branch"
+    assert "git push origin state" in commit_state["run"]
+    assert all("upload-artifact" not in str(step.get("uses", "")) for step in steps)
+
+
+def test_publisher_workflow_rebuilds_feed_before_fingerprint_gate() -> None:
+    """REQ-FEED-006: data feed is rebuilt and committed regardless of fingerprint gate."""
+    steps = _steps(_workflow(PUBLISHER))
+    names = [step["name"] for step in steps]
+    by_name = {step["name"]: step for step in steps}
+    feed_step = by_name["Publish data feed and heartbeat"]
+    assert names.index("Publish data feed and heartbeat") < names.index("Manifest fingerprint gate")
+    assert "feed-only" in feed_step["run"]
+    assert "fingerprint" not in str(feed_step.get("if", ""))
+    commit_feed = by_name["Commit feed branch"]
+    assert "fingerprint" not in str(commit_feed.get("if", ""))

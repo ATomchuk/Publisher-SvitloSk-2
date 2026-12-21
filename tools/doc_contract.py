@@ -284,13 +284,9 @@ def check_requirements(
         ):
             fail(f"{where}: test_exception мусить бути змістовним поясненням")
         if status == "implemented" and not tests and not test_exception:
-            fail(
-                f"{where}: implemented без тестів — додай tests або test_exception із причиною"
-            )
+            fail(f"{where}: implemented без тестів — додай tests або test_exception із причиною")
         if status == "implemented" and coverage == "missing" and not test_exception:
-            fail(
-                f"{where}: implemented із coverage: missing — потрібні tests або test_exception"
-            )
+            fail(f"{where}: implemented із coverage: missing — потрібні tests або test_exception")
         for test in tests:
             spec = str(test)
             file_part = spec.split("::")[0]
@@ -668,10 +664,7 @@ def check_translation_parity() -> None:
         ok("переклад: docs/en ще не створено (базові хеші зафіксовано)")
         return
     source = {relative for relative in i18n_pages()}
-    translated = {
-        path.relative_to(TRANSLATIONS).as_posix()
-        for path in TRANSLATIONS.rglob("*.md")
-    }
+    translated = {path.relative_to(TRANSLATIONS).as_posix() for path in TRANSLATIONS.rglob("*.md")}
     missing = sorted(source - translated)
     extra = sorted(translated - source)
     if missing:

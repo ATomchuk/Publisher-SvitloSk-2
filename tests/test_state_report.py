@@ -82,6 +82,43 @@ def test_corrupt_state_fails_without_rewriting_state(tmp_path: Path) -> None:
     assert path.read_text(encoding="utf-8") == "not json"
 
 
+def test_corrupt_state_stops_channels_and_updates_feed(tmp_path: Path) -> None:
+    """REQ-STATE-001: corrupt state never calls Telegram/Facebook but refreshes feed."""
+    path = tmp_path / "state.json"
+    path.write_text("not json", encoding="utf-8")
+    feed_dir = tmp_path / "feed"
+    calls: list[str] = []
+
+    class _NoCallChannel:
+        def __getattr__(self, name: str):
+            def _fail(*args: object, **kwargs: object) -> None:
+                calls.append(name)
+                raise AssertionError(f"channel method {name} must not be called")
+
+            return _fail
+
+    fetcher = FixtureFetcher(FIXTURES)
+    run = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX,
+        mode="full",
+        state_store=FileStateStore(path),
+        write_state=True,
+        telegram_client=_NoCallChannel(),  # type: ignore[arg-type]
+        facebook_client=_NoCallChannel(),  # type: ignore[arg-type]
+        feed_dir=feed_dir,
+    )
+    assert run.result == "failed"
+    assert run.fatal_error is not None and run.fatal_error.startswith("state:")
+    assert path.read_text(encoding="utf-8") == "not json"
+    assert calls == []
+    assert (feed_dir / "data" / "daily.json").exists()
+    meta_path = feed_dir / "data" / "meta.json"
+    assert meta_path.exists()
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    assert meta["publisher"]["result"] == "failed"
+
+
 def test_core_report_matches_schema_and_hides_secrets() -> None:
     fetcher = FixtureFetcher(FIXTURES)
     source = SourceClient(fetcher, fetcher)

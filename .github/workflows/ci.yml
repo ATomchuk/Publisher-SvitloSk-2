@@ -32,18 +32,14 @@ jobs:
       - name: Install Chromium for graphics rendering
         run: uv run playwright install --with-deps chromium
 
-      # Legacy spec-package scripts (tools/check_docs.py, snapshot/verify
-      # scripts) predate typing/formatting and stay outside ruff/mypy scope
-      # until they are modernized; the publisher code and terminology
-      # tools are held to the full standard, mirroring Parser-SvitloSk-2.
       - name: Lint with ruff
-        run: uv run ruff check src tests tools/term_lint.py tools/term_render.py tools/sync_parser_contract.py
+        run: uv run ruff check src tests tools
 
       - name: Check formatting with ruff
-        run: uv run ruff format --check src tests tools/term_lint.py tools/term_render.py tools/sync_parser_contract.py
+        run: uv run ruff format --check src tests tools
 
       - name: Type-check with mypy
-        run: uv run mypy src
+        run: uv run mypy src tools
 
       - name: Run pytest
         run: uv run pytest

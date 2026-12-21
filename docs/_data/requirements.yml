@@ -27,10 +27,10 @@ requirements:
   - id: REQ-SRC-002
     title: "Невідповідність маніфесту, схеми, дати, статусу або контрольної суми не публікується"
     status: implemented
-    coverage: partial
+    coverage: full
     tests: [tests/test_source.py, tests/test_feed.py]
     invariants: [INV-SRC-001, INV-SRC-002]
-    notes: "Перевіряються схема, SHA, статус і дата; окремі тести на dataset/slice теж є. stale/canceled дають алерт «набори не підтверджені» й не перестворюють матеріали; аномалія canceled+active перевіряється тестом test_canceled_slice_with_active_event_is_an_error."
+    notes: "Перевіряються схема маніфесту й зрізів (включно з schema-invalid тестами), SHA, статус, дата й аномалія canceled+active."
 
   - id: REQ-SRC-003
     title: "Валідний порожній зріз зі статусом ok відрізняється від waiting і від помилки"
@@ -184,10 +184,10 @@ requirements:
   - id: REQ-TEL-013
     title: "Стан події не маркується в текстах каналів (він зберігається в журналі доби й каналі даних); подія, що зникла зі зрізу без стану завершення, не видаляє останнє повідомлення й лишається у фінальному тексті доби"
     status: implemented
-    coverage: partial
-    tests: [tests/test_telegram_materials.py, tests/test_daylog.py::test_merge_keeps_events_that_disappeared_from_the_slice]
+    coverage: full
+    tests: [tests/test_telegram_materials.py, tests/test_daylog.py]
     spec: 02-spec/territories.md
-    notes: "Маркування станів не реалізовано свідомо; сценарій зниклої події покритий тестом журналу."
+    notes: "Маркування станів не реалізовано свідомо; наскрізний сценарій зниклої події (повідомлення не видаляється й лишається у фіналізованому тексті) покритий тестом test_vanished_event_keeps_message_and_appears_in_finalized_day."
 
   - id: REQ-TEL-014
     title: "ГПВ зі статусом expired або іншим нерисувальним ніколи не рендериться на фото"
@@ -301,12 +301,12 @@ requirements:
   - id: REQ-FEED-006
     title: "Канал даних перераховується кожним запуском незалежно від fingerprint-гейта"
     status: implemented
-    coverage: partial
-    tests: [tests/test_feed.py]
+    coverage: full
+    tests: [tests/test_feed.py, tests/test_workflows.py]
     adr: [ADR-0005]
     invariants: [INV-FEED-001]
     spec: 01-product/channels.md
-    notes: "Дешева фаза (feed-only) у publisher.yml іде до гейта, а коміти гілок feed/state більше не залежать від changed. Сам воркфлоу юніт-тестами не покритий — перевіряється наживо."
+    notes: "Дешева фаза (feed-only) у publisher.yml іде до гейта, а коміт гілки feed не залежить від changed; закріплено статичним тестом воркфлоу в tests/test_workflows.py."
 
   - id: REQ-FEED-007
     title: "Сторож свіжості перевіряє вік даних у meta.json і результат останнього запуску"
@@ -330,19 +330,18 @@ requirements:
   - id: REQ-STATE-001
     title: "Памʼять читається й пишеться атомарно, валідується схемою; пошкоджена — канали не змінюються, запуск failed, канал даних може оновитися"
     status: implemented
-    coverage: partial
-    tests: [tests/test_state_report.py::test_corrupt_state_fails_without_rewriting_state]
+    coverage: full
+    tests: [tests/test_state_report.py]
     invariants: [INV-STATE-002]
-    notes: "Тест покриває пошкоджений стан і відсутність перезапису; оновлення фіду при цьому окремо не перевіряється."
+    notes: "Покрито тестом test_corrupt_state_stops_channels_and_updates_feed: канали не викликаються, стан не перезаписується, запуск failed, канал даних оновлюється."
 
   - id: REQ-STATE-002
     title: "Памʼять і звіт лежать на гілці state, а не в кеші чи артефактах"
     status: implemented
-    coverage: missing
-    tests: []
+    coverage: full
+    tests: [tests/test_workflows.py]
     adr: [ADR-0001]
-    notes: "Не перевіряється автоматично: це властивість воркфлоу, не коду."
-    test_exception: "Це властивість воркфлоу (гілки state), а не коду: перевіряється живими прогонами й оглядом, pytest-тесту не буде."
+    notes: "Закріплено статичним тестом publisher.yml: checkout ref state, --state-dir ../state_branch, коміт у origin state, без upload-artifact."
 
   - id: REQ-STATE-003
     title: "Історія в системі обмежена 35 добами; журнал подій і добові звіти зберігаються на гілці state"
@@ -390,9 +389,9 @@ requirements:
   - id: REQ-GRAPH-003
     title: "Зображення відповідають golden-еталонам у межах допуску"
     status: implemented
-    coverage: partial
-    tests: [tests/test_facebook_graphics.py]
-    notes: "Etalony Telegram (обкладинки, ГПВ) мають хеші, але тести їх не порівнюють."
+    coverage: full
+    tests: [tests/test_facebook_graphics.py, tests/test_graphics_render.py, tests/test_status_card.py]
+    notes: "Усі 17 еталонів на design_version 1.8 порівнюються піксельно в межах крос-платформеного допуску (10 Facebook, 4 Telegram, 3 статус-картки)."
 
   # ---------------------------------------------------------------- експлуатація
   - id: REQ-OPS-001
