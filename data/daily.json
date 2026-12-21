@@ -65,13 +65,65 @@
     {
       "date": "2026-12-22",
       "label": "tomorrow",
-      "localities": [],
-      "status": "waiting"
+      "localities": [
+        {
+          "events": [
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-22T17:00:00+02:00",
+              "id": "pl-UA68040390540018842-20261222T0900-a3e4da",
+              "start_time": "09:00",
+              "starts_at": "2026-12-22T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Миру",
+                "вул. Острозького",
+                "вул. Перемоги",
+                "вул. Центральна",
+                "вул. Шевченка"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            }
+          ],
+          "id": "UA68040390540018842",
+          "name": "с. Попівці",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-22T17:00:00+02:00",
+              "id": "pl-UA68040390650033566-20261222T0900-ba4cf5",
+              "start_time": "09:00",
+              "starts_at": "2026-12-22T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Колгоспна",
+                "вул. Незалежності"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            }
+          ],
+          "id": "UA68040390650033566",
+          "name": "с. Хутори",
+          "type": "starostynskyi_okrug"
+        }
+      ],
+      "status": "ready"
     }
   ],
   "kind": "svitlosk.daily",
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-21T11:21:09.363147+02:00"
+  "updated_at": "2026-12-21T12:05:47.670629+02:00"
 }
