@@ -18,7 +18,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-21T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Барвінкова",
                 "вул. Квітнева",
@@ -44,7 +44,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-21T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Незалежності",
                 "вул. Польова",
@@ -66,6 +66,32 @@
       "date": "2026-12-22",
       "label": "tomorrow",
       "localities": [
+        {
+          "events": [
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-22T17:00:00+02:00",
+              "id": "pl-UA68040390010084208-20261222T0900-07da5f",
+              "start_time": "09:00",
+              "starts_at": "2026-12-22T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Велика Закузьминська",
+                "вул. Свободи",
+                "вул. Ченцових",
+                "пров. Їжакевича",
+                "пров. Свободи"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            }
+          ],
+          "id": "UA68040390010084208",
+          "name": "м. Старокостянтинів",
+          "type": "administrative_center"
+        },
         {
           "events": [
             {
@@ -125,5 +151,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-21T12:05:47.670629+02:00"
+  "updated_at": "2026-12-21T21:21:13.842747+02:00"
 }
