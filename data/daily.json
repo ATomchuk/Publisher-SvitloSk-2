@@ -18,7 +18,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-21T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Барвінкова",
                 "вул. Квітнева",
@@ -44,7 +44,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-21T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Незалежності",
                 "вул. Польова",
@@ -73,5 +73,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-21T00:37:44.670932+02:00"
+  "updated_at": "2026-12-21T11:21:09.363147+02:00"
 }
