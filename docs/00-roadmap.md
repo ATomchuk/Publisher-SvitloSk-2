@@ -16,7 +16,7 @@
 | Живий паблішер | працює; **20→21.12 перевірено наживо**: о 20:05 ГПВ 21.12 заморозився, о 20:16 парсер віддав графік → розморожено й опубліковано (`frozen: []`); ротація порожнього 20.12 створила `journal/2026-12-20.json` з `entries: []`, 4 матеріали 20.12 переведено в `archived`; о 00:05 короткий `partial` → о 00:37 `result: ok`; ранкові запуски `:05` без пропусків. Останній повний звіт (12:05) — `result: ok`, `frozen: []`, `unknown: []`; `meta.json` о 14:05:40 — `result: ok` |
 | Завершено | кроки 0–4; беклог 1–16; аудит 20.12 **A1–A11** (A8 технічно; A11 — документація) і **A13**; вимог — **63** (62 `implemented`, 1 `planned` — `REQ-DOC-007`) |
 | Стан у проді | `state` і `feed` свіжі; `journal/2026-12-16…20.json`; `daily.json` за 21.12 — `ready` (2 планові події: Радківці, Хутори), за 22.12 — `ready` (Попівці, Хутори) |
-| Лишилося | **A10** — постачання й захист репозиторію; візуальний перегляд на телефоні (§13 п. 8); відкладене за рішенням власника (**A12**: `docs/en/`, тижневий дайджест, інша громада, 5 CLI-заглушок — `event`, `fallback`, `rollover`, `graphic-only`, `status`, **`healthchecks.io`**, **2FA на `cron-job.org`**) |
+| Лишилося | **A10** — постачання й захист репозиторію; візуальний перегляд на телефоні (§13 п. 8); відкладене за рішенням власника (**A12**: `docs/en/`, статистичні дайджести — [план](02-spec/stats-digest-plan.md), інша громада, 5 CLI-заглушок — `event`, `fallback`, `rollover`, `graphic-only`, `status`, **`healthchecks.io`**, **2FA на `cron-job.org`**) |
 | Наступне | **A10** (постачання); A8 п. 8 і A12 — за рішенням власника |
 
 ### Як продовжити (5 дій)
@@ -222,9 +222,10 @@
    - вирішити питання ліцензії для коду.
 2. **A8, п. 8 — візуальний перегляд на реальних телефонах** (~360 px):
    залишається за власником.
-3. **A12 — відкладено рішенням власника:** `docs/en/`, тижневий дайджест,
-   інша громада, 5 CLI-заглушок (`event`, `fallback`, `rollover`, `graphic-only`,
-   `status`), `healthchecks.io` і 2FA на `cron-job.org`.
+3. **A12 — відкладено рішенням власника:** `docs/en/`, статистичні дайджести
+   (план — [stats-digest-plan](02-spec/stats-digest-plan.md)), інша громада,
+   5 CLI-заглушок (`event`, `fallback`, `rollover`, `graphic-only`, `status`),
+   `healthchecks.io` і 2FA на `cron-job.org`.
 
 Правило для кожного пункту: **спершу тест (або зміна тесту) → код → `pytest` →
 `doc_contract --write` → коміт → відправлення в GitHub → CI зелений →
@@ -411,7 +412,7 @@ success.
 | A9 | P2 | Тестові прогалини: решта `partial`/`missing`; schema-invalid; пошкоджений стан end-to-end; зникла подія; `REQ-GRAPH-003`; workflow-тести для `REQ-STATE-002`/`REQ-FEED-006`; ruff/mypy для всіх `tools/*` | ✅ закрито (2026-12-21): schema-invalid маніфест/зріз (`REQ-SRC-002`), пошкоджений стан end-to-end (`REQ-STATE-001`), зникла подія end-to-end (`REQ-TEL-013`), workflow-тести `REQ-STATE-002`/`REQ-FEED-006`, `REQ-GRAPH-003` → `full`; `ruff` і `mypy --strict` у CI для всіх `tools/*`; CI `50763276813` — **success** (`67ae2f6`) |
 | A10 | P2/P3 | Постачання: branch protection, SHA-pinning, job-level permissions, `dependabot.yml`, ліцензія | 🔴 відкрито |
 | A11 | P3 | Дрібна документація: 4 сторінки зі статусом `decided`; решта формулювань | ✅ закрито (2026-12-21): `channels`, `vision`, `new-community`, `recovery` → `implemented` з відкладеними напрямами в тексті; оновлено roadmap §0/§4/§5/§7/§8/§11, «Наступний запис» worklog, runbook (5 заглушок, `feed-report.json`, алерти сторожа, `--fixtures`, cron-job.org/2FA), monitoring §8, configuration (порядок Facebook, файли state, без PR-обіцянки), cli/modes/tools, `data-feed` (heartbeat v2, поріг 360 хв, `REQ-FEED-008`), `source-contract` (профіль заморожує фід), `new-community` (небезпека відсутньої `state`, типові адреси), `recovery` (`429`), `state` (`archived`), `day-journal` (ключі Facebook), README/temp; `REQ-DOC-007` → `planned` (реплікацію відкладено); docs-коміт `9f9fe76`, CI `50810567757` — **success** |
-| A12 | — | Відкладене: `docs/en/`, тижневий дайджест, інша громада; 5 CLI-заглушок (`event`, `fallback`, `rollover`, `graphic-only`, `status`); **`healthchecks.io` (dead-man контроль сторожа)**; **2FA (MFA) на `cron-job.org`** | ⏸ за рішенням власника |
+| A12 | — | Відкладене: `docs/en/`, статистичні дайджести ([план](02-spec/stats-digest-plan.md) затверджено 2026-12-21), інша громада; 5 CLI-заглушок (`event`, `fallback`, `rollover`, `graphic-only`, `status`); **`healthchecks.io` (dead-man контроль сторожа)**; **2FA (MFA) на `cron-job.org`** | ⏸ за рішенням власника |
 | A13 | — | Живі перевірки: ГПВ 21.12 о 20:05; ротація порожнього 20.12 о 00:04 21.12 | ✅ перевірено наживо 2026-12-21: ГПВ 21.12 о 20:05 `frozen` → 20:16 `initial` і розмороження; ротація порожнього 20.12 створила `journal/2026-12-20.json` з `entries: []`, 4 матеріали 20.12 у `archived`, ранкові прогони `:05` без пропусків |
 
 **Правило закриття пункту:** тест/перевірка → код або документ → `doc_contract

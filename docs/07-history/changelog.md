@@ -44,6 +44,16 @@
   перелік заглушок, `429` як визначена відмова, відсутній `archived` у
   переліку станів, ключі Facebook у шаблоні прогнозу. Документаційний коміт
   `9f9fe76`, CI `50810567757` — success.
+- **План статистичних дайджестів:** створено
+  [stats-digest-plan](../02-spec/stats-digest-plan.md) — покроковий план
+  модуля `stats_digest` для тижневих і місячних публікацій у Telegram і
+  Facebook. Зафіксовано, що це не новий канал, джерело — `stats` парсера;
+  передбачено контракт із парсером (`stats/monthly.json`, `stats/index.json`,
+  виправлення інваріанта W51), гейт якості, `digest-state.json`,
+  `stats-digest.yml`, дизайн 1080×1350 і етапи 0–6. Уточнено
+  [channels](../01-product/channels.md), [vision](../01-product/vision.md),
+  [day-journal](../01-product/day-journal.md) і A12
+  [roadmap](../00-roadmap.md).
 
 ---
 
