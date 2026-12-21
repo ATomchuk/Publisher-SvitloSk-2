@@ -1,6 +1,6 @@
 # Журнал робіт
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-19
+> **Статус:** `implemented` · **Оновлено:** 2026-12-21
 
 Хронологія виконаних кроків. Дописується **зверху вниз** (нові записи — у
 кінці таблиці) після кожного завершеного кроку або ухваленого рішення.
@@ -134,6 +134,8 @@
 | 2026-12-20 15:25 | 4 | Фінальний docs-коміт `9cbf585` (запис CI у roadmap/worklog/changelog/audit) — CI `50630623777` **success**; `main` = `origin/main` = `9cbf585`; робоче дерево чисте. Наступні живі перевірки — 20:05 (ГПВ 21.12 за `gpv_pending`) і 00:04 21.12 (порожній 20.12) | CI `50630623777` success; `git status` чистий |
 | 2026-12-20 16:35 | 4 | Для власника збережено покрокову інструкцію [temp/cron-job-org-pat.md](../../temp/cron-job-org-pat.md) (і [temp/README.md](../../temp/README.md)): перевірка PAT `publisher-cron-dispatch` (до 2027-12-17), двох задач cron-job.org (Publisher :05, Watchdog :00/:30), сповіщень про 204/помилки, нагадувань, безпечна ротація токена, дії при 401/403/404/422, опційний healthchecks.io; папка `temp/` відстежується git (на відміну від локальної `tmp/`), `tools/check_docs.py` дозволяє `temp/` у корені. Roadmap §0 — пауза до перезавантаження ПК; A5 — посилання на інструкцію | файл у `temp/`, roadmap §0/§11, `check_docs`, `doc_contract` — зелені; CI — нижче |
 | 2026-12-20 16:40 | 4 | Інструкцію опубліковано комітом `d93948e`; CI `50638172758` — **success**; `main` = `origin/main` = `d93948e`; state/feed синхронізовано; робоче дерево чисте. **Пауза до перезавантаження ПК.** Після повернення: відкрити `temp/cron-job-org-pat.md` і roadmap §0/§11; перевірити 20:05 (ГПВ 21.12, `gpv_pending`) та 00:04 21.12 (порожній 20.12) | CI `50638172758` success; `git status` чистий |
+| 2026-12-21 09:30 | 4 | Перевірено нічний прод 20→21.12 (**A13** закрито): ГПВ 21.12 о 20:05 `frozen` → 20:16 `initial` і розмороження; ротація порожнього 20.12 створила `journal/2026-12-20.json` з `entries: []`, 4 матеріали 20.12 у `archived`; о 00:05 `partial` → 00:37 `result: ok`; ранкові `:05` без пропусків. Ручні дії **A5** завершено власником (скріни перевірено): PAT `publisher-cron-dispatch` (до `2027-12-17`), задачі `cron-job.org` з email-сповіщеннями після 2 збоїв і про відновлення, нагадування `2027-11-01` і `2027-12-01`; `healthchecks.io` та 2FA на `cron-job.org` відкладено в **A12** | живий стан `state`/`feed`, скріни власника |
+| 2026-12-21 09:45 | 4 | Закрито **A6** (сліпі зони сторожа): `tools/feed_watchdog.py` — алерт у Telegram при `exit 2` без технічних подробиць, перевірка `publisher.data_age_seconds` (поріг 360 хв, `--max-data-age-minutes`), дедуплікація повторів за попереднім завершеним прогоном `watchdog.yml` (`--dedup-workflow`, fail-open); `.github/workflows/watchdog.yml` передає `GITHUB_TOKEN`; тести в `tests/test_feed_watchdog.py` і `tests/test_workflows.py`; оновлено `monitoring.md` (§8 — ручне видалення постів як обмеження Telegram Bot API), `tools.md`, `configuration.md`, `requirements.yml` (`REQ-OPS-007`), `00-roadmap.md` | локальні ruff/mypy/pytest/doc_contract — зелені; CI — після відправлення в GitHub |
 
 ## Наступний запис
 

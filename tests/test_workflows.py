@@ -10,10 +10,11 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 PUBLISHER = REPO / ".github" / "workflows" / "publisher.yml"
+WATCHDOG = REPO / ".github" / "workflows" / "watchdog.yml"
 
 
-def _workflow() -> dict[str, Any]:
-    loaded = yaml.safe_load(PUBLISHER.read_text(encoding="utf-8"))
+def _workflow(path: Path = PUBLISHER) -> dict[str, Any]:
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert isinstance(loaded, dict)
     return loaded
 
@@ -58,3 +59,15 @@ def test_publisher_trigger_is_workflow_dispatch_not_repository_dispatch() -> Non
     assert "workflow_dispatch" in triggers
     assert "schedule" in triggers
     assert "repository_dispatch" not in triggers
+
+
+def test_watchdog_workflow_enables_dedup_with_read_only_permissions() -> None:
+    """Watchdog deduplicates repeat alerts using read-only Actions access."""
+    wf = _workflow(WATCHDOG)
+    assert wf["permissions"] == {"contents": "read", "actions": "read"}
+    steps = wf["jobs"]["watchdog"]["steps"]
+    by_name = {step["name"]: step for step in steps}
+    check = by_name["Check publisher freshness"]
+    assert "GITHUB_TOKEN" in check["env"]
+    assert "feed_watchdog.py" in check["run"]
+    assert "--dedup-workflow watchdog.yml" in check["run"]

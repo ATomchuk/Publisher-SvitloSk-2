@@ -6,10 +6,14 @@ the last successful run that rebuilt the feed) and ``publisher.result``. A
 fingerprint gate that skips the heavy phase can no longer look "fresh", because
 the feed itself carries the heartbeat.
 
-If the feed is older than ``freshness.stale_after_minutes`` (default 90) or the
+If the feed is older than ``freshness.stale_after_minutes`` (default 90), the
+source manifest is older than ``--max-data-age-minutes`` (default 360), or the
 last run failed, the watchdog sends one Telegram message to the administrator
 chat (when configured) and exits 1 so the watchdog run itself shows as failed.
-Exit 2 means the check could not be performed at all.
+Exit 2 means the check could not be performed at all (unreadable or invalid
+``meta.json``) and also sends a Telegram alert without raw error details.
+Repeat alerts are suppressed when the previous completed run of
+``--dedup-workflow`` already failed (fail-open).
 """
 
 from __future__ import annotations
@@ -25,7 +29,9 @@ from typing import Any
 
 TELEGRAM_BASE = "https://api.telegram.org/bot"
 META_URL_TEMPLATE = "https://raw.githubusercontent.com/{repo}/feed/data/meta.json"
+WORKFLOW_RUNS_URL_TEMPLATE = "https://api.github.com/repos/{repo}/actions/workflows/{workflow}/runs?status=completed&per_page=5"
 DEFAULT_STALE_AFTER_MINUTES = 90
+DEFAULT_MAX_DATA_AGE_MINUTES = 360
 
 
 def _parse_timestamp(raw: Any) -> datetime | None:
@@ -62,6 +68,7 @@ def evaluate(
     meta: Any,
     now: datetime,
     threshold_minutes: int | None = None,
+    max_data_age_minutes: int | None = DEFAULT_MAX_DATA_AGE_MINUTES,
 ) -> tuple[bool, list[str]]:
     """Return ``(is_stale, reasons)`` for a ``meta.json`` payload."""
     generated = parse_generated_at(meta)
@@ -82,6 +89,19 @@ def evaluate(
     result = publisher.get("result") if isinstance(publisher, dict) else None
     if result in {"failed", "partial"}:
         reasons.append(f"останній запуск завершився з result={result}")
+    raw_data_age = publisher.get("data_age_seconds") if isinstance(publisher, dict) else None
+    if (
+        max_data_age_minutes is not None
+        and max_data_age_minutes > 0
+        and isinstance(raw_data_age, (int, float))
+        and not isinstance(raw_data_age, bool)
+    ):
+        data_age_minutes = raw_data_age / 60
+        if data_age_minutes > max_data_age_minutes:
+            reasons.append(
+                f"дані парсера не оновлювалися {int(data_age_minutes)} хв "
+                f"(поріг {max_data_age_minutes} хв)"
+            )
     return bool(reasons), reasons
 
 
@@ -98,6 +118,18 @@ def build_alert_text(age_minutes: float, threshold_minutes: int, reasons: list[s
         "за потреби запустіть full вручну."
     )
     return "\n".join(lines)
+
+
+def build_error_alert_text(reason: str) -> str:
+    """Plain-text admin message when the watchdog cannot inspect meta.json."""
+    return "\n".join(
+        [
+            "SvitloSk паблішер — СТОРОЖ КАНАЛУ ДАНИХ",
+            "Перевірку не вдалося виконати.",
+            f"Причина: {reason}.",
+            "Перевірте доступність гілки feed (data/meta.json) і запуски publisher.yml.",
+        ]
+    )
 
 
 def fetch_meta(url: str) -> dict[str, Any]:
@@ -130,8 +162,77 @@ def send_telegram(bot_token: str, chat_id: str, text: str) -> bool:
     return isinstance(result, dict) and result.get("ok") is True
 
 
+def fetch_previous_run_failed(
+    repo: str,
+    workflow: str,
+    token: str,
+    current_run_id: str = "",
+) -> bool:
+    """Return True if the latest completed run of ``workflow`` failed (fail-open)."""
+    url = WORKFLOW_RUNS_URL_TEMPLATE.format(repo=repo, workflow=workflow)
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {token}",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "publisher-svitlosk2-watchdog",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:  # noqa: S310 - fixed API host
+            payload = json.loads(response.read().decode("utf-8"))
+    except Exception:
+        return False
+    runs = payload.get("workflow_runs") if isinstance(payload, dict) else None
+    if not isinstance(runs, list):
+        return False
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        if current_run_id and str(run.get("id", "")) == str(current_run_id):
+            continue
+        if run.get("status") != "completed":
+            continue
+        return run.get("conclusion") == "failure"
+    return False
+
+
 FetchMeta = Callable[[str], dict[str, Any]]
 SendTelegram = Callable[[str, str, str], bool]
+PreviousRunFailed = Callable[[str, str, str, str], bool]
+
+
+def _notify_admin(
+    text: str,
+    *,
+    no_notify: bool,
+    no_dedup: bool,
+    repo: str,
+    dedup_workflow: str,
+    gh_token: str,
+    current_run_id: str,
+    check_previous_failed: PreviousRunFailed,
+    send_telegram_msg: SendTelegram,
+) -> None:
+    if no_notify:
+        return
+    if (
+        not no_dedup
+        and repo
+        and dedup_workflow
+        and gh_token
+        and check_previous_failed(repo, dedup_workflow, gh_token, current_run_id)
+    ):
+        print("watchdog: admin alert suppressed (previous run already failed)")
+        return
+    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    admin_chat_id = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "")
+    if bot_token and admin_chat_id:
+        sent = send_telegram_msg(bot_token, admin_chat_id, text)
+        print(f"watchdog: admin alert {'sent' if sent else 'failed'}")
+    else:
+        print("watchdog: admin alert not configured (TELEGRAM_* env missing)")
 
 
 def main(
@@ -139,6 +240,7 @@ def main(
     *,
     fetch_meta_payload: FetchMeta = fetch_meta,
     send_telegram_msg: SendTelegram = send_telegram,
+    check_previous_failed: PreviousRunFailed = fetch_previous_run_failed,
     now: datetime | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -154,6 +256,22 @@ def main(
         default=None,
         help="override freshness.stale_after_minutes from the feed",
     )
+    parser.add_argument(
+        "--max-data-age-minutes",
+        type=int,
+        default=DEFAULT_MAX_DATA_AGE_MINUTES,
+        help="max source manifest age in minutes (0 disables)",
+    )
+    parser.add_argument(
+        "--dedup-workflow",
+        default="",
+        help="workflow filename to suppress repeat alerts after a failed run",
+    )
+    parser.add_argument(
+        "--no-dedup",
+        action="store_true",
+        help="send alert even if the previous workflow run failed",
+    )
     parser.add_argument("--no-notify", action="store_true", help="check only, do not message")
     args = parser.parse_args(argv)
 
@@ -162,16 +280,34 @@ def main(
         print("watchdog: repository slug missing (--repo or GITHUB_REPOSITORY)", file=sys.stderr)
         return 2
 
+    gh_token = os.environ.get("GITHUB_TOKEN", "")
+    current_run_id = os.environ.get("GITHUB_RUN_ID", "")
+
+    def notify(text: str) -> None:
+        _notify_admin(
+            text,
+            no_notify=args.no_notify,
+            no_dedup=args.no_dedup,
+            repo=args.repo,
+            dedup_workflow=args.dedup_workflow,
+            gh_token=gh_token,
+            current_run_id=current_run_id,
+            check_previous_failed=check_previous_failed,
+            send_telegram_msg=send_telegram_msg,
+        )
+
     try:
         meta = fetch_meta_payload(url)
     except Exception as exc:  # noqa: BLE001 - a failed check must be visible, not crash
         print(f"watchdog: cannot read feed meta: {exc.__class__.__name__}", file=sys.stderr)
+        notify(build_error_alert_text("не вдалося прочитати meta.json каналу даних"))
         return 2
 
     current = now or datetime.now(UTC)
     generated = parse_generated_at(meta)
     if generated is None:
         print("watchdog: meta.json has no valid generated_at", file=sys.stderr)
+        notify(build_error_alert_text("у meta.json немає коректного generated_at"))
         return 2
     age_minutes = (current.astimezone(UTC) - generated).total_seconds() / 60
     threshold = (
@@ -179,7 +315,12 @@ def main(
         if args.threshold_minutes is not None
         else meta_stale_after_minutes(meta, DEFAULT_STALE_AFTER_MINUTES)
     )
-    stale, reasons = evaluate(meta, current, threshold)
+    stale, reasons = evaluate(
+        meta,
+        current,
+        threshold,
+        max_data_age_minutes=args.max_data_age_minutes,
+    )
     print(
         f"watchdog: feed heartbeat at {generated.isoformat()} "
         f"({age_minutes:.0f} min ago, threshold {threshold} min); stale={stale}"
@@ -187,18 +328,7 @@ def main(
     if not stale:
         return 0
 
-    if not args.no_notify:
-        bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-        admin_chat_id = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "")
-        if bot_token and admin_chat_id:
-            sent = send_telegram_msg(
-                bot_token,
-                admin_chat_id,
-                build_alert_text(age_minutes, threshold, reasons),
-            )
-            print(f"watchdog: admin alert {'sent' if sent else 'failed'}")
-        else:
-            print("watchdog: admin alert not configured (TELEGRAM_* env missing)")
+    notify(build_alert_text(age_minutes, threshold, reasons))
     return 1
 
 

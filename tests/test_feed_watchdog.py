@@ -4,9 +4,12 @@ Traceability: INV-FEED-001, REQ-FEED-007, REQ-OPS-003, REQ-OPS-007
 """
 
 import importlib.util
+import io
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
+from unittest.mock import patch
 
 import pytest
 
@@ -24,6 +27,7 @@ def _meta(
     *,
     result: str = "ok",
     stale_after: int = 90,
+    data_age_seconds: int = 5,
 ) -> dict:
     return {
         "schema_version": 2,
@@ -35,7 +39,11 @@ def _meta(
             "bytes": 10,
             "schema_version": 1,
         },
-        "publisher": {"run_id": "20261215T100000Z-test", "result": result, "data_age_seconds": 5},
+        "publisher": {
+            "run_id": "20261215T100000Z-test",
+            "result": result,
+            "data_age_seconds": data_age_seconds,
+        },
         "freshness": {
             "expect_update_every_minutes": 60,
             "stale_after_minutes": stale_after,
@@ -129,3 +137,199 @@ def test_main_fetch_failure_exits_two() -> None:
 def test_main_missing_repo_exits_two(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
     assert watchdog.main([], fetch_meta_payload=lambda url: _meta(NOW), now=NOW) == 2
+
+
+def test_evaluate_stale_source_data_age() -> None:
+    stale, reasons = watchdog.evaluate(
+        _meta(NOW - timedelta(minutes=5), data_age_seconds=361 * 60),
+        NOW,
+    )
+    assert stale is True
+    assert any("парсера" in reason for reason in reasons)
+
+    fresh, fresh_reasons = watchdog.evaluate(
+        _meta(NOW - timedelta(minutes=5), data_age_seconds=120 * 60),
+        NOW,
+    )
+    assert fresh is False
+    assert fresh_reasons == []
+
+    disabled, disabled_reasons = watchdog.evaluate(
+        _meta(NOW - timedelta(minutes=5), data_age_seconds=999 * 60),
+        NOW,
+        max_data_age_minutes=0,
+    )
+    assert disabled is False
+    assert disabled_reasons == []
+
+
+def test_main_fetch_failure_exits_two_and_notifies(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token")
+    monkeypatch.setenv("TELEGRAM_ADMIN_CHAT_ID", "42")
+    sent: list[str] = []
+
+    def _boom(url: str) -> dict:
+        raise RuntimeError("secret-url-details")
+
+    code = watchdog.main(
+        ["--repo", "ATomchuk/Publisher-SvitloSk-2"],
+        fetch_meta_payload=_boom,
+        send_telegram_msg=lambda *args: sent.append(args[2]) or True,
+        now=NOW,
+    )
+    assert code == 2
+    assert len(sent) == 1
+    assert "meta.json" in sent[0]
+    assert "secret-url-details" not in sent[0]
+
+
+def test_main_invalid_generated_at_exits_two_and_notifies(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token")
+    monkeypatch.setenv("TELEGRAM_ADMIN_CHAT_ID", "42")
+    sent: list[str] = []
+
+    code = watchdog.main(
+        ["--repo", "ATomchuk/Publisher-SvitloSk-2"],
+        fetch_meta_payload=lambda url: {},
+        send_telegram_msg=lambda *args: sent.append(args[2]) or True,
+        now=NOW,
+    )
+    assert code == 2
+    assert len(sent) == 1
+    assert "generated_at" in sent[0]
+
+
+def test_main_dedup_suppresses_repeat_alert_when_previous_run_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token")
+    monkeypatch.setenv("TELEGRAM_ADMIN_CHAT_ID", "42")
+    monkeypatch.setenv("GITHUB_TOKEN", "gh-token")
+    sent: list[str] = []
+
+    code = watchdog.main(
+        ["--repo", "ATomchuk/Publisher-SvitloSk-2", "--dedup-workflow", "watchdog.yml"],
+        fetch_meta_payload=lambda url: _meta(NOW - timedelta(minutes=120)),
+        send_telegram_msg=lambda *args: sent.append(args[2]) or True,
+        check_previous_failed=lambda *_: True,
+        now=NOW,
+    )
+    assert code == 1
+    assert sent == []
+
+    code_no_dedup = watchdog.main(
+        [
+            "--repo",
+            "ATomchuk/Publisher-SvitloSk-2",
+            "--dedup-workflow",
+            "watchdog.yml",
+            "--no-dedup",
+        ],
+        fetch_meta_payload=lambda url: _meta(NOW - timedelta(minutes=120)),
+        send_telegram_msg=lambda *args: sent.append(args[2]) or True,
+        check_previous_failed=lambda *_: True,
+        now=NOW,
+    )
+    assert code_no_dedup == 1
+    assert len(sent) == 1
+
+
+def test_main_dedup_sends_alert_when_previous_run_succeeded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token")
+    monkeypatch.setenv("TELEGRAM_ADMIN_CHAT_ID", "42")
+    monkeypatch.setenv("GITHUB_TOKEN", "gh-token")
+    sent: list[str] = []
+
+    code = watchdog.main(
+        ["--repo", "ATomchuk/Publisher-SvitloSk-2", "--dedup-workflow", "watchdog.yml"],
+        fetch_meta_payload=lambda url: _meta(NOW - timedelta(minutes=120)),
+        send_telegram_msg=lambda *args: sent.append(args[2]) or True,
+        check_previous_failed=lambda *_: False,
+        now=NOW,
+    )
+    assert code == 1
+    assert len(sent) == 1
+
+
+def test_main_dedup_suppresses_repeat_alert_on_exit_two(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token")
+    monkeypatch.setenv("TELEGRAM_ADMIN_CHAT_ID", "42")
+    monkeypatch.setenv("GITHUB_TOKEN", "gh-token")
+    sent: list[str] = []
+
+    def _boom(url: str) -> dict:
+        raise RuntimeError("network down")
+
+    code = watchdog.main(
+        ["--repo", "ATomchuk/Publisher-SvitloSk-2", "--dedup-workflow", "watchdog.yml"],
+        fetch_meta_payload=_boom,
+        send_telegram_msg=lambda *args: sent.append(args[2]) or True,
+        check_previous_failed=lambda *_: True,
+        now=NOW,
+    )
+    assert code == 2
+    assert sent == []
+
+
+def test_fetch_previous_run_failed_skips_current_and_fails_open() -> None:
+    class _FakeResponse(io.BytesIO):
+        def __enter__(self) -> "_FakeResponse":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            self.close()
+
+    def _payload(runs: list[dict]) -> _FakeResponse:
+        return _FakeResponse(json.dumps({"workflow_runs": runs}).encode("utf-8"))
+
+    with patch.object(
+        watchdog.urllib.request,
+        "urlopen",
+        return_value=_payload(
+            [
+                {"id": 200, "status": "completed", "conclusion": "success"},
+                {"id": 199, "status": "completed", "conclusion": "failure"},
+            ]
+        ),
+    ):
+        assert (
+            watchdog.fetch_previous_run_failed(
+                "ATomchuk/Publisher-SvitloSk-2", "watchdog.yml", "tok", "200"
+            )
+            is True
+        )
+
+    with patch.object(
+        watchdog.urllib.request,
+        "urlopen",
+        return_value=_payload(
+            [
+                {"id": 200, "status": "completed", "conclusion": "failure"},
+                {"id": 199, "status": "completed", "conclusion": "success"},
+            ]
+        ),
+    ):
+        assert (
+            watchdog.fetch_previous_run_failed(
+                "ATomchuk/Publisher-SvitloSk-2", "watchdog.yml", "tok", "200"
+            )
+            is False
+        )
+
+    with patch.object(
+        watchdog.urllib.request,
+        "urlopen",
+        side_effect=OSError("api down"),
+    ):
+        assert (
+            watchdog.fetch_previous_run_failed(
+                "ATomchuk/Publisher-SvitloSk-2", "watchdog.yml", "tok", "200"
+            )
+            is False
+        )

@@ -449,7 +449,7 @@ requirements:
     tests: [tests/test_feed_watchdog.py]
     adr: [ADR-0005]
     spec: 03-operations/monitoring.md
-    notes: "Сигнали — `generated_at` і `publisher.result` у `meta.json`; поріг — `freshness.stale_after_minutes` (типово 90 хв). Заморожений канал виявляється за віком heartbeat."
+    notes: "Сигнали — `generated_at`, `publisher.result` і `publisher.data_age_seconds` (поріг 360 хв, `--max-data-age-minutes`) у `meta.json`; поріг heartbeat — `freshness.stale_after_minutes` (типово 90 хв). При `exit 2` (недоступний/невалідний `meta.json`) також надсилається Telegram-алерт без технічних подробиць. Повторні алерти приглушуються, якщо попередній завершений прогін `watchdog.yml` уже впав (`--dedup-workflow`, fail-open)."
 
   - id: REQ-OPS-008
     title: "Алерт повідомляє про набори з не підтвердженим статусом (stale, canceled, помилка), крім штатного waiting"

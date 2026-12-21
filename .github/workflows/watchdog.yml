@@ -1,9 +1,11 @@
 name: Publisher watchdog
 
-# Freshness watchdog (TZ sections 8 and 9.2): every 30 minutes check that
-# the publisher workflow was launched within the last 90 minutes. A stale
-# publisher (schedule disabled, workflow broken) fails this run and sends
-# one message to the administrator Telegram chat when secrets are set.
+# Freshness watchdog (ADR-0005): every 30 minutes check feed meta.json
+# heartbeat age, publisher.result, and publisher.data_age_seconds.
+# A stale/failing feed (exit 1) or unreadable/invalid meta.json (exit 2)
+# fails this run and sends one Telegram message to the admin chat when
+# secrets are set. Repeat alerts are suppressed if the previous completed
+# run already failed (read via actions: read and GITHUB_TOKEN).
 # This is deliberately separate from the publisher workflow itself: a
 # broken publisher schedule cannot silence its own watchdog.
 on:
@@ -30,4 +32,5 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
-        run: python3 tools/feed_watchdog.py
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/feed_watchdog.py --dedup-workflow watchdog.yml
