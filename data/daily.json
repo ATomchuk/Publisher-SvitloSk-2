@@ -44,7 +44,7 @@
               "start_time": "06:56",
               "starts_at": "2026-12-22T06:56:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Антонівка",
                 "вул. Заруддя",
@@ -72,7 +72,7 @@
               "start_time": "06:56",
               "starts_at": "2026-12-22T06:56:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Загребельна",
                 "вул. Лесі Українки",
@@ -152,5 +152,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-22T07:03:02.846299+02:00"
+  "updated_at": "2026-12-22T11:03:16.753593+02:00"
 }
