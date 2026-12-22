@@ -8,9 +8,8 @@
   },
   "data_quality": {
     "empty_houses_addresses": {
-      "count": 2,
+      "count": 1,
       "examples": [
-        "pl-UA68040390180015357-20261223T0900-3cc5f3 вул. Лісова",
         "pl-UA68040390180015357-20261223T0900-3cc5f3 вул. Лісова"
       ]
     }
@@ -40,17 +39,17 @@
     },
     "planned/today": {
       "error": null,
-      "sha256": "361bdeaa3b6d6f18f07b1d7062e352e8e60ec63223664b56822e151aa98e08b3",
+      "sha256": "f2b689bd32a566cfd1d11e18eefac4adcd4d108419088eecf084ae37358dcaa6",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "a1957ef5a0b17c08c26358217c98d95413b7959b4c2e656973d97f2c72bef31b",
+      "sha256": "fef1345ffa85171f0de44fcd1b0407a00cfdd2381401e7eb9459114c28945917",
       "status": "ok"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-22T13:33:00.898843+02:00",
+  "finished_at": "2026-12-22T13:54:04.697510+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
@@ -74,8 +73,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20261222T113300Z-07b9cf97",
-  "started_at": "2026-12-22T13:33:00.898097+02:00",
+  "run_id": "20261222T115404Z-3bb13371",
+  "started_at": "2026-12-22T13:54:04.696825+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
