@@ -1,6 +1,6 @@
 # План: модуль статистичних дайджестів (`stats_digest`)
 
-> **Статус:** `decided` · **Рішення:** пропозиції прийнято власником 2026-12-21 · **Оновлено:** 2026-12-21 · **Межі:** покроковий план до реалізації; нормативну специфікацію оформити на етапі 0
+> **Статус:** `decided` · **Рішення:** пропозиції прийнято власником 2026-12-21 · **Оновлено:** 2026-12-22 · **Межі:** покроковий план до реалізації; нормативну специфікацію оформити на етапі 0
 
 Цей документ описує створення **модуля статистичних дайджестів** у
 `Publisher-SvitloSk-2` та зміни, потрібні на стороні
@@ -43,36 +43,43 @@
 - зміна наявних щоденних матеріалів, журналу доби й каналу даних;
 - публікація в соціальні мережі без проходження гейту якості.
 
-## 2. Вихідний стан на 2026-12-21
+## 2. Вихідний стан на 2026-12-22
 
 Перевірено за [специфікацією `stats` парсера](https://github.com/ATomchuk/Parser-SvitloSk-2/blob/main/docs/21-stats-specification.md),
 [маніфестом](https://github.com/ATomchuk/Parser-SvitloSk-2/blob/data/data/manifest.json),
 [живим `weekly.json`](https://github.com/ATomchuk/Parser-SvitloSk-2/blob/data/data/stats/weekly.json)
 і [архівом W50](https://github.com/ATomchuk/Parser-SvitloSk-2/blob/data/data/archive/stats/weekly/2026-W50.json).
 
-| Що | Стан на 2026-12-21 | Що це означає для плану |
+| Що | Стан на 2026-12-22 | Що це означає для плану |
 |---|---|---|
 | `stats/daily.json` | ✅ є, у маніфесті, `status: ok` | для дайджестів не публікуємо щодня |
 | `stats/weekly.json` | ✅ є, у маніфесті, W51 за 14–20.12.2026 | основа тижневого MVP |
-| `archive/stats/weekly/YYYY-WNN.json` | ✅ W50 і W51 доступні | можна порівнювати з попереднім тижнем |
+| `archive/stats/weekly/YYYY-WNN.json` | ✅ W50 і W51 доступні | можна порівнювати з попереднім тижнем, але SHA архівів ще немає в маніфесті |
 | `stats/monthly.json` | ❌ HTTP 404, у специфікації відсутній | місячний випуск заблокований до змін парсера |
 | архіви тижнів у маніфесті | ❌ маніфест індексує лише поточні вітрини | потрібен індекс архівів із SHA-256 |
-| `status/stats.json` | ✅ `status: ok`, `stats_day: 2026-12-20` | можна використовувати як додатковий сигнал |
+| `status/stats.json` | ✅ `status: ok` | можна використовувати як додатковий сигнал |
+| інваріант `affected_houses <= total_houses` | ✅ виправлено в Parser `603e115`, живий W51 перевірено | у паблішері залишається власний гейт; парсер не переробляти |
 
-### 2.1. Блокер якості W51
+### 2.1. Інваріант `affected_houses`: виявлено 21.12, виправлено в парсері
 
-У живому `weekly.json` за W51 порушено інваріант «зачеплених будинків не більше,
-ніж у реєстрі»:
+21.12 у живому W51 було порушено інваріант «зачеплених будинків не більше, ніж
+у реєстрі»: `combined.affected_houses_week = 14 901` при
+`total_registry_houses = 14 884`, зокрема м. Старокостянтинів — `6 284` при
+`6 277`, Великомацевицький округ — `285` при `276`, Волице-Керекешинський —
+`157` при `156`. Причина — обʼєднання історичних ключів різних версій реєстру
+`subqueues` без приведення до еталонної версії тижня; `affected_addresses_pct`
+маскував це через `min(100.0, ...)`.
 
-- `combined.affected_houses_week = 14 901`, а `total_registry_houses = 14 884`;
-- м. Старокостянтинів — `6 284` зачеплених при `6 277` у реєстрі;
-- Великомацевицький округ — `285` при `276`;
-- Волице-Керекешинський округ — `157` при `156`;
-- сумарно по округах — ті самі `+17` будинків.
+Парсер виправив це в [`603e115`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/603e115):
+тижневі ключі приводяться до останньої (еталонної) версії реєстру, додано
+валідаційний гейт `src/core/stats_guard.py`, а при порушенні інваріанта зріз не
+записується. Станом на 22.12 живий W51 перезібрано: `14 884 / 14 884`,
+`gpv.affected_houses_week = 14 884`, по округах `affected_houses == total_houses`.
+Деталі для парсера — [parser-stats-changes](parser-stats-changes.md).
 
-Через це `affected_addresses_pct` примусово дорівнює `100.0%`. **Публікувати W51
-не можна до виправлення розрахунку або появи узгодженого правила для будинків,
-які змінили реєстр протягом тижня.** Це перший обовʼязковий пункт етапу 1.
+Тому **пункт «виправити affected_houses» вже виконано на стороні парсера**; у
+паблішері залишається власний гейт якості, який усе одно не пропустить
+неможливі числа (наприклад, через помилку в новому monthly-зрізі).
 
 ### 2.2. Особливості даних, які треба врахувати
 
@@ -82,8 +89,9 @@
 - `planned` має `coverage: state_at_rollover` навіть у повному тижні. Це не
   помилка й не привід писати «дані часткові»: для попередження дивимося на
   `status`, `covered_days`, `missing_days` і `coverage: partial/missing`.
-- `finalized_at` W51 — `00:37`, а не `00:03`. Публікація о 08:30–09:30 має
-  запас; покладатися на час `00:03` не можна.
+- `finalized_at` може бути пізніше `00:03` (21.12 W51 завершився о 00:37; після
+  перезбирання 22.12 — о 00:03:30). Публікація о 08:30–09:30 має запас, але
+  покладатися на час `00:03` не можна: гейт дивиться `finalized_at`.
 - `summary_text` парсера не використовуємо як публічний текст: він містить
   неузгоджені відмінки й формат чисел. Текст формуємо зі структурних полів
   через каталог `messages/uk.yml`.
@@ -92,7 +100,7 @@
 
 ```text
 Parser-SvitloSk-2
-  архіви -> stats -> stats/daily|weekly|monthly + archive + stats/index
+  архіви -> stats -> stats/daily|weekly|monthly + archive (SHA у manifest)
                                |
                                | manifest + SHA-256
                                v
@@ -122,7 +130,7 @@ Publisher-SvitloSk-2
 
 | Компонент | Призначення |
 |---|---|
-| `src/publisher/stats_source.py` | читання `manifest.json`, `stats/index.json`, вітрин і архівів; перевірка SHA-256 і схем |
+| `src/publisher/stats_source.py` | читання `manifest.json`, вітрин і архівів (у т.ч. `stats/weekly/<week>`, `stats/monthly/<month>`); перевірка SHA-256 і схем |
 | `src/publisher/stats_digest.py` | розрахунок очікуваного періоду, вибір `weekly`/`monthly`, гейт якості, оркестрація |
 | `src/publisher/stats_digest_materials.py` | підписи Telegram і Facebook із `messages/uk.yml`, українські числа й відмінки |
 | `src/publisher/graphics/stats_digest.py` | рендер картки 1080×1350 через наявний Playwright/Chromium |
@@ -134,41 +142,61 @@ Publisher-SvitloSk-2
 
 ### 4.1. Обовʼязкові зміни в `Parser-SvitloSk-2`
 
-1. **Виправити інваріант зачеплених будинків.** `affected_houses` за місяць,
-   тиждень і кожен округ має бути `<= total_houses`; знаменники мають
-   узгоджуватися з чисельниками. Додати тест на W51 і на зміну реєстру
-   посеред тижня.
+Детальний самодостатній бриф для PR у парсері — окремий документ
+[parser-stats-changes](parser-stats-changes.md): поточний стан, точні файли й
+функції, схема `monthly`, приклад маніфесту, тести й Definition of Done.
+
+1. ✅ **Інваріант зачеплених будинків — уже виправлено в парсері**
+   ([`603e115`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/603e115)):
+   тижневі ключі приводяться до еталонної версії реєстру, додано
+   `stats_guard.py`. Живий W51 станом на 22.12 — `14 884 / 14 884`. Не
+   переробляти; зберегти регресійні тести й застосувати той самий гейт до
+   `monthly`.
 2. **Додати місячну аналітику.**
    - новий builder `build_monthly_stats` у `src/core/analytics.py`;
-   - I/O і запис у `src/core/stats_pipeline.py`;
+   - `finalize_monthly_stats` в `src/core/stats_pipeline.py` і виклик із
+     `_sync_stats_for_date`, а також перевірка в `_stats_ready`;
    - виклик у `src/core/rollover.py` / `src/runners/run_daily_rollover.py`
      **до прибирання добових архівів**;
    - нові артефакти `data/stats/monthly.json` і
      `data/archive/stats/monthly/YYYY-MM.json`;
    - нова схема `schemas/stats-monthly.schema.json`;
+   - реєстрація `stats/monthly` у `SHOWCASE_DATASETS` і в схемах/термінах;
    - оновлення `docs/21-stats-specification.md`.
 3. **Місячні метрики.** Місяць рахується як календарний період у
    `Europe/Kyiv`, а не як сума тижнів:
-   - `unique_houses_month` — обʼєднання будинків по всіх днях місяця;
+   - `unique_houses_month` / `affected_houses_month` — обʼєднання будинків по
+     всіх днях місяця, приведених до еталонної версії реєстру місяця;
    - `total_house_hours` — сума добових обʼєднаних інтервалів;
    - `avg_hours_per_affected_house` = `total_house_hours / unique_houses_month`;
-   - `avg_hours_per_day` = `total_house_hours / covered_days`;
-   - `weeks[]` — 4–5 тижневих зрізів для стовпчикового графіка:
-     `iso_week`, `from`, `to`, `covered_days`, `coverage`,
-     `combined.avg_hours_per_affected_house` (або `avg_hours_per_day`);
+   - `avg_daily_hours_per_affected_house` =
+     `avg_hours_per_affected_house / covered_days` (для hero «год/добу»);
+   - `weeks[]` — **4–5 календарних фрагментів місяця**, обрізаних по його
+     межах (1–6, 7–13, …, 28–31), а не повні ISO-тижні; поля `from`, `to`,
+     `covered_days`, `expected_days`, `coverage`,
+     `combined_avg_daily_hours_per_affected_house`,
+     `gpv_avg_daily_outage_hours`;
    - `peak_day`, `top_settlements`, `by_okruh`, `overlap_house_hours`,
      `affected_addresses_pct`, `missing_days`, `days_in_month`.
-4. **Індекс архівів із SHA-256.** Додати `data/stats/index.json` (або
-   еквівалентні записи в маніфесті), який містить для кожного архіву
-   `path`, `sha256`, `period`. Паблішер має отримувати попередній тиждень і
-   попередній місяць із перевіркою хешу, а не лише за прямим URL.
-5. **Маніфест.** Зареєструвати `stats/monthly` і `stats/index` (якщо індекс
-   окремий) із `sha256` і `status`. `stats/weekly` і `stats/daily` уже є.
+4. **SHA-256 і маніфест для архівів.** Рекомендовано додавати архіви
+   безпосередньо в `manifest.datasets`: `refresh_manifest` у
+   `src/core/storage.py` сканує `archive/stats/weekly/*.json` і
+   `archive/stats/monthly/*.json`, додає ключі `stats/weekly/<YYYY-WNN>` і
+   `stats/monthly/<YYYY-MM>` із `path` і `sha256` (канонічний JSON SHA, як у
+   наявних записах). Окремий `data/stats/index.json` — прийнятна
+   альтернатива, але тоді він теж має бути в маніфесті.
+5. **Маніфест.** Додати `stats/monthly` до `SHOWCASE_DATASETS` (зʼявиться в
+   маніфесті після першого повного місяця); архіви weekly/monthly — за
+   п. 4. `stats/weekly`, `stats/daily`, `stats/ops-weekly` уже є.
 6. **Retention і порядок обчислень.**
    - місячні архіви зберігати **щонайменше 14 місяців**;
+   - після першої побудови місяць заморожується (`recompute_frozen: true`) і
+     не перераховується;
    - місяць рахувати **до** прибирання добових архівів;
-   - перевірити, що добовий `stats_days` не видаляє перший день 31-денного
-     місяця до побудови місячного звіту (або збільшити вікно до 35 діб).
+   - 30-денні `archive_days`, `stats_days`, `subqueues_archive_days` не
+     дають запасу для повтору після помилки на 31-денному місяці: збільшити
+     вікна до 35 діб або не прибирати сирі дані, поки monthly за попередній
+     місяць не записаний.
 7. **Оновити контракт.** Після релізу парсера оновити знімок схем у
    паблішері (`schemas/parser/`, `CONTRACT.lock.yml`) через
    `tools/sync_parser_contract.py`.
@@ -332,8 +360,10 @@ Publisher-SvitloSk-2
 - [ ] **0.3.** Додати до [реєстру вимог](../_data/requirements.yml) нові
   вимоги й інваріанти для статистичних дайджестів (новий домен, статус
   `planned`/`decided` до реалізації); оновити [verification](../02-spec/verification.md).
-- [ ] **0.4.** Погодити з парсером контракт етапу 1: виправлення інваріанта,
-  `stats/monthly.json`, `stats/index.json`, поля `weeks[]`, retention і
+- [ ] **0.4.** Погодити з парсером контракт етапу 1 за
+  [parser-stats-changes](parser-stats-changes.md): підтвердити, що інваріант
+  уже виправлено в `603e115`; узгодити `stats/monthly.json`, поля `weeks[]`
+  (календарні фрагменти місяця), архівні записи в маніфесті, retention і
   порядок обчислень.
 - [ ] **0.5.** Зафіксувати формулювання заголовків («Світло за тиждень»,
   «Світло за місяць») і посилання на застосунок.
@@ -341,32 +371,39 @@ Publisher-SvitloSk-2
 **Критерій:** рішення зафіксовані, контракт із парсером погоджено, перелік
 нових вимог і тестів визначено. Код ще не змінюється.
 
-### Етап 1. Парсер — обовʼязкова передумова
+### Етап 1. Парсер — залишкові зміни (після `603e115`)
 
-- [ ] **1.1.** Виправити обчислення `affected_houses` для тижня/місяця й
-  округів; додати тест на W51 і на зміну реєстру всередині періоду.
+- [x] **1.1.** Інваріант `affected_houses <= total_houses` виправлено в
+  `603e115`; живий W51 перевірено 22.12 (`14 884 / 14 884`). Зберегти
+  регресійні тести; застосувати аналогічний гейт до `monthly`.
 - [ ] **1.2.** Додати `build_monthly_stats` (календарний місяць, обʼєднання
-  будинків за весь місяць, `weeks[]`, `avg_hours_per_day`), запис
-  `stats/monthly.json` і `archive/stats/monthly/YYYY-MM.json`.
-- [ ] **1.3.** Додати `stats/index.json` із `path`/`sha256`/`period` для
-  архівів; зареєструвати `stats/monthly` та `stats/index` у маніфесті.
+  будинків за весь місяць, 4–5 календарних фрагментів `weeks[]`,
+  `avg_daily_hours_per_affected_house`), запис `stats/monthly.json` і
+  `archive/stats/monthly/YYYY-MM.json`, `finalize_monthly_stats`,
+  `_stats_ready` і заморожування місяця.
+- [ ] **1.3.** Додати архівні записи в `manifest.datasets`
+  (`stats/weekly/<YYYY-WNN>`, `stats/monthly/<YYYY-MM>`) із канонічним
+  SHA-256; зареєструвати `stats/monthly` у `SHOWCASE_DATASETS`. Окремий
+  `stats/index.json` — лише як альтернатива, тоді теж у маніфесті.
 - [ ] **1.4.** Налаштувати retention місячних архівів (≥14 місяців) і
-  переконатися, що місяць рахується до прибирання добових архівів.
+  переконатися, що місяць рахується до прибирання сирих архівів; передбачити
+  запас 35 діб (або `monthly_grace_days`) для повтору після збою.
 - [ ] **1.5.** Оновити `docs/21-stats-specification.md`, схеми, тести
   `tests/unit/test_analytics*.py`, `test_rollover.py`, `test_storage_status.py`;
   випустити контракт і оновити знімок у паблішері.
-- [ ] **1.6.** Перевірити живий W51: `affected_houses <= total_houses` для
-  всіх рядків; W50/W51 доступні в індексі з SHA-256; місяць за листопад/грудень
-  зʼявляється після першої ротації.
+- [ ] **1.6.** Перевірити: живий W51 валідний; W50/W51 є в маніфесті з
+  SHA-256; на 1-ше число наступного місяця `monthly` і його архів
+  зʼявляються, проходять гейт і заморожуються.
 
-**Критерій:** парсер віддає коректний `weekly`, `monthly`, `index` і
-`manifest`; усі тести зелені; без цього етапу публікація не стартує.
+**Критерій:** парсер віддає коректний `weekly`, `monthly` і `manifest` із
+SHA-256 архівів; усі тести зелені; без цього етапу публікація місячного
+дайджесту не стартує.
 
 ### Етап 2. Publisher: дані, період, гейт, dry-run
 
-- [ ] **2.1.** Додати `stats_source.py`: читає маніфест, `stats/index.json`,
-  вітрини й архіви, перевіряє SHA-256 і схеми; не змінює `SourceClient` і
-  щоденний `unknown_datasets`.
+- [ ] **2.1.** Додати `stats_source.py`: читає маніфест, вітрини й архіви
+  (`stats/weekly/<week>`, `stats/monthly/<month>` або `stats/index`), перевіряє
+  SHA-256 і схеми; не змінює `SourceClient` і щоденний `unknown_datasets`.
 - [ ] **2.2.** Додати підкоманду `stats-digest` (`--kind auto|weekly|monthly`,
   `--period`, `--dry-run`, `--force`, `--replace`); зареєструвати в CLI й
   [configuration](../04-reference/configuration.md), якщо потрібні змінні.

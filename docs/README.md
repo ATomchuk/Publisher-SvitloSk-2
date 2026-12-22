@@ -62,6 +62,7 @@
 | [02-spec/facebook](02-spec/facebook.md) | Канал Facebook: матеріали, Graph API, тексти, життєвий цикл |
 | [02-spec/data-feed](02-spec/data-feed.md) | Канал даних: контракт v1 і поточний v2 із heartbeat, свіжість |
 | [02-spec/stats-digest-plan](02-spec/stats-digest-plan.md) | План модуля статистичних дайджестів: контракт із парсером, тижневий і місячний випуски, етапи |
+| [02-spec/parser-stats-changes](02-spec/parser-stats-changes.md) | Бриф для Parser-SvitloSk-2: інваріант W51, monthly, SHA-256 архівів, retention |
 | [02-spec/material-keys](02-spec/material-keys.md) | Ключі матеріалів, ролі, правила стабільності |
 | [02-spec/material-states](02-spec/material-states.md) | Стани матеріалу, діаграма переходів, правила редагування й видалення |
 | [02-spec/state](02-spec/state.md) | Памʼять станів і звіт запуску: поля, атомарність, retention |

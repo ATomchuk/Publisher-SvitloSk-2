@@ -1,12 +1,31 @@
 # Історія змін
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-21
+> **Статус:** `implemented` · **Оновлено:** 2026-12-22
 > **Не є нормативним.** Актуальні вимоги — [реєстр вимог](../_data/requirements.yml),
 > [специфікації](../02-spec/) і [рішення](../05-decisions/README.md).
 
 Історія змін документації, дизайну й коду паблішера. Записи новіші — зверху.
 Цей файл замінює кореневий `CHANGELOG.md`: блок «стан готовності пакета» не
 перенесено, бо він суперечив коду на момент перенесення.
+
+---
+
+## 2026-12-22 — бриф змін парсера для статистичних дайджестів
+
+- Перевірено Parser `main` [`603e115`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/603e115)
+  і живий W51: інваріант `affected_houses <= total_houses` уже виправлено
+  (`14 884 / 14 884`, по округах `affected == total`); тиждень перезібрано
+  22.12. `stats/monthly.json` і `archive/stats/monthly` ще відсутні; архіви
+  `archive/stats/weekly/*` не входять у `manifest.datasets`.
+- Створено окремий бриф [parser-stats-changes](../02-spec/parser-stats-changes.md)
+  для Parser-SvitloSk-2: що вже зроблено, що додати (`monthly`, архіви,
+  SHA-256/маніфест, retention, `stats_guard` для місяця, тести), у яких
+  файлах і функціях, як перевірити.
+- Уточнено [stats-digest-plan](../02-spec/stats-digest-plan.md): виправлення
+  W51 позначено виконаним; виправлено метрику
+  `avg_daily_hours_per_affected_house`; `weeks[]` — календарні фрагменти
+  місяця, а не ISO-тижні; рекомендовано архівні записи безпосередньо в
+  `manifest.datasets`.
 
 ---
 
