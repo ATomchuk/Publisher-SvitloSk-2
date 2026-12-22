@@ -18,13 +18,34 @@
               "start_time": "09:00",
               "starts_at": "2026-12-22T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Велика Закузьминська",
                 "вул. Свободи",
                 "вул. Ченцових",
                 "пров. Їжакевича",
                 "пров. Свободи"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            },
+            {
+              "end_time": "16:30",
+              "ends_after_day": false,
+              "ends_at": "2026-12-22T16:30:00+02:00",
+              "id": "pl-UA68040390010084208-20261222T1030-441dd0",
+              "start_time": "10:30",
+              "starts_at": "2026-12-22T10:30:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Коліщенська",
+                "вул. Миру",
+                "вул. Наливайка",
+                "вул. Острозького",
+                "вул. Рудяка",
+                "вул. Сірка",
+                "вул. Смотрицьких"
               ],
               "time_status": "scheduled",
               "type": "planned"
@@ -97,7 +118,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-22T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Зарічна",
                 "вул. Миру",
@@ -124,7 +145,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-22T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Зарічна",
                 "вул. Колгоспна",
@@ -152,5 +173,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-22T11:03:16.753593+02:00"
+  "updated_at": "2026-12-22T11:21:30.102534+02:00"
 }
