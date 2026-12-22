@@ -8,8 +8,9 @@
   },
   "data_quality": {
     "empty_houses_addresses": {
-      "count": 1,
+      "count": 2,
       "examples": [
+        "pl-UA68040390180015357-20261223T0900-3cc5f3 вул. Лісова",
         "pl-UA68040390180015357-20261223T0900-3cc5f3 вул. Лісова"
       ]
     }
@@ -39,25 +40,25 @@
     },
     "planned/today": {
       "error": null,
-      "sha256": "defe0ddea04499848cd0c79c7a1950a1937a35d64f0564be7f9e26af55ae4b94",
+      "sha256": "361bdeaa3b6d6f18f07b1d7062e352e8e60ec63223664b56822e151aa98e08b3",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "23433cb587b486227e0065eff050850c067672ad48c4dbab42107a69e94ceef1",
+      "sha256": "a1957ef5a0b17c08c26358217c98d95413b7959b4c2e656973d97f2c72bef31b",
       "status": "ok"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-22T11:03:25.369087+02:00",
+  "finished_at": "2026-12-22T11:21:35.484181+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
     "facebook": {
       "created": 0,
       "deleted": 0,
-      "edited": 0,
-      "skipped": 2
+      "edited": 1,
+      "skipped": 1
     },
     "feed": {
       "created": 0,
@@ -68,18 +69,23 @@
     "telegram": {
       "created": 0,
       "deleted": 0,
-      "edited": 1,
-      "skipped": 6
+      "edited": 2,
+      "skipped": 5
     }
   },
   "result": "ok",
-  "run_id": "20261222T090325Z-520f2866",
-  "started_at": "2026-12-22T11:03:25.368492+02:00",
+  "run_id": "20261222T092135Z-8ef2eb49",
+  "started_at": "2026-12-22T11:21:35.483428+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
+    "stats/monthly",
+    "stats/monthly/2026-11",
     "stats/ops-weekly",
     "stats/weekly",
+    "stats/weekly/2026-W49",
+    "stats/weekly/2026-W50",
+    "stats/weekly/2026-W51",
     "subqueues/changes",
     "subqueues/registry",
     "subqueues/tree"
