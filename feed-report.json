@@ -49,7 +49,7 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-22T17:05:41.664589+02:00",
+  "finished_at": "2026-12-22T18:03:01.352538+02:00",
   "frozen_materials": [],
   "mode": "feed-only",
   "outputs": {
@@ -73,13 +73,11 @@
     }
   },
   "result": "ok",
-  "run_id": "20261222T150541Z-a3e21d1a",
-  "started_at": "2026-12-22T17:05:41.664037+02:00",
+  "run_id": "20261222T160301Z-ad3ee686",
+  "started_at": "2026-12-22T18:03:01.351952+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
-    "stats/monthly",
-    "stats/monthly/2026-11",
     "stats/ops-weekly",
     "stats/weekly",
     "stats/weekly/2026-W49",
