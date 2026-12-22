@@ -13754,7 +13754,7 @@
       },
       "event_uid": "pl-UA68040390540018842-20261222T0900-a3e4da",
       "first_seen_at": "2026-12-21T11:21:09.363147+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "planned",
@@ -13813,7 +13813,7 @@
       },
       "event_uid": "pl-UA68040390650033566-20261222T0900-ba4cf5",
       "first_seen_at": "2026-12-21T11:21:09.363147+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "planned",
@@ -14021,7 +14021,7 @@
       },
       "event_uid": "pl-UA68040390010084208-20261222T0900-07da5f",
       "first_seen_at": "2026-12-21T21:21:13.842747+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "planned",
@@ -14251,7 +14251,7 @@
       },
       "event_uid": "pl-UA68040390180015357-20261223T0900-3cc5f3",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "planned",
@@ -14393,7 +14393,7 @@
       },
       "event_uid": "pl-UA68040390260024774-20261223T0900-f4b658",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "planned",
@@ -14478,7 +14478,7 @@
       },
       "event_uid": "pl-UA68040390420060446-20261223T0900-d0721d",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "planned",
@@ -14557,7 +14557,7 @@
       },
       "event_uid": "pl-UA68040390470071335-20261223T0900-d48874",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "planned",
@@ -14731,7 +14731,7 @@
       },
       "event_uid": "pl-UA68040390540018842-20261223T0900-a3e4da",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "planned",
@@ -14822,7 +14822,7 @@
       },
       "event_uid": "pl-UA68040390330040669-20261223T0900-b8a9d5",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "planned",
@@ -14912,7 +14912,7 @@
       },
       "event_uid": "pl-UA68040390350044106-20261223T0900-c7552e",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "emergency",
@@ -15079,7 +15079,7 @@
       },
       "event_uid": "em-UA68040390100055340-20261222T0656-9e9258",
       "first_seen_at": "2026-12-22T07:03:02.846299+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "emergency",
@@ -15194,7 +15194,7 @@
       },
       "event_uid": "em-UA68040390140039734-20261222T0656-16b768",
       "first_seen_at": "2026-12-22T07:03:02.846299+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "planned",
@@ -15361,7 +15361,7 @@
       },
       "event_uid": "pl-UA68040390010084208-20261222T1030-441dd0",
       "first_seen_at": "2026-12-22T11:21:30.102534+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "emergency",
@@ -15444,7 +15444,7 @@
       },
       "event_uid": "em-UA68040390240069418-20261222T1145-1a537b",
       "first_seen_at": "2026-12-22T12:03:06.178938+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "emergency",
@@ -15542,9 +15542,9 @@
         "event_uid": "em-UA68040390220087696-20261222T1526-0896c7",
         "is_overdue": false,
         "kind": "emergency",
-        "resolved_at": null,
+        "resolved_at": "2026-12-22T16:02:43+02:00",
         "starts_at": "2026-12-22T15:26:00+02:00",
-        "state": "active",
+        "state": "restored",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "baglaivskyi",
@@ -15556,7 +15556,7 @@
       },
       "event_uid": "em-UA68040390220087696-20261222T1526-0896c7",
       "first_seen_at": "2026-12-22T15:32:55.792770+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "emergency",
@@ -15758,9 +15758,9 @@
         "event_uid": "em-UA68040390030028388-20261222T1526-b08e8f",
         "is_overdue": false,
         "kind": "emergency",
-        "resolved_at": null,
+        "resolved_at": "2026-12-22T16:02:43+02:00",
         "starts_at": "2026-12-22T15:26:00+02:00",
-        "state": "active",
+        "state": "restored",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "baglaivskyi",
@@ -15772,7 +15772,7 @@
       },
       "event_uid": "em-UA68040390030028388-20261222T1526-b08e8f",
       "first_seen_at": "2026-12-22T15:32:55.792770+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     },
     {
       "category": "emergency",
@@ -15993,9 +15993,9 @@
         "event_uid": "em-UA68040390360028046-20261222T1526-94c8bd",
         "is_overdue": false,
         "kind": "emergency",
-        "resolved_at": null,
+        "resolved_at": "2026-12-22T16:02:43+02:00",
         "starts_at": "2026-12-22T15:26:00+02:00",
-        "state": "active",
+        "state": "restored",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "baglaivskyi",
@@ -16007,24 +16007,24 @@
       },
       "event_uid": "em-UA68040390360028046-20261222T1526-94c8bd",
       "first_seen_at": "2026-12-22T15:32:55.792770+02:00",
-      "last_seen_at": "2026-12-22T15:33:00.805512+02:00"
+      "last_seen_at": "2026-12-22T16:03:12.100295+02:00"
     }
   ],
   "day_log_started_at": "2026-12-16T10:48:31.782107+02:00",
   "last_rotation_date": "2026-12-22",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-22T15:33:00.805512+02:00",
-    "source:emergency/tomorrow": "2026-12-22T15:33:00.805512+02:00",
-    "source:gpv/today": "2026-12-22T15:33:00.805512+02:00",
+    "source:emergency/today": "2026-12-22T16:03:12.100295+02:00",
+    "source:emergency/tomorrow": "2026-12-22T16:03:12.100295+02:00",
+    "source:gpv/today": "2026-12-22T16:03:12.100295+02:00",
     "source:gpv/tomorrow": "2026-12-21T23:05:45.681044+02:00",
-    "source:planned/today": "2026-12-22T15:33:00.805512+02:00",
-    "source:planned/tomorrow": "2026-12-22T15:33:00.805512+02:00"
+    "source:planned/today": "2026-12-22T16:03:12.100295+02:00",
+    "source:planned/tomorrow": "2026-12-22T16:03:12.100295+02:00"
   },
   "materials": [
     {
       "channel": "feed",
       "cleanup_attempts": 0,
-      "content_hash": "2a9e88db212cb4dec083c0237ebc1d6998bdb7cc4ec4968834fa71e93b95e8d7",
+      "content_hash": "c25bcc966ef5890bf0d52290a9a16690687fd12690c0c6aaf71a56b08f36134d",
       "event_uids": [
         "em-UA68040390030028388-20261222T1526-b08e8f",
         "em-UA68040390100055340-20261222T0656-9e9258",
@@ -16045,7 +16045,7 @@
         "pl-UA68040390650033566-20261222T0900-ba4cf5"
       ],
       "first_published_at": "2026-12-13T15:51:11.324943+02:00",
-      "last_edited_at": "2026-12-22T15:32:55.792770+02:00",
+      "last_edited_at": "2026-12-22T16:03:07.177035+02:00",
       "last_error": null,
       "material_key": "feed:daily_contract",
       "op_state": "active",
@@ -17506,14 +17506,14 @@
       "target_date": "2026-12-23"
     },
     {
-      "caption_hash": "903990f26c881c80079d4ada2eea88bba45d8218d031fa8ecf5c8166c4c74b14",
+      "caption_hash": "4661d7bd34c27a1ab49d6d38fbea461269f81f38de674879a5494b5780e7110d",
       "channel": "telegram",
       "cleanup_attempts": 0,
       "content_hash": "5973182bfd6469f92771fd8d683583c9f1d9330b1d3541ac353d8943f4ddf999",
       "design_version": "1.8",
       "event_uids": [],
       "first_published_at": "2026-12-22T12:03:14.051789+02:00",
-      "last_edited_at": "2026-12-22T15:33:00.805512+02:00",
+      "last_edited_at": "2026-12-22T16:03:12.100295+02:00",
       "last_error": null,
       "material_key": "telegram:monitor_status:2026-12-22",
       "op_state": "active",
