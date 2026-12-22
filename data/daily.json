@@ -11,27 +11,6 @@
         {
           "events": [
             {
-              "end_time": "16:30",
-              "ends_after_day": false,
-              "ends_at": "2026-12-22T16:30:00+02:00",
-              "id": "pl-UA68040390010084208-20261222T1030-441dd0",
-              "start_time": "10:30",
-              "starts_at": "2026-12-22T10:30:00+02:00",
-              "starts_before_day": false,
-              "state": "active",
-              "streets": [
-                "вул. Коліщенська",
-                "вул. Миру",
-                "вул. Наливайка",
-                "вул. Острозького",
-                "вул. Рудяка",
-                "вул. Сірка",
-                "вул. Смотрицьких"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            },
-            {
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-22T17:00:00+02:00",
@@ -46,6 +25,27 @@
                 "вул. Ченцових",
                 "пров. Їжакевича",
                 "пров. Свободи"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            },
+            {
+              "end_time": "16:30",
+              "ends_after_day": false,
+              "ends_at": "2026-12-22T16:30:00+02:00",
+              "id": "pl-UA68040390010084208-20261222T1030-441dd0",
+              "start_time": "10:30",
+              "starts_at": "2026-12-22T10:30:00+02:00",
+              "starts_before_day": false,
+              "state": "completed",
+              "streets": [
+                "вул. Коліщенська",
+                "вул. Миру",
+                "вул. Наливайка",
+                "вул. Острозького",
+                "вул. Рудяка",
+                "вул. Сірка",
+                "вул. Смотрицьких"
               ],
               "time_status": "scheduled",
               "type": "planned"
@@ -227,7 +227,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-22T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Зарічна",
                 "вул. Миру",
@@ -452,5 +452,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-22T16:03:07.177035+02:00"
+  "updated_at": "2026-12-22T16:21:28.839247+02:00"
 }
