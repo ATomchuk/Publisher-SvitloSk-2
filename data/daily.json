@@ -11,25 +11,6 @@
         {
           "events": [
             {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-22T17:00:00+02:00",
-              "id": "pl-UA68040390010084208-20261222T0900-07da5f",
-              "start_time": "09:00",
-              "starts_at": "2026-12-22T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "active",
-              "streets": [
-                "вул. Велика Закузьминська",
-                "вул. Свободи",
-                "вул. Ченцових",
-                "пров. Їжакевича",
-                "пров. Свободи"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            },
-            {
               "end_time": "16:30",
               "ends_after_day": false,
               "ends_at": "2026-12-22T16:30:00+02:00",
@@ -46,6 +27,25 @@
                 "вул. Рудяка",
                 "вул. Сірка",
                 "вул. Смотрицьких"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            },
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-22T17:00:00+02:00",
+              "id": "pl-UA68040390010084208-20261222T0900-07da5f",
+              "start_time": "09:00",
+              "starts_at": "2026-12-22T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "completed",
+              "streets": [
+                "вул. Велика Закузьминська",
+                "вул. Свободи",
+                "вул. Ченцових",
+                "пров. Їжакевича",
+                "пров. Свободи"
               ],
               "time_status": "scheduled",
               "type": "planned"
@@ -170,7 +170,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-22T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Зарічна",
                 "вул. Колгоспна",
@@ -212,26 +212,6 @@
               ],
               "time_status": "scheduled",
               "type": "planned"
-            },
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-23T17:00:00+02:00",
-              "id": "pl-UA68040390180015357-20261223T0900-3cc5f3",
-              "start_time": "09:00",
-              "starts_at": "2026-12-23T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "canceled",
-              "streets": [
-                "вул. Лісова",
-                "вул. Люмирецька",
-                "вул. Приймацька",
-                "вул. Річкова",
-                "вул. Садова",
-                "вул. Центральна"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
             }
           ],
           "id": "UA68040390180015357",
@@ -249,22 +229,6 @@
               "starts_at": "2026-12-23T09:00:00+02:00",
               "starts_before_day": false,
               "state": "upcoming",
-              "streets": [
-                "вул. Зеленецька",
-                "вул. Лісова"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            },
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-23T17:00:00+02:00",
-              "id": "pl-UA68040390260024774-20261223T0900-f4b658",
-              "start_time": "09:00",
-              "starts_at": "2026-12-23T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "canceled",
               "streets": [
                 "вул. Зеленецька",
                 "вул. Лісова"
@@ -294,22 +258,6 @@
               ],
               "time_status": "scheduled",
               "type": "planned"
-            },
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-23T17:00:00+02:00",
-              "id": "pl-UA68040390330040669-20261223T0900-b8a9d5",
-              "start_time": "09:00",
-              "starts_at": "2026-12-23T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "canceled",
-              "streets": [
-                "вул. Базарна",
-                "вул. Центральна"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
             }
           ],
           "id": "UA68040390330040669",
@@ -327,22 +275,6 @@
               "starts_at": "2026-12-23T09:00:00+02:00",
               "starts_before_day": false,
               "state": "upcoming",
-              "streets": [
-                "вул. Зарічна",
-                "вул. Центральна"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            },
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-23T17:00:00+02:00",
-              "id": "pl-UA68040390350044106-20261223T0900-c7552e",
-              "start_time": "09:00",
-              "starts_at": "2026-12-23T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "canceled",
               "streets": [
                 "вул. Зарічна",
                 "вул. Центральна"
@@ -372,22 +304,6 @@
               ],
               "time_status": "scheduled",
               "type": "planned"
-            },
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-23T17:00:00+02:00",
-              "id": "pl-UA68040390420060446-20261223T0900-d0721d",
-              "start_time": "09:00",
-              "starts_at": "2026-12-23T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "canceled",
-              "streets": [
-                "вул. Молодіжна",
-                "вул. Пушкіна"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
             }
           ],
           "id": "UA68040390420060446",
@@ -405,22 +321,6 @@
               "starts_at": "2026-12-23T09:00:00+02:00",
               "starts_before_day": false,
               "state": "upcoming",
-              "streets": [
-                "вул. Корольова",
-                "вул. Садибна"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            },
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-23T17:00:00+02:00",
-              "id": "pl-UA68040390470071335-20261223T0900-d48874",
-              "start_time": "09:00",
-              "starts_at": "2026-12-23T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "canceled",
               "streets": [
                 "вул. Корольова",
                 "вул. Садибна"
@@ -454,26 +354,6 @@
               ],
               "time_status": "scheduled",
               "type": "planned"
-            },
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-23T17:00:00+02:00",
-              "id": "pl-UA68040390540018842-20261223T0900-a3e4da",
-              "start_time": "09:00",
-              "starts_at": "2026-12-23T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "canceled",
-              "streets": [
-                "вул. Зарічна",
-                "вул. Миру",
-                "вул. Острозького",
-                "вул. Перемоги",
-                "вул. Центральна",
-                "вул. Шевченка"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
             }
           ],
           "id": "UA68040390540018842",
@@ -488,5 +368,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-22T12:03:06.178938+02:00"
+  "updated_at": "2026-12-22T13:53:56.876699+02:00"
 }
