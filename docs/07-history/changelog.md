@@ -10,6 +10,46 @@
 
 ---
 
+## 2026-12-22 — статистика: контракт 1.1, stats_source і гейт
+
+- **Parser (`4c84f41`, `6d59bbe`):** додано місячну аналітику, архіви
+  `stats/weekly/<week>`/`stats/monthly/<month>` із канонічним SHA-256,
+  `data_contract 1.1`, `stats-monthly.schema.json`, retention 35 діб / 14
+  місяців. У `6d59bbe` закрито зауваження ревʼю: частковий місяць не
+  заморожується завчасно, `unique_houses_*` канонізуються зі збереженням
+  `unmatched`, `weeks[].coverage` враховує всі три контури, бітий UTF-8 не
+  валить маніфест, знімки `subqueues` захищено до заморозки місяця.
+- **Живий стан:** маніфест 22.12 15:02 віддає `data_contract 1.1`,
+  `stats/monthly`, `stats/monthly/2026-11` і `stats/weekly/2026-W49…W51`;
+  SHA-256 збігається з канонічним. `StatsSource` наживо: W51 проходить
+  integrity/gate, `2026-11` проходить integrity, але гейт блокує (`1/30`) —
+  це перехідний старий артефакт, `recompute_frozen: true`; його треба
+  пересобрати або прибрати.
+- **Контракт Publisher:** `sync_parser_contract.py` тепер вендорить 7 схем,
+  включно зі `stats-weekly.schema.json` і `stats-monthly.schema.json`;
+  знімок і `CONTRACT.lock.yml` оновлено на `6d59bbe`; `CONTRACT.md`,
+  `schemas/parser/README.md`, `source-contract.md` і `REQ-SRC-008` —
+  актуальні (`minor: 1`).
+- **Код Publisher:** додано [`stats_source.py`](../../src/publisher/stats_source.py)
+  (архів має пріоритет, перевірка шляху, схеми, періоду, статусу, SHA;
+  fallback лише за відсутності архівного запису) і
+  [`stats_digest.py`](../../src/publisher/stats_digest.py) (очікуваний
+  період, гейт повноти й інваріантів, DST-межі 25/175/775,
+  `GateDecision`). Додано `REQ-STATS-001`, `REQ-STATS-002`, `INV-STATS-001`.
+- **Документація:** [stats-digest-plan](../02-spec/stats-digest-plan.md) і
+  [parser-stats-changes](../02-spec/parser-stats-changes.md) вирівняно з
+  фактичним контрактом: `expected_days`, `avg_daily_hours_per_affected_house`,
+  `4–6` фрагментів, `25/175/775`, без `days_in_month`/`avg_hours_per_day`,
+  етапи 2.1 і 2.4 позначено виконаними; roadmap/README — дайджести в роботі.
+- **Перевірки:** 19 нових тестів `stats_source`/гейту (29 разом із
+  канонічними, source і parser-contract) — passed; `ruff check`,
+  `ruff format --check`, `mypy src tools`, `doc_contract`, `check_docs`,
+  `term_lint`, `term_render --check`, `sync_parser_contract --local-only/--check`
+  — зелені. Повний локальний pytest обмежений sandbox (`tmp_path`/Playwright);
+  це не змінює обсяг нових тестів.
+
+---
+
 ## 2026-12-22 — бриф змін парсера для статистичних дайджестів
 
 - Перевірено Parser `main` [`603e115`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/603e115)

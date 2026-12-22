@@ -1,6 +1,6 @@
 # Контракт із парсером
 
-> **Статус:** нормативний · **ADR:** [ADR-0008](../../docs/05-decisions/ADR-0008-parser-contract.md) · **Оновлено:** 2026-12-19
+> **Статус:** нормативний · **ADR:** [ADR-0008](../../docs/05-decisions/ADR-0008-parser-contract.md) · **Оновлено:** 2026-12-22
 
 `Parser-SvitloSk-2` — першоджерело даних і власник контракту. Паблішер залежить
 **лише від контракту**, не від коду парсера: маніфест, JSON-схеми, канонічний
@@ -10,7 +10,8 @@ SHA-256 і правила статусів.
 
 | Файл | Роль |
 |---|---|
-| `manifest.schema.json`, `address-slice.schema.json`, `gpv-slice.schema.json`, `community-profile.schema.json`, `status.schema.json` | знімок схем парсера, за якими валідується кожен запуск (`src/publisher/validation.py`) |
+| `manifest.schema.json`, `address-slice.schema.json`, `gpv-slice.schema.json`, `community-profile.schema.json`, `status.schema.json` | знімок схем парсера, за якими валідується щоденний запуск (`src/publisher/source.py`) |
+| `stats-weekly.schema.json`, `stats-monthly.schema.json` | схеми статистичних дайджестів; використовує `src/publisher/stats_source.py` |
 | [`CONTRACT.lock.yml`](CONTRACT.lock.yml) | лок: репозиторій, гілка, коміт, час завантаження, хеш кожного файлу, очікувана версія маніфесту |
 | цей файл | правила оновлення й перевірки |
 
@@ -43,9 +44,11 @@ uv run python tools/sync_parser_contract.py --write
 ## 4. Сумісність
 
 1. `schema_version: "1.0"` у маніфесті — поточна версія контракту.
-2. Парсер віддає `data_contract: {major: 1, minor: 0}` (2026-12-19); паблішер
-   приймає лише `major: 1`; невідомий major — fail-closed (дані не
-   публікуються). Без поля паблішер працює як раніше.
+2. Парсер віддає `data_contract: {major: 1, minor: 1}` (2026-12-22,
+   `4c84f41`); паблішер приймає `major: 1` з будь-яким `minor`; невідомий
+   major — fail-closed (дані не публікуються). Без поля паблішер працює як
+   раніше. `minor: 1` додає `stats/monthly` і архівні ключі
+   `stats/weekly/<week>`/`stats/monthly/<month>`.
 3. Ламаючі зміни контракту робляться синхронно в обох репозиторіях: спочатку
    знімок і код паблішера, потім перехід парсера. Старе поле не прибирається
    без 90 діб попередження.

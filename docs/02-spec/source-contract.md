@@ -74,8 +74,9 @@ sha256_of_dataset(x) = lowercase_hex(sha256(canonical_bytes(x)))
 `data_contract: {major, minor}`. Паблішер приймає лише `major: 1` (`minor` —
 будь-який); невідомий `major` або некоректне поле — `SchemaInvalid`, запуск
 `failed` без публікацій; без поля працює як раніше (`REQ-SRC-008`). Стан
-2026-12-19: парсер віддає `{major: 1, minor: 0}`, паблішер читає поле
-(`741bbc8`), знімок схем і лок оновлено.
+2026-12-22: парсер віддає `{major: 1, minor: 1}` (`4c84f41`), паблішер читає
+поле з 2026-12-19 (`741bbc8`), а знімок схем і лок оновлено на `6d59bbe`
+(7 схем, включно зі `stats-weekly.schema.json` і `stats-monthly.schema.json`).
 
 ## 5. Статуси даних
 
@@ -169,4 +170,4 @@ sha256_of_dataset(x) = lowercase_hex(sha256(canonical_bytes(x)))
 | `stale`, `canceled` дають заморожування й алерт | ✅ 2026-12-16: алерт «набори даних не підтверджені»; тихі статуси — `ok` і `waiting` |
 | Профіль громади — єдине джерело назв і ідентичності | ✅ 2026-12-16: заголовок міста й `community.id` у фіді беруться з профілю; без профілю фід не публікується (fail-closed) |
 | Знімок контракту з локом і drift-чек ([ADR-0008](../05-decisions/ADR-0008-parser-contract.md), `accepted`) | ✅ 2026-12-16: `schemas/parser/CONTRACT.lock.yml` + `tools/sync_parser_contract.py` (`--local-only` у CI, `--check` щодня в `parser-contract-drift.yml`). ✅ 2026-12-19: зміни для парсера реалізовано ([parser-changes](parser-changes.md)); знімок і лок оновлено (`741bbc8`), `--check` на `925dd3a` — drift не виявлено |
-| `data_contract` у маніфесті | ✅ 2026-12-19: парсер віддає `{major: 1, minor: 0}`; паблішер приймає лише `major: 1`, інший — fail-closed; без поля — як раніше (`REQ-SRC-008`) |
+| `data_contract` у маніфесті | ✅ 2026-12-22: парсер віддає `{major: 1, minor: 1}`; паблішер приймає `major: 1` з будь-яким `minor`, інший major — fail-closed; без поля — як раніше (`REQ-SRC-008`) |

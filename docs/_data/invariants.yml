@@ -40,6 +40,13 @@ invariants:
     check: {type: test, refs: [tests/test_feed.py, tests/test_telegram_materials.py]}
     requirements: [REQ-SRC-005, REQ-SRC-007]
 
+  - id: INV-STATS-001
+    statement: "Невалідний або частковий stats (порушення маніфесту, схеми, SHA, періоду чи числових інваріантів) не проходить гейт і не потрапляє в автоматичний дайджест"
+    scope: "stats_source → гейт якості"
+    severity: critical
+    check: {type: test, refs: [tests/test_stats_source.py, tests/test_stats_digest.py]}
+    requirements: [REQ-STATS-001, REQ-STATS-002]
+
   - id: INV-TEL-001
     statement: "До 12:00 Europe/Kyiv прогнозних матеріалів не існує"
     scope: "Telegram, Facebook"

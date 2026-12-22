@@ -1,0 +1,1096 @@
+{
+  "schema_version": "1.0",
+  "community_id": "UA68040390000011141",
+  "month": "2026-11",
+  "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "covered_days": 1,
+    "expected_days": 30,
+    "missing_days": [
+      "2026-11-01",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07",
+      "2026-11-08",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29"
+    ],
+    "recompute_frozen": true
+  },
+  "generated_at": "2026-12-22T11:21:00+02:00",
+  "finalized_at": "2026-12-22T11:21:00+02:00",
+  "revision": 1,
+  "status": "ok",
+  "weeks": [
+    {
+      "from": "2026-11-01",
+      "to": "2026-11-01",
+      "covered_days": 0,
+      "expected_days": 1,
+      "coverage": "missing",
+      "combined_avg_daily_hours_per_affected_house": null,
+      "gpv_avg_daily_outage_hours": null
+    },
+    {
+      "from": "2026-11-02",
+      "to": "2026-11-08",
+      "covered_days": 0,
+      "expected_days": 7,
+      "coverage": "missing",
+      "combined_avg_daily_hours_per_affected_house": null,
+      "gpv_avg_daily_outage_hours": null
+    },
+    {
+      "from": "2026-11-09",
+      "to": "2026-11-15",
+      "covered_days": 0,
+      "expected_days": 7,
+      "coverage": "missing",
+      "combined_avg_daily_hours_per_affected_house": null,
+      "gpv_avg_daily_outage_hours": null
+    },
+    {
+      "from": "2026-11-16",
+      "to": "2026-11-22",
+      "covered_days": 0,
+      "expected_days": 7,
+      "coverage": "missing",
+      "combined_avg_daily_hours_per_affected_house": null,
+      "gpv_avg_daily_outage_hours": null
+    },
+    {
+      "from": "2026-11-23",
+      "to": "2026-11-29",
+      "covered_days": 0,
+      "expected_days": 7,
+      "coverage": "missing",
+      "combined_avg_daily_hours_per_affected_house": null,
+      "gpv_avg_daily_outage_hours": null
+    },
+    {
+      "from": "2026-11-30",
+      "to": "2026-11-30",
+      "covered_days": 1,
+      "expected_days": 1,
+      "coverage": "complete",
+      "combined_avg_daily_hours_per_affected_house": 7.6,
+      "gpv_avg_daily_outage_hours": 7.4
+    }
+  ],
+  "emergency": {
+    "data_available": true,
+    "coverage": "partial",
+    "events_count": 0,
+    "canceled_count": 0,
+    "affected_settlements": 0,
+    "unique_houses_month": 0,
+    "house_outage_occurrences": 0,
+    "total_house_hours": 0,
+    "avg_hours_per_affected_house": 0.0,
+    "open_ended_events_count": 0,
+    "estimated_open_ended_house_hours": 0,
+    "affected_addresses_pct": 0.0,
+    "telemetry_issues_count": 0,
+    "peak_day": {
+      "date": "2026-11-30",
+      "unique_houses": 0,
+      "total_house_hours": 0
+    },
+    "top_settlements": [],
+    "days": [
+      {
+        "date": "2026-11-01",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-02",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-03",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-04",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-05",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-06",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-07",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-08",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-09",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-10",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-11",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-12",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-13",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-14",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-15",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-16",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-17",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-18",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-19",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-20",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-21",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-22",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-23",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-24",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-25",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-26",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-27",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-28",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-29",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-30",
+        "data_available": true,
+        "events_count": 0,
+        "unique_houses": 0,
+        "avg_hours_per_house": 0.0,
+        "total_house_hours": 0
+      }
+    ],
+    "summary_text": "Аварійні за місяць 01–30.11.2026: 0 подій у 0 н.п., зачеплено 0 унікальних будинків (0.0 будинко-годин)."
+  },
+  "planned": {
+    "data_available": true,
+    "coverage": "partial",
+    "events_count": 4,
+    "canceled_count": 0,
+    "affected_settlements": 3,
+    "unique_houses_month": 55,
+    "house_outage_occurrences": 55,
+    "total_house_hours": 397.0,
+    "avg_hours_per_affected_house": 7.2,
+    "open_ended_events_count": 0,
+    "estimated_open_ended_house_hours": 0,
+    "affected_addresses_pct": 0.4,
+    "telemetry_issues_count": 0,
+    "peak_day": {
+      "date": "2026-11-30",
+      "unique_houses": 55,
+      "total_house_hours": 397.0
+    },
+    "top_settlements": [
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "events_count": 2,
+        "unique_houses_month": 49,
+        "total_house_hours": 353.0
+      },
+      {
+        "settlement_id": "UA68040390540018842",
+        "settlement": "с. Попівці",
+        "events_count": 1,
+        "unique_houses_month": 4,
+        "total_house_hours": 28.0
+      },
+      {
+        "settlement_id": "UA68040390130030445",
+        "settlement": "с. Воронківці",
+        "events_count": 1,
+        "unique_houses_month": 2,
+        "total_house_hours": 16.0
+      }
+    ],
+    "days": [
+      {
+        "date": "2026-11-01",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-02",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-03",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-04",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-05",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-06",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-07",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-08",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-09",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-10",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-11",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-12",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-13",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-14",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-15",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-16",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-17",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-18",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-19",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-20",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-21",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-22",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-23",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-24",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-25",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-26",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-27",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-28",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-29",
+        "data_available": false,
+        "events_count": null,
+        "unique_houses": null,
+        "avg_hours_per_house": null,
+        "total_house_hours": null
+      },
+      {
+        "date": "2026-11-30",
+        "data_available": true,
+        "events_count": 4,
+        "unique_houses": 55,
+        "avg_hours_per_house": 7.2,
+        "total_house_hours": 397.0
+      }
+    ],
+    "summary_text": "Планові за місяць 01–30.11.2026 (зафіксовано до закриття діб): 4 подій у 3 н.п., зачеплено 55 унікальних будинків (397.0 будинко-годин)."
+  },
+  "gpv": {
+    "data_available": true,
+    "coverage": "partial",
+    "duration_semantics": "wall_clock_capsules_30m",
+    "covered_days": 1,
+    "avg_daily_outage_hours": 7.4,
+    "total_hours_by_subqueue": {
+      "1.1": 7.0,
+      "1.2": 8.0,
+      "2.1": 7.0,
+      "2.2": 8.0,
+      "3.1": 6.0,
+      "3.2": 6.0,
+      "4.1": 8.0,
+      "4.2": 8.0,
+      "5.1": 8.0,
+      "5.2": 7.0,
+      "6.1": 9.0,
+      "6.2": 7.0
+    },
+    "days": [
+      {
+        "date": "2026-11-01",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-02",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-03",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-04",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-05",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-06",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-07",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-08",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-09",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-10",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-11",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-12",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-13",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-14",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-15",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-16",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-17",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-18",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-19",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-20",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-21",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-22",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-23",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-24",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-25",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-26",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-27",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-28",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-29",
+        "data_available": false,
+        "canceled": false,
+        "avg_outage_hours": null
+      },
+      {
+        "date": "2026-11-30",
+        "data_available": true,
+        "canceled": false,
+        "avg_outage_hours": 7.4
+      }
+    ],
+    "affected_houses_month": 14512,
+    "total_house_hours": 109885.0,
+    "avg_hours_per_affected_house": 7.6,
+    "registry_reference_version": "2026-11-23",
+    "telemetry_issues_count": 0,
+    "summary_text": "ГПВ за місяць 01–30.11.2026: у середньому 7.4 капсуло-год/добу по громаді (1/30 діб)."
+  },
+  "combined": {
+    "data_available": true,
+    "coverage": "partial",
+    "total_registry_houses": 14512,
+    "affected_houses_month": 14512,
+    "affected_addresses_pct": 100.0,
+    "total_house_hours": 110036.0,
+    "avg_hours_per_affected_house": 7.6,
+    "overlap_house_hours": 246.0,
+    "unmatched_event_houses": 1,
+    "registry_reference_version": "2026-11-23",
+    "by_okruh": [
+      {
+        "okruh_id": "city_center",
+        "okruh_name": "м. Старокостянтинів",
+        "total_houses": 6047,
+        "affected_houses": 6047,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 46627.0,
+        "avg_hours_per_house": 7.7
+      },
+      {
+        "okruh_id": "pashkovetskyi",
+        "okruh_name": "Пашковецький старостинський округ",
+        "total_houses": 823,
+        "affected_houses": 823,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 6728.0,
+        "avg_hours_per_house": 8.2
+      },
+      {
+        "okruh_id": "velykocherniatynskyi",
+        "okruh_name": "Великочернятинський старостинський округ",
+        "total_houses": 569,
+        "affected_houses": 569,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 4552.0,
+        "avg_hours_per_house": 8.0
+      },
+      {
+        "okruh_id": "samchykivskyi",
+        "okruh_name": "Самчиківський старостинський округ",
+        "total_houses": 613,
+        "affected_houses": 613,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 4291.0,
+        "avg_hours_per_house": 7.0
+      },
+      {
+        "okruh_id": "irshykivskyi",
+        "okruh_name": "Іршиківський старостинський округ",
+        "total_houses": 425,
+        "affected_houses": 425,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 3825.0,
+        "avg_hours_per_house": 9.0
+      },
+      {
+        "okruh_id": "sakhnovetskyi",
+        "okruh_name": "Сахновецький старостинський округ",
+        "total_houses": 498,
+        "affected_houses": 498,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 3777.0,
+        "avg_hours_per_house": 7.6
+      },
+      {
+        "okruh_id": "hryhorivskyi",
+        "okruh_name": "Григорівський старостинський округ",
+        "total_houses": 511,
+        "affected_houses": 511,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 3587.0,
+        "avg_hours_per_house": 7.0
+      },
+      {
+        "okruh_id": "radkovetskyi",
+        "okruh_name": "Радковецький старостинський округ",
+        "total_houses": 377,
+        "affected_houses": 377,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 3393.0,
+        "avg_hours_per_house": 9.0
+      },
+      {
+        "okruh_id": "krasnosilskyi",
+        "okruh_name": "Красносільський старостинський округ",
+        "total_houses": 425,
+        "affected_houses": 425,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 3078.0,
+        "avg_hours_per_house": 7.2
+      },
+      {
+        "okruh_id": "ohiivskyi",
+        "okruh_name": "Огіївський старостинський округ",
+        "total_houses": 332,
+        "affected_houses": 332,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 2986.0,
+        "avg_hours_per_house": 9.0
+      },
+      {
+        "okruh_id": "vesnianskyi",
+        "okruh_name": "Веснянський старостинський округ",
+        "total_houses": 405,
+        "affected_houses": 405,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 2835.0,
+        "avg_hours_per_house": 7.0
+      },
+      {
+        "okruh_id": "baglaivskyi",
+        "okruh_name": "Баглаївський старостинський округ",
+        "total_houses": 403,
+        "affected_houses": 403,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 2821.0,
+        "avg_hours_per_house": 7.0
+      },
+      {
+        "okruh_id": "voronkovetskyi",
+        "okruh_name": "Воронковецький старостинський округ",
+        "total_houses": 393,
+        "affected_houses": 393,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 2761.0,
+        "avg_hours_per_house": 7.0
+      },
+      {
+        "okruh_id": "penkivskyi",
+        "okruh_name": "Пеньківський старостинський округ",
+        "total_houses": 455,
+        "affected_houses": 455,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 2730.0,
+        "avg_hours_per_house": 6.0
+      },
+      {
+        "okruh_id": "velykomatsevytskyi",
+        "okruh_name": "Великомацевицький старостинський округ",
+        "total_houses": 285,
+        "affected_houses": 285,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 2565.0,
+        "avg_hours_per_house": 9.0
+      },
+      {
+        "okruh_id": "bereznenskyi",
+        "okruh_name": "Березненський старостинський округ",
+        "total_houses": 400,
+        "affected_houses": 400,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 2400.0,
+        "avg_hours_per_house": 6.0
+      },
+      {
+        "okruh_id": "hubchanskyi",
+        "okruh_name": "Губчанський старостинський округ",
+        "total_houses": 384,
+        "affected_houses": 384,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 2304.0,
+        "avg_hours_per_house": 6.0
+      },
+      {
+        "okruh_id": "rosolivetskyi",
+        "okruh_name": "Росолівецький старостинський округ",
+        "total_houses": 257,
+        "affected_houses": 257,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 2056.0,
+        "avg_hours_per_house": 8.0
+      },
+      {
+        "okruh_id": "reshnivetskyi",
+        "okruh_name": "Решнівецький старостинський округ",
+        "total_houses": 210,
+        "affected_houses": 210,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 1700.0,
+        "avg_hours_per_house": 8.1
+      },
+      {
+        "okruh_id": "stetskivskyi",
+        "okruh_name": "Стецьківський старостинський округ",
+        "total_houses": 259,
+        "affected_houses": 259,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 1659.0,
+        "avg_hours_per_house": 6.4
+      },
+      {
+        "okruh_id": "volytse_kerekeshynskyi",
+        "okruh_name": "Волице-Керекешинський старостинський округ",
+        "total_houses": 157,
+        "affected_houses": 157,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 1234.0,
+        "avg_hours_per_house": 7.9
+      },
+      {
+        "okruh_id": "verborodynskyi",
+        "okruh_name": "Вербородинський старостинський округ",
+        "total_houses": 172,
+        "affected_houses": 172,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 1204.0,
+        "avg_hours_per_house": 7.0
+      },
+      {
+        "okruh_id": "kapustynskyi",
+        "okruh_name": "Капустинський старостинський округ",
+        "total_houses": 112,
+        "affected_houses": 112,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 918.0,
+        "avg_hours_per_house": 8.2
+      }
+    ],
+    "unmatched_by_street": [
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "street": "вул. алея Хохтіф",
+        "unmatched_houses_count": 1,
+        "sample_houses": [
+          "14/1"
+        ]
+      }
+    ],
+    "summary_text": "Сукупно за місяць 01–30.11.2026: 14 512 з 14 512 будинків (100.0%) зачеплено; 110036.0 будинко-год.",
+    "avg_daily_hours_per_affected_house": 7.6
+  }
+}

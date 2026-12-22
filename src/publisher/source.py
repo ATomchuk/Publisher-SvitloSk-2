@@ -172,6 +172,56 @@ class SourceSnapshot:
     data_contract: DataContract | None = None
 
 
+def parse_manifest(raw: Any, validator: SchemaValidator) -> Manifest:
+    """Validate a raw parser manifest and convert it to :class:`Manifest`."""
+    if not isinstance(raw, dict):
+        raise SourceUnavailable("manifest is not a JSON object")
+    errors = validator.validate_parser("manifest.schema.json", raw)
+    if errors:
+        raise SchemaInvalid(f"manifest schema: {errors[0]}")
+    data_contract: DataContract | None = None
+    raw_contract = raw.get("data_contract")
+    if raw_contract is not None:
+        if not isinstance(raw_contract, dict):
+            raise SchemaInvalid("manifest data_contract: expected object")
+        major = raw_contract.get("major")
+        minor = raw_contract.get("minor")
+        if (
+            not isinstance(major, int)
+            or isinstance(major, bool)
+            or not isinstance(minor, int)
+            or isinstance(minor, bool)
+            or minor < 0
+        ):
+            raise SchemaInvalid("manifest data_contract: invalid major/minor version")
+        if major != SUPPORTED_DATA_CONTRACT_MAJOR:
+            raise SchemaInvalid(
+                f"manifest data_contract: unsupported major={major} "
+                f"(supported major={SUPPORTED_DATA_CONTRACT_MAJOR})"
+            )
+        data_contract = DataContract(major=major, minor=minor)
+    entries: dict[str, ManifestEntry] = {}
+    raw_datasets = raw.get("datasets")
+    if not isinstance(raw_datasets, dict):
+        raise SchemaInvalid("manifest schema: datasets is not an object")
+    for key, value in raw_datasets.items():
+        if not isinstance(value, dict):
+            continue
+        entries[str(key)] = ManifestEntry(
+            path=str(value.get("path", "")),
+            sha256=str(value.get("sha256", "")),
+            date=value.get("date") if isinstance(value.get("date"), str) else None,
+            status=str(value.get("status", "")),
+            schema_version=str(value.get("schema_version", "")) or None,
+        )
+    generated_at = raw.get("generated_at")
+    return Manifest(
+        entries=entries,
+        generated_at=generated_at if isinstance(generated_at, str) else None,
+        data_contract=data_contract,
+    )
+
+
 class SourceClient:
     """Reads the parser source and verifies every used dataset (fail-closed)."""
 
@@ -188,52 +238,7 @@ class SourceClient:
     def load_manifest(self) -> Manifest:
         """Fetch and schema-validate the manifest; raise on any failure."""
         raw = self._data.fetch_json(MANIFEST_PATH)
-        if not isinstance(raw, dict):
-            raise SourceUnavailable("manifest is not a JSON object")
-        errors = self._validator.validate_parser("manifest.schema.json", raw)
-        if errors:
-            raise SchemaInvalid(f"manifest schema: {errors[0]}")
-        data_contract: DataContract | None = None
-        raw_contract = raw.get("data_contract")
-        if raw_contract is not None:
-            if not isinstance(raw_contract, dict):
-                raise SchemaInvalid("manifest data_contract: expected object")
-            major = raw_contract.get("major")
-            minor = raw_contract.get("minor")
-            if (
-                not isinstance(major, int)
-                or isinstance(major, bool)
-                or not isinstance(minor, int)
-                or isinstance(minor, bool)
-                or minor < 0
-            ):
-                raise SchemaInvalid("manifest data_contract: invalid major/minor version")
-            if major != SUPPORTED_DATA_CONTRACT_MAJOR:
-                raise SchemaInvalid(
-                    f"manifest data_contract: unsupported major={major} "
-                    f"(supported major={SUPPORTED_DATA_CONTRACT_MAJOR})"
-                )
-            data_contract = DataContract(major=major, minor=minor)
-        entries: dict[str, ManifestEntry] = {}
-        raw_datasets = raw.get("datasets")
-        if not isinstance(raw_datasets, dict):
-            raise SchemaInvalid("manifest schema: datasets is not an object")
-        for key, value in raw_datasets.items():
-            if not isinstance(value, dict):
-                continue
-            entries[str(key)] = ManifestEntry(
-                path=str(value.get("path", "")),
-                sha256=str(value.get("sha256", "")),
-                date=value.get("date") if isinstance(value.get("date"), str) else None,
-                status=str(value.get("status", "")),
-                schema_version=str(value.get("schema_version", "")) or None,
-            )
-        generated_at = raw.get("generated_at")
-        return Manifest(
-            entries=entries,
-            generated_at=generated_at if isinstance(generated_at, str) else None,
-            data_contract=data_contract,
-        )
+        return parse_manifest(raw, self._validator)
 
     def verify_dataset(self, key: str, ctx: RunContext, manifest: Manifest) -> DatasetResult:
         """Run the six verification steps for one used dataset key."""

@@ -79,7 +79,26 @@ requirements:
     tests: [tests/test_source.py::test_manifest_without_data_contract_is_accepted, tests/test_source.py::test_manifest_data_contract_major_1_is_accepted, tests/test_source.py::test_manifest_data_contract_unsupported_major_fails_closed]
     adr: [ADR-0008]
     spec: 02-spec/source-contract.md
-    notes: "DataContract(major, minor) у Manifest/SourceSnapshot; SUPPORTED_DATA_CONTRACT_MAJOR = 1; невідомий major → SchemaInvalid, запуск failed без публікацій. Поле необовʼязкове: без нього поведінка не змінюється. Парсер віддає {major:1, minor:0} з 2026-12-19 (коміт d25748d)."
+    notes: "DataContract(major, minor) у Manifest/SourceSnapshot; SUPPORTED_DATA_CONTRACT_MAJOR = 1; невідомий major → SchemaInvalid, запуск failed без публікацій. Поле необовʼязкове: без нього поведінка не змінюється. Парсер віддає {major:1, minor:0} з 2026-12-19 (d25748d), {major:1, minor:1} з 2026-12-22 (4c84f41)."
+
+  # ---------------------------------------------------------------- статистика
+  - id: REQ-STATS-001
+    title: "stats_source читає stats/weekly і stats/monthly з маніфесту, перевіряє шлях, схему, період, статус і канонічний SHA-256; архів має пріоритет, а помилка цілісності не дає тихого fallback"
+    status: implemented
+    coverage: full
+    tests: [tests/test_stats_source.py]
+    invariants: [INV-STATS-001]
+    spec: 02-spec/stats-digest-plan.md
+    notes: "Станом на 6d59bbe stats-weekly.schema.json і stats-monthly.schema.json у знімку схем; stats_source не змінює SourceClient.USED_KEYS і не впливає на щоденні набори."
+
+  - id: REQ-STATS-002
+    title: "Гейт якості пропускає лише повний очікуваний період із status ok, combined.data_available=true, узгодженими by_okruh та середніми в межах 25/175/775 год; частковий місяць блокується"
+    status: implemented
+    coverage: full
+    tests: [tests/test_stats_digest.py]
+    invariants: [INV-STATS-001]
+    spec: 02-spec/stats-digest-plan.md
+    notes: "Реалізовано evaluate_quality_gate/validate_stats_payload; перевірка журналу публікацій (digest-state) і матеріали/рендер — наступні етапи. Межі 25/175/775 — DST-сумісні, як у stats_guard парсера."
 
   # ---------------------------------------------------------------- Telegram
   - id: REQ-TEL-001

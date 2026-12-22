@@ -49,6 +49,8 @@ VENDORED: dict[str, str] = {
     "schemas/gpv-slice.schema.json": "gpv-slice.schema.json",
     "schemas/community-profile.schema.json": "community-profile.schema.json",
     "schemas/status.schema.json": "status.schema.json",
+    "schemas/stats-weekly.schema.json": "stats-weekly.schema.json",
+    "schemas/stats-monthly.schema.json": "stats-monthly.schema.json",
 }
 
 RAW_URL = "https://raw.githubusercontent.com/{repo}/{ref}/{path}"

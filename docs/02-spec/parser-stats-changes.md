@@ -1,11 +1,13 @@
-# Пропозиція змін до Parser-SvitloSk-2: статистика для дайджестів
+# Зміни в Parser-SvitloSk-2 для статистичних дайджестів
 
-> **Статус:** `decided` · **Клас:** передавання вимог до Parser-SvitloSk-2 · **Оновлено:** 2026-12-22 · **Джерело:** [stats-digest-plan](stats-digest-plan.md) · **Перевірено на:** Parser `main` = [`603e115`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/603e115)
+> **Статус:** `implemented` · **Клас:** вимоги й перевірка змін Parser-SvitloSk-2 · **Оновлено:** 2026-12-22 · **Джерело:** [stats-digest-plan](stats-digest-plan.md) · **Перевірено на:** Parser `main` = [`6d59bbe`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/6d59bbe62781346c9b21b56cb33817d37ecbef18)
 
-Цей документ — самодостатній бриф для змін на стороні
-`Parser-SvitloSk-2`, потрібних модулю паблішера `stats_digest`. Він описує:
-що вже виправлено в парсері, які проблеми залишилися, у яких файлах і
-функціях їх закривати та як перевірити результат.
+Цей документ фіксує зміни на стороні `Parser-SvitloSk-2`, потрібні модулю
+паблішера `stats_digest`, і що саме з них уже реалізовано. Парсерну частину
+закрито в [`4c84f41`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/4c84f41)
+та [`6d59bbe`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/6d59bbe62781346c9b21b56cb33817d37ecbef18);
+відкриті зауваження ревʼю `4c84f41` виправлено в `6d59bbe`. Документ
+лишається нормативним записом вимог і перевірки.
 
 ## 1. Навіщо це парсеру
 
@@ -21,27 +23,30 @@ Facebook. Він не рахує статистику самостійно: дж
 Це не змінює щоденні матеріали паблішера, не додає нових HTTP-запитів до
 `hoe.com.ua` і не створює нового каналу доставки.
 
-## 2. Поточний стан (перевірено 2026-12-22)
+## 2. Стан на 2026-12-22 (після `6d59bbe`)
 
-| Що | Стан | Дія |
+| Що | Стан | Примітка |
 |---|---|---|
-| Інваріант `affected_houses <= total_houses` | ✅ **виправлено** в Parser [`603e115`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/603e115); живий W51 перезібрано 22.12 о 00:03:30: `14 884 / 14 884` | перевірити, не дублювати роботу |
-| `stats/weekly.json` | ✅ є, у маніфесті, W51 `status: ok` | лишається основою тижневого MVP |
-| `archive/stats/weekly/YYYY-WNN.json` | ✅ W50 і W51 доступні | додати до маніфесту із SHA-256 |
-| `stats/monthly.json` | ❌ немає; у специфікації та коді відсутній | додати на етапі 1 |
-| `archive/stats/monthly/YYYY-MM.json` | ❌ немає | додати на етапі 1 |
-| `stats/daily`, `stats/weekly`, `stats/ops-weekly` | ✅ у маніфесті | не змінювати формат наявних полів |
-| архіви `archive/stats/weekly/*` | ❌ не потрапляють у `manifest.datasets` | додати записи з SHA-256 |
-| `retention.stats_days`, `archive_days`, `subqueues_archive_days` | 30 діб; `stats_weekly_weeks`: 12 | перевірити запас на 31-денний місяць (див. §6) |
+| Інваріант `affected_houses <= total_houses` | ✅ виправлено в [`603e115`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/603e115); живий W51: `14 884 / 14 884` | 23 округи, суми збігаються |
+| `stats/weekly.json` | ✅ у маніфесті, W51 `status: ok` | основа тижневого MVP |
+| `archive/stats/weekly/YYYY-WNN.json` | ✅ W49–W51 у `manifest.datasets` із канонічним SHA-256 | `refresh_manifest` сканує `archive/stats/weekly/*.json` |
+| `stats/monthly.json` | ✅ є `2026-11`; перший повний місяць — після завершення `2026-12` | див. примітку про перехідний артефакт нижче |
+| `archive/stats/monthly/YYYY-MM.json` | ✅ `stats/monthly/2026-11` у маніфесті | `archive/stats/monthly/*.json` |
+| `stats/daily`, `stats/weekly`, `stats/ops-weekly` | ✅ у маніфесті | формат наявних полів не змінено |
+| `retention.stats_days`, `archive_days`, `subqueues_archive_days` | ✅ 35 діб; `stats_monthly_months`: 14 | див. §6 |
 
 Актуальний стан можна перевірити командами:
 
 ```powershell
-gh api repos/ATomchuk/Parser-SvitloSk-2/contents/docs/21-stats-specification.md --jq .html_url
-gh api repos/ATomchuk/Parser-SvitloSk-2/contents/data/stats/monthly.json --jq .html_url
+gh api repos/ATomchuk/Parser-SvitloSk-2/commits/main --jq .sha
+gh api repos/ATomchuk/Parser-SvitloSk-2/contents/data/manifest.json?ref=data --jq .html_url
 ```
 
-Друга команда зараз повертає 404; перша — чинну специфікацію.
+Станом на 22.12 15:02 у гілці `data` ще лежить `stats/monthly.json` за
+`2026-11`, створений до `6d59bbe`: `1/30` діб, `recompute_frozen: true`. Це
+перехідний артефакт: після оновлення парсера його треба прибрати/пересобрати,
+щоб не минула перевірка на повноту. Для нового повного місяця `6d59bbe` уже
+не заморожує частковий результат.
 
 ## 3. Проблема 1 — `affected_houses > total_houses` (уже виправлено)
 
@@ -110,7 +115,7 @@ gh api repos/ATomchuk/Parser-SvitloSk-2/contents/data/stats/monthly.json --jq .h
 - `schemas/stats-monthly.schema.json` — нова JSON-схема (Draft 2020-12,
   `additionalProperties: false`).
 
-### 4.2. Пропонована структура `monthly.json`
+### 4.2. Структура `monthly.json`
 
 Структура секцій повторює weekly, але з місячними назвами полів:
 
@@ -124,7 +129,6 @@ gh api repos/ATomchuk/Parser-SvitloSk-2/contents/data/stats/monthly.json --jq .h
     "to": "2026-12-31",
     "covered_days": 31,
     "expected_days": 31,
-    "days_in_month": 31,
     "missing_days": [],
     "recompute_frozen": true
   },
@@ -153,18 +157,25 @@ gh api repos/ATomchuk/Parser-SvitloSk-2/contents/data/stats/monthly.json --jq .h
 Вимоги до полів:
 
 - `month` — `YYYY-MM`; `period.from` — перше число, `period.to` — останнє;
-  `days_in_month` = 28/29/30/31; `covered_days` = кількість діб із даними;
-- `weeks[]` — **4–5 календарних фрагментів місяця**, обрізаних по його межах
+  `period.expected_days` = 28/29/30/31; окремого `days_in_month` у `period`
+  немає; `covered_days` = кількість діб із даними;
+- `weeks[]` — **4–6 календарних фрагментів місяця**, обрізаних по його межах
   (наприклад, 1–6, 7–13, 14–20, 21–27, 28–31 грудня), а не повні ISO-тижні.
   Інакше стовпчики графіка не складаються в місяць. Для кожного фрагмента:
   `from`, `to`, `covered_days`, `expected_days`, `coverage`,
   `combined_avg_daily_hours_per_affected_house` (середньодобові години на
-  зачеплений будинок у межах фрагмента), `gpv_avg_daily_outage_hours`;
+  зачеплений будинок у межах фрагмента), `gpv_avg_daily_outage_hours`.
+  Місяць може мати 6 фрагментів (наприклад, `2026-11`: 1 + 4 повні тижні +
+  30.11; `2027-08`: 1 + 4 повні тижні + 30–31.08);
 - `emergency` / `planned`: ті самі поля, що у weekly, але з суфіксом `_month`:
   `unique_houses_month`, `affected_addresses_pct`, `events_count`,
   `house_outage_occurrences`, `total_house_hours`,
   `avg_hours_per_affected_house`, `peak_day`, `top_settlements`, `days[]`,
-  `coverage`, `telemetry_issues_count`;
+  `coverage`, `telemetry_issues_count`. `unique_houses_month` включає
+  зіставлені з реєстром будинки, приведені до еталонної версії місяця, і
+  зберігає незіставлені (`unmatched`) житлові будинки; тому він може бути
+  більшим за `total_registry_houses` і не є чисельником
+  `affected_addresses_pct`;
 - `gpv`: `data_available`, `coverage`, `duration_semantics`,
   `covered_days`, `avg_daily_outage_hours`, `total_hours_by_subqueue`
   (сума по днях місяця), `days[]`, `affected_houses_month`,
@@ -175,20 +186,29 @@ gh api repos/ATomchuk/Parser-SvitloSk-2/contents/data/stats/monthly.json --jq .h
   `avg_hours_per_affected_house`, `avg_daily_hours_per_affected_house`,
   `overlap_house_hours`, `unmatched_event_houses`,
   `registry_reference_version`, `by_okruh`, `unmatched_by_street`;
-- **важливо про середні:** `avg_hours_per_affected_house` =
-  `total_house_hours / affected_houses_month` (за весь період);
-  `avg_daily_hours_per_affected_house` =
-  `avg_hours_per_affected_house / covered_days`. Не називати
-  `total_house_hours / covered_days` «годинами на будинок» — це сумарні
-  будинко-години на добу, а не середнє на будинок;
+- **важливо про середні:** для `emergency`/`planned`
+  `avg_hours_per_affected_house = total_house_hours / unique_houses_month`
+  (у знаменнику — канонізовані зіставлені й `unmatched` будинки); для
+  `combined` середня рахується за зіставленими будинками:
+  `avg_hours_per_affected_house = matched_hours_sum / affected_houses_month`,
+  а `avg_daily_hours_per_affected_house = avg_hours_per_affected_house /
+  covered_days`. `total_house_hours` у `combined` включає також години
+  `unmatched`/відкинутих ключів, тому `avg * affected` може не дорівнювати
+  `total_house_hours`; гейт Publisher перевіряє узгодженість із допуском.
+  Поле `avg_daily_hours_per_affected_house` є лише в `combined`; поля
+  `avg_hours_per_day` немає. Не називати `total_house_hours / covered_days`
+  «годинами на будинок» — це сумарні будинко-години на добу, а не середнє на
+  будинок;
 - `affected_houses_month` — **обʼєднання** будинків, зачеплених хоча б один
-  день місяця, приведених до еталонної версії реєстру місяця;
+  день місяця, приведених до еталонної версії реєстру місяця, без
+  `unmatched`;
 - `total_house_hours` — сума добових обʼєднаних інтервалів
   (`ГПВ ∪ аварійні ∪ планові`) без подвійного підрахунку;
 - `overlap_house_hours` — сума добових перетинів; `unmatched_event_houses` —
   обʼєднання незіставлених житлових будинків за місяць;
 - `status` — `"ok"` за `covered_days > 0`; частковість видно з
-  `covered_days == days_in_month` і `missing_days`.
+  `covered_days == period.expected_days` і `missing_days`. Publisher не
+  публікує автоматично частковий період: гейт вимагає повного покриття.
 
 ### 4.3. Де саме змінювати код парсера
 
@@ -210,21 +230,21 @@ gh api repos/ATomchuk/Parser-SvitloSk-2/contents/data/stats/monthly.json --jq .h
    на 1-ше число місяця сирі архіви за всі дні попереднього місяця ще на місці.
 2. `_sync_stats_for_date` визначає останній завершений календарний місяць і
    викликає `finalize_monthly_stats` до `prune_retention`.
-3. Після першої успішної побудови місяць фіксується:
-   `period.recompute_frozen: true`, архів більше не перераховується. На
-   відміну від останніх тижнів, місяць не можна перерахувати після прибирання
-   сирих добових архівів.
+3. Місяць фіксується (`period.recompute_frozen: true`) лише коли він повний
+   (`covered_days == expected_days`, без пошкоджених діб) або коли початок
+   місяця вже старший за `effective_date − archive_days` (35 діб). Неповний
+   місяць у межах вікна лишається `recompute_frozen: false` і перезбирається
+   при появі відсутніх діб. Це виправлено в `6d59bbe`.
 4. `_stats_ready` має вважати місяць неготовим, якщо для останнього
-   завершеного місяця немає архіву, коли сирі дані за цей місяць іще доступні.
-   Для bootstrap не вимагати місяць, старіший за retention (інакше перший
-   запуск після впровадження вічно перебудовував би статистику).
+   завершеного місяця немає архіву або незаморожений архів відстає від
+   наявних сирих діб. Для bootstrap не вимагати місяць, старіший за retention.
 5. На 1-ше число `prune_retention` не має видаляти перший день місяця до
    побудови monthly. Навіть якщо порядок уже правильний, для повтору 2–3-го
    числа потрібен запас (див. §6).
 
 ## 5. Проблема 3 — SHA-256 і маніфест для архівів
 
-### Поточний стан
+### Було до `4c84f41`
 
 `src/core/storage.py::refresh_manifest` обходить лише `SHOWCASE_DATASETS`
 (`emergency/*`, `planned/*`, `gpv/*`, `stats/daily`, `stats/weekly`,
@@ -236,11 +256,13 @@ gh api repos/ATomchuk/Parser-SvitloSk-2/contents/data/stats/monthly.json --jq .h
   дельти;
 - після появи `monthly` та сама проблема буде з попереднім місяцем.
 
-### Пропозиція (рекомендовано)
+### Реалізовано
 
-Додавати архіви **безпосередньо в `manifest.datasets`** — без окремого
+Архіви додаються **безпосередньо в `manifest.datasets`** — без окремого
 файлу-індексу. Це мінімум рухомих частин і використовує наявний
-`build_manifest`.
+`build_manifest`. Фактичний маніфест 22.12 уже містить `stats/monthly`,
+`stats/monthly/2026-11` і `stats/weekly/2026-W49…W51`; `sha256` збігається з
+`canonical_sha256(payload)`.
 
 1. У `src/core/storage.py::refresh_manifest` після циклу
    `SHOWCASE_DATASETS` додати сканування:
@@ -294,10 +316,8 @@ gh api repos/ATomchuk/Parser-SvitloSk-2/contents/data/stats/monthly.json --jq .h
 }
 ```
 
-Альтернатива — окремий `data/stats/index.json` (масив `path`/`sha256`/`period`)
-із записом `stats/index` у маніфесті. Вона теж прийнятна, але потребує ще
-одного файлу, його власної схеми й перевірки. Для MVP рекомендовано прямі
-записи в `manifest.datasets`.
+Окремий `data/stats/index.json` не створювався: реалізовано прямі записи в
+`manifest.datasets`, без додаткового файлу, схеми й індексу.
 
 > Наслідок для паблішера: ключі `stats/weekly/<week>` і
 > `stats/monthly/<month>` зʼявляться в `unknown_datasets` щоденного
@@ -306,74 +326,84 @@ gh api repos/ATomchuk/Parser-SvitloSk-2/contents/data/stats/monthly.json --jq .h
 
 ## 6. Проблема 4 — retention і 31-денний місяць
 
-Зараз `config.yaml`:
+Фактичні значення `config.yaml` після `4c84f41`:
 
 ```yaml
 retention:
   operational_days: 10
-  archive_days: 30
-  stats_days: 30
+  archive_days: 35
+  stats_days: 35
   stats_weekly_weeks: 12
+  stats_monthly_months: 14
   subqueues_changes_days: 30
-  subqueues_archive_days: 30
+  subqueues_archive_days: 35
 stats:
   weekly_recompute_weeks: 4
 ```
 
 `prune_retention` видаляє сирі архіви `archive/{emergency,planned,gpv}` за
-`archive_days=30`, архіви `archive/stats/*.json` — за `stats_days=30`,
-історичні знімки `subqueues` — за `subqueues_archive_days=30`. Для
-31-денного місяця це межа без запасу: якщо побудова 1-го числа не вдалася,
-2-го числа перший день уже прибраний.
+`archive_days=35`, архіви `archive/stats/*.json` — за `stats_days=35`,
+історичні знімки `subqueues` — за `subqueues_archive_days=35`. Для
+31-денного місяця це дає 4-денний запас. Додатково, поки
+`archive/stats/monthly/YYYY-MM.json` не заморожено, захищаються сирі архіви й
+телеметрія попереднього місяця, а `prune_subqueues_history` — знімки
+попереднього місяця та базовий знімок `<= 1-го числа` (`6d59bbe`).
 
-**Мінімум для коректності:**
+**Реалізовано:**
 
 - місяць рахувати до `prune_retention` (у `_sync_stats_for_date`);
-- після першої успішної побудови — `recompute_frozen: true` і не
-  перераховувати.
-
-**Рекомендовано для надійності:**
-
-- збільшити `archive_days`, `stats_days`, `subqueues_archive_days` (і
-  перевірити `operational_days` для телеметрії) до **35 діб** або додати
-  окремий `monthly_grace_days` та не прибирати сирі дані, поки monthly за
-  попередній місяць не записаний;
-- додати `retention.stats_monthly_months: 14` (або 24) для
-  `archive/stats/monthly/*.json`; парсер імені — `_parse_iso_month_stem`;
-- `prune_retention` приймає новий параметр і має тест на збереження
-  попереднього місяця та видалення старшого за 14 місяців.
+- `archive_days`, `stats_days`, `subqueues_archive_days` — **35 діб**;
+- `retention.stats_monthly_months: 14` для `archive/stats/monthly/*.json`;
+  парсер імені — `_parse_iso_month_stem`;
+- `recompute_frozen: true` ставиться лише для повного місяця або після
+  виходу початку місяця за 35-денне вікно; частковий місяць у межах вікна
+  лишається перезбираним;
+- `prune_retention` приймає `stats_monthly_months`; тест
+  `test_monthly_rollover_freeze_ready_manifest_and_retention` перевіряє
+  збереження 14-го місяця, видалення старішого й захист сирого дня.
 
 ## 7. Тести й Definition of Done для парсера
 
-1. **Аналітика:** `build_monthly_stats` для 28, 29, 30 і 31 дня; ДСТ-місяці
+Парсерну частину реалізовано в `4c84f41`; зауваження ревʼю закрито в
+`6d59bbe`. Ключові тести парсера:
+
+- `test_analytics.py::test_monthly_stats_lengths_fragments_empty_and_dst` —
+  28/29/30/31 день, 4–6 фрагментів, ДСТ;
+- `test_analytics.py::test_monthly_stats_partial_and_alias_dedup` — часткові
+  дані, канонізація `unique_houses_month`, `unmatched`;
+- `test_analytics.py::test_monthly_weeks_fragment_coverage_partial_when_planned_missing`;
+- `test_stats_guard.py::test_monthly_guard_clean_and_violations`;
+- `test_analytics_rollover.py::test_monthly_rollover_freeze_ready_manifest_and_retention`;
+- `test_manifest.py::test_refresh_manifest_includes_stats_archives_and_skips_corrupt`.
+
+1. **Аналітика:** ✅ `build_monthly_stats` для 28, 29, 30 і 31 дня; ДСТ-місяці
    (23/25-годинна доба); порожній місяць; часткові дані (`missing_days`);
-   унікальні будинки обʼєднуються за місяць, а не сумуються з тижнів;
-   `sum(weeks[].covered_days) == period.covered_days`; фрагменти `weeks[]` не
-   перетинаються й покривають місяць без пропусків.
-2. **Валідатор:** `validate_monthly_stats` ловить `affected_houses_month >
+   унікальні будинки обʼєднуються за місяць; `sum(weeks[].covered_days) ==
+   period.covered_days`; фрагменти не перетинаються й покривають місяць.
+2. **Валідатор:** ✅ `validate_monthly_stats` ловить `affected_houses_month >
    total_registry_houses` (загалом і в окрузі), неправильні суми `by_okruh`,
    `pct` поза `[0,100]`, середні години понад 775/25, відʼємні лічильники;
    кейс W51 `14901 > 14884` лишається в `test_stats_guard.py`.
-3. **Пайплайн/rollover:** на симульованій даті `2027-01-01` (і для
-   `2027-02-01`) створюються `stats/monthly.json` і
-   `archive/stats/monthly/2026-12.json`; `_stats_ready` не пропускає
-   побудову; архів заморожується й не переписується; `prune_retention`
-   зберігає 14 місяців; `monthly` не зʼявляється до завершення першого
-   повного місяця.
-4. **Маніфест:** у `manifest.datasets` є `stats/monthly`,
+3. **Пайплайн/rollover:** ✅ на симульованій даті `2027-01-01` створюються
+   `stats/monthly.json` і `archive/stats/monthly/2026-12.json`; `_stats_ready`
+   не пропускає побудову; повний архів заморожується й не переписується;
+   частковий у 35-денному вікні лишається `recompute_frozen: false`;
+   `prune_retention` зберігає 14 місяців; `monthly` не зʼявляється до
+   завершення першого повного місяця.
+4. **Маніфест:** ✅ у `manifest.datasets` є `stats/monthly`,
    `stats/monthly/2026-12`, `stats/weekly/2026-W51`; `sha256` кожного
    архіву дорівнює `canonical_sha256(payload)`; після prune запис зникає.
-5. **Схеми/доки:** `stats-monthly.schema.json` проходить
+5. **Схеми/доки:** ✅ `stats-monthly.schema.json` проходить
    `tools/validate_schemas.py`; оновлені `schemas/README.md`,
    `tools/term_lint.py`, `terminology/terms.yaml`, `docs/07-data-contracts.md`,
    `docs/14-terminology.md`, `docs/21-stats-specification.md`, `CHANGELOG.md`.
-6. **Регресії:** `stats/weekly` для W51 після змін має ті самі валідні
-   числа (`14 884 / 14 884`, `affected_addresses_pct` 29.4/15.6);
-   щоденний `stats/daily` і `stats/ops-weekly` не зламані; `pytest`, `ruff`,
-   `mypy` у CI парсера зелені.
-7. **Після релізу парсера:** у паблішері оновити знімок схем
-   (`schemas/parser/`, `CONTRACT.lock.yml`) через
-   `tools/sync_parser_contract.py` і зафіксувати новий `data_contract`.
+6. **Регресії:** ✅ живий W51 після змін: `14 884 / 14 884`,
+   `affected_addresses_pct` 29.4/15.6; щоденний `stats/daily` і
+   `stats/ops-weekly` не зламані; тести парсера охоплюють оновлені weekly й
+   monthly.
+7. **Після релізу парсера:** ✅ у паблішері знімок схем оновлено на
+   `6d59bbe`: 7 схем, включно з `stats-weekly.schema.json` і
+   `stats-monthly.schema.json`; `CONTRACT.lock.yml` фіксує `data_contract 1.1`.
 
 ## 8. Що НЕ входить у цю пропозицію
 
@@ -387,17 +417,22 @@ stats:
 
 ## 9. Короткий чекліст для PR у Parser-SvitloSk-2
 
-- [ ] Підтвердити, що `603e115` і живі далі тримають інваріант W51; не
+- [x] Підтвердити, що `603e115` і живі далі тримають інваріант W51; не
   переробляти виправлення.
-- [ ] `build_monthly_stats` + тести для 28/29/30/31 дня, ДСТ, часткових даних.
-- [ ] `validate_monthly_stats` + тести порушень.
-- [ ] `finalize_monthly_stats`, `_sync_stats_for_date`, `_stats_ready`,
+- [x] `build_monthly_stats` + тести для 28/29/30/31 дня, ДСТ, часткових даних.
+- [x] `validate_monthly_stats` + тести порушень.
+- [x] `finalize_monthly_stats`, `_sync_stats_for_date`, `_stats_ready`,
   `prune_retention`, `config.yaml`/`config.py` (+ retention 14 місяців і запас
   на 31-денний місяць).
-- [ ] `schemas/stats-monthly.schema.json` + реєстрація в схемах/термінах.
-- [ ] `refresh_manifest`: `stats/monthly` + архіви `stats/weekly/<week>` і
+- [x] `schemas/stats-monthly.schema.json` + реєстрація в схемах/термінах.
+- [x] `refresh_manifest`: `stats/monthly` + архіви `stats/weekly/<week>` і
   `stats/monthly/<month>` із SHA-256.
-- [ ] Оновити `docs/21`, `docs/07`, `docs/14`, `schemas/README.md`,
+- [x] Оновити `docs/21`, `docs/07`, `docs/14`, `schemas/README.md`,
   `CHANGELOG.md`; CI парсера зелений.
-- [ ] Повідомити власника Publisher про новий контракт/коміт для оновлення
+- [x] Повідомити власника Publisher про новий контракт/коміт для оновлення
   знімка `schemas/parser/`.
+
+> **Стан на 2026-12-22 15:02:** повний `6d59bbe` уже на `main`; у гілці `data`
+> ще лежить старий `stats/monthly.json` (`2026-11`, `1/30`,
+> `recompute_frozen: true`), створений до виправлення. Його треба пересобрати
+> або прибрати, щоб не залишати заморожений частковий місяць.

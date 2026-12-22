@@ -8,8 +8,13 @@
 - `gpv-slice.schema.json`
 - `community-profile.schema.json`
 - `status.schema.json`
+- `stats-weekly.schema.json`
+- `stats-monthly.schema.json`
 
 Джерело: `https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/schemas/`
+
+`stats-weekly` і `stats-monthly` використовує `stats_source.py` для
+статистичних дайджестів; щоденний `SourceClient` їх не читає.
 
 Правила оновлення, формат лока й перевірки дрейфу — у [CONTRACT.md](CONTRACT.md).
 Коротко: `python tools/sync_parser_contract.py --write` (оновлення),
