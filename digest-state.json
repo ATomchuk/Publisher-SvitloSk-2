@@ -3,7 +3,7 @@
     "digest:unknown-outcome:weekly:2026-W51:telegram:r1:2bbbfc144f1372a7"
   ],
   "last_monthly": null,
-  "last_weekly": null,
+  "last_weekly": "2026-W51",
   "publications": [
     {
       "facebook": {
@@ -17,8 +17,11 @@
       "previous_remote_ids": [],
       "revision": 1,
       "source_sha256": "2bbbfc144f1372a7be90659011cb979d1aa7ccffef52fb6b88d0aa437c6f7975",
-      "status": "partial",
-      "telegram": null
+      "status": "published",
+      "telegram": {
+        "published_at": "2026-12-23T13:30:05.014506+02:00",
+        "remote_id": "2086"
+      }
     }
   ],
   "schema_version": 1
