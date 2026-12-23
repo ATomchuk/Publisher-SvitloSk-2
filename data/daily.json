@@ -326,13 +326,65 @@
     {
       "date": "2026-12-24",
       "label": "tomorrow",
-      "localities": [],
-      "status": "waiting"
+      "localities": [
+        {
+          "events": [
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-24T17:00:00+02:00",
+              "id": "pl-UA68040390390071245-20261224T0900-556778",
+              "start_time": "09:00",
+              "starts_at": "2026-12-24T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Діброва",
+                "вул. Кооперативна",
+                "вул. Лісова",
+                "вул. Молодіжна",
+                "вул. Перемоги",
+                "вул. Сковороди",
+                "вул. Ясельна",
+                "пров. Свободи"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            },
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-24T17:00:00+02:00",
+              "id": "pl-UA68040390390071245-20261224T0900-556778",
+              "start_time": "09:00",
+              "starts_at": "2026-12-24T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "canceled",
+              "streets": [
+                "вул. Діброва",
+                "вул. Кооперативна",
+                "вул. Лісова",
+                "вул. Молодіжна",
+                "вул. Перемоги",
+                "вул. Сковороди",
+                "вул. Ясельна",
+                "пров. Свободи"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            }
+          ],
+          "id": "UA68040390390071245",
+          "name": "с. Малий Чернятин",
+          "type": "starostynskyi_okrug"
+        }
+      ],
+      "status": "ready"
     }
   ],
   "kind": "svitlosk.daily",
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-23T11:21:18.491719+02:00"
+  "updated_at": "2026-12-23T12:05:40.919685+02:00"
 }
