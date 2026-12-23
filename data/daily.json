@@ -11,6 +11,72 @@
         {
           "events": [
             {
+              "end_time": "14:54",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T14:54:00+02:00",
+              "id": "em-UA68040390010084208-20261223T0854-9d99dd",
+              "start_time": "08:54",
+              "starts_at": "2026-12-23T08:54:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Соборна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390010084208",
+          "name": "м. Старокостянтинів",
+          "type": "administrative_center"
+        },
+        {
+          "events": [
+            {
+              "end_time": "14:54",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T14:54:00+02:00",
+              "id": "em-UA68040390020018624-20261223T0854-ca1112",
+              "start_time": "08:54",
+              "starts_at": "2026-12-23T08:54:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Партизанська"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390020018624",
+          "name": "с. Андронівка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "14:54",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T14:54:00+02:00",
+              "id": "em-UA68040390500019596-20261223T0854-cfa011",
+              "start_time": "08:54",
+              "starts_at": "2026-12-23T08:54:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Дружби"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390500019596",
+          "name": "с. Березівка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-23T17:00:00+02:00",
@@ -33,6 +99,28 @@
           ],
           "id": "UA68040390180015357",
           "name": "с. Губча",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "14:54",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T14:54:00+02:00",
+              "id": "em-UA68040390250049887-20261223T0854-f607fa",
+              "start_time": "08:54",
+              "starts_at": "2026-12-23T08:54:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Лісова"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390250049887",
+          "name": "с. Залісся",
           "type": "starostynskyi_okrug"
         },
         {
@@ -107,6 +195,31 @@
         {
           "events": [
             {
+              "end_time": "14:54",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T14:54:00+02:00",
+              "id": "em-UA68040390380041157-20261223T0854-cb5a6f",
+              "start_time": "08:54",
+              "starts_at": "2026-12-23T08:54:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Миру",
+                "вул. Польова",
+                "вул. Урожайна",
+                "вул. Чорновола"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390380041157",
+          "name": "с. Лисинці",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-23T17:00:00+02:00",
@@ -153,6 +266,36 @@
         {
           "events": [
             {
+              "end_time": "14:54",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T14:54:00+02:00",
+              "id": "em-UA68040390490030928-20261223T0854-d9b1c2",
+              "start_time": "08:54",
+              "starts_at": "2026-12-23T08:54:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Набережна",
+                "вул. Польова",
+                "вул. Робітнича",
+                "вул. Садова",
+                "вул. Старокостянтинівське шосе",
+                "вул. Українська",
+                "вул. Центральна",
+                "вул. Шевченка",
+                "пров. Український"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390490030928",
+          "name": "с. Пеньки",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-23T17:00:00+02:00",
@@ -191,5 +334,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-23T00:04:02.268654+02:00"
+  "updated_at": "2026-12-23T09:03:03.055690+02:00"
 }
