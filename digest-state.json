@@ -17,12 +17,8 @@
       "previous_remote_ids": [],
       "revision": 1,
       "source_sha256": "2bbbfc144f1372a7be90659011cb979d1aa7ccffef52fb6b88d0aa437c6f7975",
-      "status": "unknown_outcome",
-      "telegram": {
-        "remote_id": null,
-        "status": "unknown_outcome",
-        "unknown_at": "2026-12-23T13:25:03.071911+02:00"
-      }
+      "status": "partial",
+      "telegram": null
     }
   ],
   "schema_version": 1
