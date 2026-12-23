@@ -54,6 +54,8 @@ jobs:
     steps:
       - name: Checkout publisher code (main)
         uses: actions/checkout@v7
+        with:
+          path: publisher
 
       - name: Checkout state branch
         id: checkout-state
@@ -70,10 +72,12 @@ jobs:
           python-version: "3.12"
 
       - name: Sync dependencies
+        working-directory: publisher
         run: uv sync --frozen
 
       - name: Run stats digest
         id: digest
+        working-directory: publisher
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -105,7 +109,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add digest-state.json stats-digest-report.json
+          FILES=""
+          for f in digest-state.json stats-digest-report.json; do
+            if [ -f "$f" ]; then FILES="$FILES $f"; fi
+          done
+          if [ -n "$FILES" ]; then
+            git add -- $FILES
+          fi
           if git diff --cached --quiet; then
             echo "No digest-state changes to commit."
             exit 0

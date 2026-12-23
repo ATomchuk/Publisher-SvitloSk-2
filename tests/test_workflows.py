@@ -135,7 +135,12 @@ def test_stats_digest_workflow_runs_auto_with_state_only_commit() -> None:
 
     steps = wf["jobs"]["stats-digest"]["steps"]
     by_name = {step["name"]: step for step in steps}
+    assert by_name["Checkout publisher code (main)"]["with"]["path"] == "publisher"
+    assert by_name["Checkout state branch"]["with"]["path"] == "state_branch"
+    assert by_name["Sync dependencies"]["working-directory"] == "publisher"
+
     run_step = by_name["Run stats digest"]
+    assert run_step["working-directory"] == "publisher"
     assert "publisher.cli stats-digest" in run_step["run"]
     assert "--kind $KIND" in run_step["run"]
     assert "--state-dir ../state_branch" in run_step["run"]
@@ -147,7 +152,11 @@ def test_stats_digest_workflow_runs_auto_with_state_only_commit() -> None:
 
     commit_state = by_name["Commit state branch"]
     assert "always()" in commit_state["if"]
+    assert commit_state["working-directory"] == "state_branch"
+    assert '[ -f "$f" ]' in commit_state["run"]
     assert "digest-state.json" in commit_state["run"]
+    assert "stats-digest-report.json" in commit_state["run"]
+    assert "git add digest-state.json stats-digest-report.json" not in commit_state["run"]
     assert "git push origin state" in commit_state["run"]
     assert all("upload-artifact" not in str(step.get("uses", "")) for step in steps)
     assert all("feed" not in str(step.get("path", "")) for step in steps)
