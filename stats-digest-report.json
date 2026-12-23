@@ -2,10 +2,10 @@
   "alerts": [],
   "command": "stats-digest",
   "dry_run": false,
-  "duration_ms": 88,
+  "duration_ms": 290,
   "exit_code": 0,
-  "finished_at": "2026-12-23T13:33:18.820561+02:00",
-  "force": true,
+  "finished_at": "2026-12-23T13:43:59.587081+02:00",
+  "force": false,
   "items": [
     {
       "alerts": [],
@@ -44,17 +44,48 @@
         "start": "2026-12-21T08:30:00+02:00"
       },
       "would_publish": false
+    },
+    {
+      "alerts": [],
+      "channels": {
+        "facebook": {
+          "remote_id": null,
+          "state": "pending"
+        },
+        "telegram": {
+          "remote_id": null,
+          "state": "pending"
+        }
+      },
+      "error": null,
+      "gate": null,
+      "image_out": null,
+      "kind": "monthly",
+      "period": "2026-11",
+      "post_publish_change": null,
+      "reason": "monthly 2026-11 predates auto bootstrap cutoff 2026-12; skipped without fetch or alert",
+      "revision": null,
+      "source_sha256": null,
+      "state": "skipped_before_bootstrap",
+      "state_changed": false,
+      "window": {
+        "deadline": "2026-12-08",
+        "end": "2026-12-03T09:30:00+02:00",
+        "open": false,
+        "start": "2026-12-01T09:30:00+02:00"
+      },
+      "would_publish": false
     }
   ],
   "last_monthly": null,
   "last_weekly": "2026-W51",
-  "mode": "weekly",
+  "mode": "auto",
   "monthly_grace_days": 7,
   "monthly_start_period": "2026-12",
   "replace": false,
-  "requested_period": "2026-W51",
+  "requested_period": null,
   "result": "ok",
-  "run_id": "20261223T113318Z-65116908",
+  "run_id": "20261223T114359Z-5a652830",
   "schema_version": 1,
-  "started_at": "2026-12-23T13:33:18.732056+02:00"
+  "started_at": "2026-12-23T13:43:59.296517+02:00"
 }
