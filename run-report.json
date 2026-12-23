@@ -3,17 +3,6 @@
     "alerts": "configured",
     "facebook": "configured",
     "feed": "configured",
-    "history": {
-      "archived_legacy": 0,
-      "journal": "../state_branch/journal/2026-12-23.json",
-      "retention": {
-        "day_log": 0,
-        "journal": 0,
-        "materials": 0,
-        "reports": 0
-      },
-      "retention_days": 35
-    },
     "source": "raw",
     "telegram": "configured"
   },
@@ -52,15 +41,15 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-24T00:04:03.490487+02:00",
+  "finished_at": "2026-12-24T00:05:56.162281+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
     "facebook": {
-      "created": 2,
-      "deleted": 2,
+      "created": 0,
+      "deleted": 0,
       "edited": 0,
-      "skipped": 1
+      "skipped": 2
     },
     "feed": {
       "created": 0,
@@ -69,15 +58,15 @@
       "skipped": 1
     },
     "telegram": {
-      "created": 5,
-      "deleted": 5,
-      "edited": 10,
-      "skipped": 0
+      "created": 0,
+      "deleted": 0,
+      "edited": 1,
+      "skipped": 4
     }
   },
   "result": "ok",
-  "run_id": "20261223T220403Z-a830b727",
-  "started_at": "2026-12-24T00:04:03.489913+02:00",
+  "run_id": "20261223T220556Z-0db044d6",
+  "started_at": "2026-12-24T00:05:56.161362+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
