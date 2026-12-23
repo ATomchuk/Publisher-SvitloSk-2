@@ -61,6 +61,12 @@
   stats-digest`, `contents: write`, checkout `main` + `state`, коміт лише гілки
   `state` (`digest-state.json`, `stats-digest-report.json`), без `feed` і
   артефактів. `state.json` дайджести не змінюють.
+- **Bootstrap-поріг `auto`:** додано `--monthly-start-period` / параметр
+  `monthly_start_period` (типово `2026-12`). Автоматичний `auto` пропускає
+  очікувані місяці до порогу станом `skipped_before_bootstrap` без fetch,
+  алерту й запису; явний `--period`/`--kind monthly` не фільтрується, порожнє
+  значення вимикає фільтр. Це прибирає хибний overdue-алерт за перехідний
+  `2026-11`; додано 5 тестів runner/CLI.
 - **Документація:** [stats-digest-plan](../02-spec/stats-digest-plan.md)
   переписано як нормативну специфікацію реалізованого модуля (готовність
   періоду, вікна, гейт, політика після публікації, місячний lifecycle, картка,
@@ -74,20 +80,23 @@
   `glossary` і `terminology` (`term.stats_digest`, `term.monthly_digest`,
   `term.weekly_digest` → canonical). Реєстри: `REQ-STATS-003`…`006`,
   `INV-STATS-002`/`003`; перевірено трасування тестів.
-- **Живий стан:** **живої публікації дайджесту не було** — ні ручного, ні
-  тестового, ні офіційного випуску; `stats-digest.yml` наживо не запускався,
-  задачі cron-job.org для 08:30/09:30 ще не налаштовані; картку тижневого й
-  місячного дайджесту візуально схвалено власником 2026-12-23
-  (`stats-monthly-2026-12.png`), golden-еталонів ще немає. Парсерні зміни
-  закомічено в `cdf6ce9`; зміни Publisher закомічено й надіслано в `main`;
-  `schemas/parser/CONTRACT.lock.yml` і знімок схем оновлено lead на `cdf6ce9`
-  (зміни 23.12 — лише описи полів `stats-weekly`/`stats-monthly`).
-  **Живий `dry-run` W51 виконано 23.12 10:05 Kyiv:** архів із живого маніфесту
-  (SHA `2bbbfc144f13…`, rev 1) пройшов гейт, exit 0, `digest-state.json` не
-  створено; `--kind auto --dry-run` очікувано показав weekly `dry_run` і
-  monthly `2026-11` `blocked` (`missing_in_manifest` після deadline
-  2026-12-08, `would_send`), exit 1, без реальних алертів.
-- **Перевірки:** `pytest` Publisher — **497 passed** (повний набір, включно з
+- **Живий стан:** картку тижневого й місячного дайджесту візуально схвалено
+  власником 2026-12-23 (`stats-monthly-2026-12.png`), golden-еталонів ще
+  немає. Парсерні зміни закомічено й надіслано (`cdf6ce9`, `45fd8ee`),
+  Publisher — `3f5295f` (fix workflow), `d57cb14` (bootstrap-поріг) і наступні
+  docs-коміти; `CONTRACT.lock.yml` і знімок схем — на `cdf6ce9`.
+  **Тестовий випуск W51 опубліковано 23.12:** `workflow_dispatch`
+  (`kind=weekly`, `period=2026-W51`, `force=true`); перший прогін
+  `51320289780` опублікував Facebook (`remote_id 1358327224024741_122135737851479201`)
+  і дав Telegram `unknown_outcome`. Публічний `@SvitloSkJournal` перевірено —
+  поста не було; `digest-state.json` вручну скориговано (`telegram: null`,
+  Facebook id збережено), повторний прогін `51321198726` опублікував Telegram
+  (`message_id 2086`), третій `51321854880` — `already_published` без дублів.
+  Стан: `last_weekly=2026-W51`, `status=published`. Auto `dry-run`
+  `51319966732` після fix пройшов: weekly `dry_run`, monthly `2026-11`
+  `skipped_before_bootstrap`, exit 0. Офіційні W52 (28.12) і місячний 2026-12
+  (після 1.01.2027) ще попереду.
+- **Перевірки:** `pytest` Publisher — **502 passed** (повний набір, включно з
   наявними Playwright-тестами графіки; запущено з робочим `TEMP`/`--basetemp`
   у `tmp/`, тимчасові артефакти прибрано); Parser — **305 passed**; `ruff check`
   і `ruff format --check` (`src tests tools`) — clean; `mypy src tools` — clean
@@ -99,7 +108,8 @@
   `term_render.py --check` — passed. Smoke: `publisher stats-digest --kind
   weekly --period 2026-W51 --dry-run --fixtures tests/fixtures/digest` — exit 0,
   gate passed, PNG і звіт записано лише в явно вказані шляхи, `digest-state.json`
-  не створено. Живих публікацій і CI-прогону для цих змін ще не було.
+  не створено. CI Publisher і Parser після push — success (для `d57cb14`
+  перевірка нижче/в worklog).
 
 ---
 
