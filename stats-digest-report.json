@@ -1,0 +1,74 @@
+{
+  "alerts": [
+    {
+      "category": "unknown_outcome",
+      "key": "digest:unknown-outcome:weekly:2026-W51:telegram:r1:2bbbfc144f1372a7",
+      "status": "sent",
+      "text": "⚠️ Статистичний дайджест — потрібна увага\n• невідомий результат публікації: weekly 2026-W51\n• telegram: результат створення поста невідомий; автоматично не повторюємо\n• run_id: 20261223T112503Z-98073d49"
+    }
+  ],
+  "command": "stats-digest",
+  "dry_run": false,
+  "duration_ms": 8121,
+  "exit_code": 1,
+  "finished_at": "2026-12-23T13:25:11.193090+02:00",
+  "force": true,
+  "items": [
+    {
+      "alerts": [
+        {
+          "category": "unknown_outcome",
+          "key": "digest:unknown-outcome:weekly:2026-W51:telegram:r1:2bbbfc144f1372a7",
+          "status": "sent",
+          "text": "⚠️ Статистичний дайджест — потрібна увага\n• невідомий результат публікації: weekly 2026-W51\n• telegram: результат створення поста невідомий; автоматично не повторюємо\n• run_id: 20261223T112503Z-98073d49"
+        }
+      ],
+      "channels": {
+        "facebook": {
+          "published_at": "2026-12-23T13:25:03.071911+02:00",
+          "remote_id": "1358327224024741_122135737851479201",
+          "state": "published"
+        },
+        "telegram": {
+          "remote_id": null,
+          "state": "unknown_outcome",
+          "unknown_at": "2026-12-23T13:25:03.071911+02:00"
+        }
+      },
+      "error": null,
+      "gate": {
+        "expected_period": "2026-W51",
+        "kind": "weekly",
+        "passed": true,
+        "period": "2026-W51",
+        "reasons": []
+      },
+      "image_out": null,
+      "kind": "weekly",
+      "period": "2026-W51",
+      "post_publish_change": null,
+      "reason": "channel outcome unknown: telegram; not resent, needs manual review",
+      "revision": 1,
+      "source_sha256": "2bbbfc144f1372a7be90659011cb979d1aa7ccffef52fb6b88d0aa437c6f7975",
+      "state": "unknown_outcome",
+      "state_changed": true,
+      "window": {
+        "end": "2026-12-23T08:30:00+02:00",
+        "open": false,
+        "start": "2026-12-21T08:30:00+02:00"
+      },
+      "would_publish": false
+    }
+  ],
+  "last_monthly": null,
+  "last_weekly": null,
+  "mode": "weekly",
+  "monthly_grace_days": 7,
+  "monthly_start_period": "2026-12",
+  "replace": false,
+  "requested_period": "2026-W51",
+  "result": "failed",
+  "run_id": "20261223T112503Z-98073d49",
+  "schema_version": 1,
+  "started_at": "2026-12-23T13:25:03.071911+02:00"
+}
