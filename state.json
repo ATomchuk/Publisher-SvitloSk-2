@@ -14251,7 +14251,7 @@
       },
       "event_uid": "pl-UA68040390180015357-20261223T0900-3cc5f3",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "planned",
@@ -14393,7 +14393,7 @@
       },
       "event_uid": "pl-UA68040390260024774-20261223T0900-f4b658",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "planned",
@@ -14478,7 +14478,7 @@
       },
       "event_uid": "pl-UA68040390420060446-20261223T0900-d0721d",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "planned",
@@ -14557,7 +14557,7 @@
       },
       "event_uid": "pl-UA68040390470071335-20261223T0900-d48874",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "planned",
@@ -14731,7 +14731,7 @@
       },
       "event_uid": "pl-UA68040390540018842-20261223T0900-a3e4da",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "planned",
@@ -14822,7 +14822,7 @@
       },
       "event_uid": "pl-UA68040390330040669-20261223T0900-b8a9d5",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "planned",
@@ -14912,7 +14912,7 @@
       },
       "event_uid": "pl-UA68040390350044106-20261223T0900-c7552e",
       "first_seen_at": "2026-12-22T00:04:18.812172+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -16185,7 +16185,7 @@
       },
       "event_uid": "pl-UA68040390390071245-20261224T0900-556778",
       "first_seen_at": "2026-12-23T00:04:02.268654+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -16220,7 +16220,7 @@
       },
       "event_uid": "em-UA68040390010084208-20261223T0854-9d99dd",
       "first_seen_at": "2026-12-23T09:03:03.055690+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -16270,7 +16270,7 @@
       },
       "event_uid": "em-UA68040390500019596-20261223T0854-cfa011",
       "first_seen_at": "2026-12-23T09:03:03.055690+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -16388,7 +16388,7 @@
       },
       "event_uid": "em-UA68040390380041157-20261223T0854-cb5a6f",
       "first_seen_at": "2026-12-23T09:03:03.055690+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -16434,7 +16434,7 @@
       },
       "event_uid": "em-UA68040390020018624-20261223T0854-ca1112",
       "first_seen_at": "2026-12-23T09:03:03.055690+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -16486,7 +16486,7 @@
       },
       "event_uid": "em-UA68040390250049887-20261223T0854-f607fa",
       "first_seen_at": "2026-12-23T09:03:03.055690+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -16749,7 +16749,7 @@
       },
       "event_uid": "em-UA68040390490030928-20261223T0854-d9b1c2",
       "first_seen_at": "2026-12-23T09:03:03.055690+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -16911,7 +16911,7 @@
       },
       "event_uid": "em-UA68040390570015583-20261223T1315-dde6e1",
       "first_seen_at": "2026-12-23T13:29:51.269530+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -17111,7 +17111,7 @@
       },
       "event_uid": "em-UA68040390190072798-20261223T1315-3b6a84",
       "first_seen_at": "2026-12-23T13:29:51.269530+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -17303,7 +17303,7 @@
       },
       "event_uid": "em-UA68040390230066077-20261223T1315-39d1a9",
       "first_seen_at": "2026-12-23T13:29:51.269530+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -17460,7 +17460,7 @@
       },
       "event_uid": "em-UA68040390560094489-20261223T1315-2e72b0",
       "first_seen_at": "2026-12-23T13:29:51.269530+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -17609,7 +17609,7 @@
       },
       "event_uid": "em-UA68040390650033566-20261223T1315-eade55",
       "first_seen_at": "2026-12-23T13:29:51.269530+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -17757,9 +17757,9 @@
         "event_uid": "em-UA68040390570015583-20261223T1525-dde6e1",
         "is_overdue": false,
         "kind": "emergency",
-        "resolved_at": null,
+        "resolved_at": "2026-12-23T16:02:35+02:00",
         "starts_at": "2026-12-23T15:25:00+02:00",
-        "state": "active",
+        "state": "restored",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "velykomatsevytskyi",
@@ -17771,7 +17771,7 @@
       },
       "event_uid": "em-UA68040390570015583-20261223T1525-dde6e1",
       "first_seen_at": "2026-12-23T15:32:55.708291+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -17957,9 +17957,9 @@
         "event_uid": "em-UA68040390190072798-20261223T1525-3b6a84",
         "is_overdue": false,
         "kind": "emergency",
-        "resolved_at": null,
+        "resolved_at": "2026-12-23T16:02:35+02:00",
         "starts_at": "2026-12-23T15:25:00+02:00",
-        "state": "active",
+        "state": "restored",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "radkovetskyi",
@@ -17971,7 +17971,7 @@
       },
       "event_uid": "em-UA68040390190072798-20261223T1525-3b6a84",
       "first_seen_at": "2026-12-23T15:32:55.708291+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -18149,9 +18149,9 @@
         "event_uid": "em-UA68040390230066077-20261223T1525-39d1a9",
         "is_overdue": false,
         "kind": "emergency",
-        "resolved_at": null,
+        "resolved_at": "2026-12-23T16:02:35+02:00",
         "starts_at": "2026-12-23T15:25:00+02:00",
-        "state": "active",
+        "state": "restored",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "radkovetskyi",
@@ -18163,7 +18163,7 @@
       },
       "event_uid": "em-UA68040390230066077-20261223T1525-39d1a9",
       "first_seen_at": "2026-12-23T15:32:55.708291+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -18306,9 +18306,9 @@
         "event_uid": "em-UA68040390560094489-20261223T1525-2e72b0",
         "is_overdue": false,
         "kind": "emergency",
-        "resolved_at": null,
+        "resolved_at": "2026-12-23T16:02:35+02:00",
         "starts_at": "2026-12-23T15:25:00+02:00",
-        "state": "active",
+        "state": "restored",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "radkovetskyi",
@@ -18320,7 +18320,7 @@
       },
       "event_uid": "em-UA68040390560094489-20261223T1525-2e72b0",
       "first_seen_at": "2026-12-23T15:32:55.708291+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     },
     {
       "category": "emergency",
@@ -18455,9 +18455,9 @@
         "event_uid": "em-UA68040390650033566-20261223T1525-eade55",
         "is_overdue": false,
         "kind": "emergency",
-        "resolved_at": null,
+        "resolved_at": "2026-12-23T16:02:35+02:00",
         "starts_at": "2026-12-23T15:25:00+02:00",
-        "state": "active",
+        "state": "restored",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "radkovetskyi",
@@ -18469,24 +18469,24 @@
       },
       "event_uid": "em-UA68040390650033566-20261223T1525-eade55",
       "first_seen_at": "2026-12-23T15:32:55.708291+02:00",
-      "last_seen_at": "2026-12-23T15:33:00.517968+02:00"
+      "last_seen_at": "2026-12-23T16:03:11.670944+02:00"
     }
   ],
   "day_log_started_at": "2026-12-16T10:48:31.782107+02:00",
   "last_rotation_date": "2026-12-23",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-23T15:33:00.517968+02:00",
-    "source:emergency/tomorrow": "2026-12-23T15:33:00.517968+02:00",
-    "source:gpv/today": "2026-12-23T15:33:00.517968+02:00",
+    "source:emergency/today": "2026-12-23T16:03:11.670944+02:00",
+    "source:emergency/tomorrow": "2026-12-23T16:03:11.670944+02:00",
+    "source:gpv/today": "2026-12-23T16:03:11.670944+02:00",
     "source:gpv/tomorrow": "2026-12-22T23:05:58.442490+02:00",
-    "source:planned/today": "2026-12-23T15:33:00.517968+02:00",
-    "source:planned/tomorrow": "2026-12-23T15:33:00.517968+02:00"
+    "source:planned/today": "2026-12-23T16:03:11.670944+02:00",
+    "source:planned/tomorrow": "2026-12-23T16:03:11.670944+02:00"
   },
   "materials": [
     {
       "channel": "feed",
       "cleanup_attempts": 0,
-      "content_hash": "8cb4c8cfbb2116d7a0f081b21a83ad5332405ac49bece3eb860d50a7eab5c1e8",
+      "content_hash": "255181ed0657505f06e91bd7921f6e4bdc208fefbf26e2c350ee166243db73fe",
       "event_uids": [
         "em-UA68040390010084208-20261223T0854-9d99dd",
         "em-UA68040390020018624-20261223T0854-ca1112",
@@ -18514,7 +18514,7 @@
         "pl-UA68040390540018842-20261223T0900-a3e4da"
       ],
       "first_published_at": "2026-12-13T15:51:11.324943+02:00",
-      "last_edited_at": "2026-12-23T15:32:55.708291+02:00",
+      "last_edited_at": "2026-12-23T16:03:06.158637+02:00",
       "last_error": null,
       "material_key": "feed:daily_contract",
       "op_state": "active",
@@ -20279,14 +20279,14 @@
       "target_date": "2026-12-24"
     },
     {
-      "caption_hash": "7df1546a5f5588663d8592daa8b49d5ee530fcf659d54d4e84cba57462a49f50",
+      "caption_hash": "786a5274ba54de924f398adaef8be3ea71de6d89f3d38d719da885b60e0f5530",
       "channel": "telegram",
       "cleanup_attempts": 0,
       "content_hash": "f8ca4311ee5c5e940be294deb09b2ec033c60900d70851fd36591caf32f53f11",
       "design_version": "1.8",
       "event_uids": [],
       "first_published_at": "2026-12-23T15:33:00.517968+02:00",
-      "last_edited_at": "2026-12-23T15:33:00.517968+02:00",
+      "last_edited_at": "2026-12-23T16:03:11.670944+02:00",
       "last_error": null,
       "material_key": "telegram:monitor_status:2026-12-23",
       "op_state": "active",

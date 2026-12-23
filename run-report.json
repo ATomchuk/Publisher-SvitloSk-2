@@ -17,7 +17,7 @@
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "4dc3290e70bcc749e455b4dff566b7cd3d755d81d6e0dd51270263d6dbfb0150",
+      "sha256": "831e3cdfe629375e95ea7b541bc5018bf49422cf8bfbfcb680371954d1417f35",
       "status": "ok"
     },
     "emergency/tomorrow": {
@@ -49,15 +49,15 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-23T15:33:00.518507+02:00",
+  "finished_at": "2026-12-23T16:03:11.671580+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
     "facebook": {
       "created": 0,
       "deleted": 0,
-      "edited": 1,
-      "skipped": 2
+      "edited": 0,
+      "skipped": 3
     },
     "feed": {
       "created": 0,
@@ -66,15 +66,15 @@
       "skipped": 1
     },
     "telegram": {
-      "created": 16,
-      "deleted": 15,
-      "edited": 3,
-      "skipped": 11
+      "created": 0,
+      "deleted": 0,
+      "edited": 1,
+      "skipped": 14
     }
   },
   "result": "ok",
-  "run_id": "20261223T133300Z-d35112e3",
-  "started_at": "2026-12-23T15:33:00.517968+02:00",
+  "run_id": "20261223T140311Z-3d63c5c5",
+  "started_at": "2026-12-23T16:03:11.670944+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
