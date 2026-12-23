@@ -18,7 +18,7 @@
               "start_time": "08:54",
               "starts_at": "2026-12-23T08:54:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Соборна"
               ],
@@ -40,7 +40,7 @@
               "start_time": "08:54",
               "starts_at": "2026-12-23T08:54:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Партизанська"
               ],
@@ -62,7 +62,7 @@
               "start_time": "08:54",
               "starts_at": "2026-12-23T08:54:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Дружби"
               ],
@@ -111,7 +111,7 @@
               "start_time": "08:54",
               "starts_at": "2026-12-23T08:54:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Лісова"
               ],
@@ -202,7 +202,7 @@
               "start_time": "08:54",
               "starts_at": "2026-12-23T08:54:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Миру",
                 "вул. Польова",
@@ -273,7 +273,7 @@
               "start_time": "08:54",
               "starts_at": "2026-12-23T08:54:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Набережна",
                 "вул. Польова",
@@ -334,5 +334,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-23T09:03:03.055690+02:00"
+  "updated_at": "2026-12-23T09:32:58.251832+02:00"
 }
