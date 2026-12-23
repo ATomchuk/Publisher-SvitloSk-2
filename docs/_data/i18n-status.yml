@@ -2,7 +2,7 @@
 # Базові хеші українських сторінок для майбутнього перекладу (ADR-0007).
 pages:
   00-glossary.md: 747d5e7537ead44bfeed1f8c9ec13e0131fd704ec93720baff3cd655f8392115
-  00-roadmap.md: e584f5741ff7443ef4c21d420d4878c6846f18d655c1b1f05bbe112481e0e886
+  00-roadmap.md: 600e7a19b64ef355b82ccaf9dc7a4dfb2d3af998b67fe9331ba3f915f4e5e122
   01-product/channels.md: 4805699531fcfbd4ab731f3a475e31cca1c66e24566ae9361e7e772e30041fe8
   01-product/day-journal.md: 907673d121159e13e372c07ceda729790f6f0e2c9bcf67706b4914e46d794c3f
   01-product/vision.md: 98b0c2136e430f90e2c64cc34207cd283e81f18b38641fd7b4b64b5cd7f3bbb8
@@ -14,7 +14,7 @@ pages:
   02-spec/parser-stats-changes.md: d580dccf6296b457bba439fb0ff6e6445aa5a0dd6d09a06a871b838d83251994
   02-spec/source-contract.md: 6d89a5354ea3a44ebc717865240f8afa93e6e6f2137541d45baa125b35ab3c04
   02-spec/state.md: 4d62d21cd8c31a04a7eec299bb8acb7a79ff487d4efddabe27b6987ebadab1dd
-  02-spec/stats-digest-plan.md: 5fa1945900e2f2428b05d12536f3f474c56e820e89b7ac6055add07740e7cb7a
+  02-spec/stats-digest-plan.md: 9028593d5f01037fa7e55bf7f707efee286429a91c4d7cb65c2d6699757397db
   02-spec/telegram.md: 6ef0672fb83920e372bd4d41d5fb385bc8bee6e476e9422b98b58a78d95b195d
   02-spec/territories.md: 15e3f6abfa42f4476b749fbe182e9ffba341bf4ba469c5057234ae7c4ad327e3
   02-spec/verification.md: 0f5f82be70138b04b112bbaf730c783b38a3fd7b290d68dec2bbc691e1fe73f2
@@ -42,9 +42,9 @@ pages:
   06-design/design-package.md: 1c294ccfbe19b028f56332b4e6ca28b25df813a33387d075609ac53cb1635e92
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
   07-history/audit-2026-12-20.md: e6d3a47efb9f302926135a31ee76149dcadf6f4e744494f8b0284e3aa14db6a2
-  07-history/changelog.md: 363edff85d97a65a8362ede276be83b18289da96b54b4dc6532aef94b682e92e
+  07-history/changelog.md: 63703104d8d14eb00964f78505bdf09e747a9b21be7df865e710d16871e2de9d
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: b30aa917adcfa128563a9daafe76239626dce10a8706ebb7f0a5cca99dcb0b42
+  07-history/worklog.md: 7fbd81f4796437af3d7dcf2e2dfc9ea547c3ed9ae47bbb18949b33640f2b7d5b
   README.md: 1df179776a9339544a23133963cfa6f7303b9bff27b6324d8dc183683255df2b
   terminology.md: d13e4e551cc929e4efde6f05b6e684f71f7abd4e4345ee4832ac73756935dec2
 schema_version: 1
