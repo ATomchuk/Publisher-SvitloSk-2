@@ -84,7 +84,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-23T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Лісова",
                 "вул. Люмирецька",
@@ -243,7 +243,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-23T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Зеленецька",
                 "вул. Лісова"
@@ -266,7 +266,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-23T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Базарна",
                 "вул. Центральна"
@@ -289,7 +289,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-23T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Зарічна",
                 "вул. Центральна"
@@ -337,7 +337,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-23T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Молодіжна",
                 "вул. Пушкіна"
@@ -360,7 +360,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-23T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Корольова",
                 "вул. Садибна"
@@ -413,7 +413,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-23T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Зарічна",
                 "вул. Миру",
@@ -649,5 +649,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-23T16:21:31.311862+02:00"
+  "updated_at": "2026-12-23T21:21:13.549439+02:00"
 }
