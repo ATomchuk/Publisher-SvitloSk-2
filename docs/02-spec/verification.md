@@ -1,6 +1,6 @@
 # Політика перевірок і матриця «вимога → тест»
 
-> **Статус:** `implemented` · **ADR:** ADR-0001 · **Оновлено:** 2026-12-18
+> **Статус:** `implemented` · **ADR:** ADR-0001 · **Оновлено:** 2026-12-23
 
 Документація і код перевіряються разом. Джерело істини — два реєстри в
 `docs/_data/`: [вимоги](../_data/requirements.yml) та
@@ -80,3 +80,29 @@
 4. Після реалізації — додати тести й поставити `status: implemented` та
    `coverage`.
 5. Перегенерувати матрицю: `uv run python tools/doc_contract.py --write`.
+
+## 6. Перевірки статистичних дайджестів
+
+Модуль `stats_digest` має окремий набір тестів; кожен файл, на який
+посилається реєстр, містить відповідні `REQ-STATS-…`/`INV-STATS-…` у docstring
+(трасування перевіряє `doc_contract`):
+
+| Файл | Що перевіряє |
+|---|---|
+| `tests/test_stats_source.py` | `stats_source`: маніфест, шлях, схема, період, статус, канонічний SHA; архів > вітрина; без fallback |
+| `tests/test_stats_digest.py` | гейт якості: очікуваний період, повнота, `status ok`, `data_available`, `weeks[]`, `by_okruh`, межі 25/175/775, частковий період блокується |
+| `tests/test_digest_state.py` | `digest-state.json`: схема, атомарність, пошкодження, `ensure_publication`, `alerts_sent` |
+| `tests/test_stats_digest_apply.py` | публікація по каналах, часткова публікація, `unknown_outcome`, `post_publish_changes`, `--replace`, `previous_remote_ids` |
+| `tests/test_stats_digest_runner.py` | вікна/доганяння, `--dry-run`/`--force`, місячне очікування й deadline, алерти, звіт, коди виходу |
+| `tests/test_stats_digest_cli.py` | підкоманда `stats-digest`, прапорці, `--fixtures`, `--report-out`, `--image-out`, коди виходу |
+| `tests/test_stats_digest_materials.py` | тексти з `messages/uk.yml`, українські числа, підпис ≤ 1024, частковий payload → `ValueError` |
+| `tests/test_stats_digest_graphics.py` | картка 1080×1350, 7/4–6 стовпчиків, детерміновані байти PNG, частковий payload → `ValueError` |
+| `tests/test_workflows.py` | `stats-digest.yml`: тригери, права, `concurrency`, state-only коміт, без `feed` |
+
+Парсерні перевірки готовності періоду, ревізій і місячного lifecycle живуть у
+`Parser-SvitloSk-2` (перелік — [parser-stats-changes §10](parser-stats-changes.md#10-тести-й-definition-of-done-для-парсера));
+у реєстрі Publisher вони не зазначені, бо їхніх файлів у цьому репозиторії немає.
+
+Живі перевірки (перший `dry-run`, ручний випуск, розклад) не замінюються
+тестами й лишаються відкритими до виконання — див.
+[stats-digest-plan §13](stats-digest-plan.md#13-стан-реалізації-й-що-лишається).

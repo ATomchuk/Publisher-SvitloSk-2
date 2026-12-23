@@ -294,6 +294,18 @@ def _validate_combined(
     affected = combined.get(affected_field)
     _check_non_negative_int(reasons, "combined.total_registry_houses", total_registry)
     _check_non_negative_int(reasons, f"combined.{affected_field}", affected)
+    _check_non_negative_number(
+        reasons,
+        "combined.overlap_house_hours",
+        combined.get("overlap_house_hours"),
+        required=False,
+    )
+    _check_non_negative_int(
+        reasons,
+        "combined.unmatched_event_houses",
+        combined.get("unmatched_event_houses"),
+        required=False,
+    )
     if _is_int(total_registry) and _is_int(affected) and affected > total_registry:
         reasons.append(
             f"combined: {affected_field} {affected} > total_registry_houses {total_registry}"
@@ -301,16 +313,16 @@ def _validate_combined(
 
     pct = combined.get("affected_addresses_pct")
     _check_pct(reasons, "combined.affected_addresses_pct", pct)
-    if (
-        _is_int(total_registry)
-        and total_registry > 0
-        and _is_int(affected)
-        and pct is not None
-        and _is_number(pct)
-    ):
-        expected_pct = round(affected / total_registry * 100.0, 1)
-        if abs(float(pct) - expected_pct) > 0.1:
-            reasons.append(f"combined.affected_addresses_pct: {pct} != expected {expected_pct}")
+    if _is_int(total_registry) and total_registry > 0 and _is_int(affected):
+        if _is_number(pct):
+            expected_pct = round(affected / total_registry * 100.0, 1)
+            if abs(float(pct) - expected_pct) > 0.1:
+                reasons.append(f"combined.affected_addresses_pct: {pct} != expected {expected_pct}")
+        elif pct is None:
+            reasons.append(
+                "combined.affected_addresses_pct: expected number when "
+                "total_registry_houses > 0, got null"
+            )
     elif _is_int(total_registry) and total_registry == 0 and pct is not None:
         reasons.append("combined.affected_addresses_pct: expected null when no registry houses")
 
@@ -381,7 +393,8 @@ def _validate_combined(
             sum_affected += row_affected
         if _is_int(row_total) and _is_int(row_affected) and row_affected > row_total:
             reasons.append(f"{path}: affected_houses {row_affected} > total_houses {row_total}")
-        _check_pct(reasons, f"{path}.affected_addresses_pct", row.get("affected_addresses_pct"))
+        row_pct = row.get("affected_addresses_pct")
+        _check_pct(reasons, f"{path}.affected_addresses_pct", row_pct)
         row_hours = row.get("total_house_hours")
         row_avg = row.get("avg_hours_per_house")
         _check_non_negative_number(reasons, f"{path}.total_house_hours", row_hours)
@@ -398,18 +411,25 @@ def _validate_combined(
                 row_avg,
                 float(row_hours) / row_affected,
             )
-        row_pct = row.get("affected_addresses_pct")
-        if (
-            _is_int(row_total)
-            and row_total > 0
-            and _is_int(row_affected)
-            and _is_number(row_pct)
-            and abs(float(row_pct) - round(row_affected / row_total * 100.0, 1)) > 0.1
-        ):
-            reasons.append(
-                f"{path}.affected_addresses_pct: {row_pct} != "
-                f"{round(row_affected / row_total * 100.0, 1)}"
-            )
+        elif _is_int(row_affected) and row_affected == 0 and row_avg not in (None, 0, 0.0):
+            reasons.append(f"{path}.avg_hours_per_house: expected 0 when affected_houses = 0")
+        if _is_int(row_total) and _is_int(row_affected):
+            if row_total > 0:
+                if _is_number(row_pct):
+                    expected_row_pct = round(row_affected / row_total * 100.0, 1)
+                    if abs(float(row_pct) - expected_row_pct) > 0.1:
+                        reasons.append(
+                            f"{path}.affected_addresses_pct: {row_pct} != {expected_row_pct}"
+                        )
+                elif row_pct is None:
+                    reasons.append(
+                        f"{path}.affected_addresses_pct: expected number when "
+                        "total_houses > 0, got null"
+                    )
+            elif row_pct is not None:
+                reasons.append(
+                    f"{path}.affected_addresses_pct: expected null when total_houses = 0"
+                )
     if _is_int(total_registry) and sum_total != total_registry:
         reasons.append(
             f"combined.by_okruh: sum total_houses {sum_total} != "
@@ -440,13 +460,26 @@ def _validate_sections(
             f"{section_name}.affected_addresses_pct",
             section.get("affected_addresses_pct"),
         )
-        for field in ("events_count", "canceled_count", "house_outage_occurrences"):
+        for field in (
+            "events_count",
+            "canceled_count",
+            "house_outage_occurrences",
+            "affected_settlements",
+            "open_ended_events_count",
+            "telemetry_issues_count",
+        ):
             _check_non_negative_int(
                 reasons,
                 f"{section_name}.{field}",
                 section.get(field),
                 required=False,
             )
+        _check_non_negative_number(
+            reasons,
+            f"{section_name}.estimated_open_ended_house_hours",
+            section.get("estimated_open_ended_house_hours"),
+            required=False,
+        )
         _check_non_negative_int(
             reasons,
             f"{section_name}.{unique_field}",
@@ -523,6 +556,21 @@ def _validate_sections(
         MAX_GPV_DAY_HOURS,
         required=False,
     )
+    _check_non_negative_int(
+        reasons,
+        "gpv.telemetry_issues_count",
+        gpv.get("telemetry_issues_count"),
+        required=False,
+    )
+    hours_by_subqueue = gpv.get("total_hours_by_subqueue")
+    if isinstance(hours_by_subqueue, Mapping):
+        for subqueue, hours in hours_by_subqueue.items():
+            _check_non_negative_number(
+                reasons,
+                f"gpv.total_hours_by_subqueue[{subqueue}]",
+                hours,
+                required=False,
+            )
     combined = payload.get("combined")
     total_registry = (
         combined.get("total_registry_houses") if isinstance(combined, Mapping) else None
@@ -573,12 +621,15 @@ def validate_stats_payload(
             )
         if period_obj.get("to") != period_end.isoformat():
             reasons.append(f"period.to: {period_obj.get('to')!r} != {period_end.isoformat()!r}")
-        if period_obj.get("expected_days") != expected_days:
-            reasons.append(
-                f"period.expected_days: {period_obj.get('expected_days')!r} != {expected_days}"
-            )
+        period_expected = period_obj.get("expected_days")
+        if not _is_int(period_expected):
+            reasons.append(f"period.expected_days: expected integer, got {period_expected!r}")
+        elif period_expected != expected_days:
+            reasons.append(f"period.expected_days: {period_expected!r} != {expected_days}")
         period_covered = period_obj.get("covered_days")
-        if period_covered != expected_days:
+        if not _is_int(period_covered):
+            reasons.append(f"period.covered_days: expected integer, got {period_covered!r}")
+        elif period_covered != expected_days:
             reasons.append(
                 f"period.covered_days: {period_covered!r} != expected_days {expected_days}"
             )

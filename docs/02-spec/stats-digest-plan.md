@@ -1,11 +1,11 @@
-# План: модуль статистичних дайджестів (`stats_digest`)
+# Статистичні дайджести (`stats_digest`)
 
-> **Статус:** `decided` (у роботі) · **Рішення:** пропозиції прийнято власником 2026-12-21 · **Оновлено:** 2026-12-22 · **Стан:** парсер `6d59bbe` готовий; `stats_source` і гейт реалізовано; CLI/журнал/рендер/публікація — наступні етапи
+> **Статус:** `implemented` · **Рішення:** ухвалено власником 2026-12-21 · **Оновлено:** 2026-12-23 · **Стан:** реалізовано 2026-12-22/23; живий `dry-run` W51 пройдено 23.12; першої живої публікації дайджесту ще не було
 
-Цей документ описує створення **модуля статистичних дайджестів** у
-`Publisher-SvitloSk-2` та зміни, потрібні на стороні
-`Parser-SvitloSk-2`, щоб щотижня й щомісяця публікувати статистику в наявні
-канали Telegram і Facebook.
+Це нормативна специфікація **модуля статистичних дайджестів** у
+`Publisher-SvitloSk-2`: тижневий і місячний випуски в наявних каналах Telegram і
+Facebook. Історія рішень і етапів — у розділі [13](#13-стан-реалізації-й-що-лишається);
+зміни на стороні парсера — у [parser-stats-changes](parser-stats-changes.md).
 
 ## 1. Мета, межі й терміни
 
@@ -17,8 +17,8 @@
 - **`stats` парсера** — модуль аналітики: рахує добові, тижневі й місячні
   показники, зберігає вітрини та архіви, відповідає за якість даних.
 - **`stats_digest` паблішера** — модуль створення й публікації дайджестів:
-  перевіряє статистику, вибирає період, порівнює з попереднім, рендерить
-  картинку й текст, публікує в Telegram і Facebook, веде журнал публікацій.
+  вибирає період, перевіряє статистику, рендерить картинку й тексти, публікує в
+  Telegram і Facebook, веде журнал публікацій.
 - **Канали доставки** залишаються три: Telegram, Facebook і канал даних.
   Дайджест використовує ті самі боти, сторінку й API, що й щоденні матеріали.
 
@@ -30,10 +30,11 @@
 
 - щотижневий дайджест за завершений ISO-тиждень (Пн–Нд);
 - щомісячний дайджест за завершений календарний місяць;
-- одна спільна картинка для Telegram і Facebook на випуск;
+- одна спільна картинка 1080×1350 для Telegram і Facebook на випуск;
 - різні підписи: короткий для Telegram, розширений для Facebook;
 - суворий гейт якості, ідемпотентність і журнал публікацій;
-- окремий workflow і зовнішній тригер за розкладом.
+- окремий workflow `stats-digest.yml` із ручним запуском і зовнішнім тригером
+  за розкладом.
 
 ### 1.3. Що не входить
 
@@ -41,92 +42,77 @@
 - новий Telegram-бот, нова сторінка Facebook або новий канал доставки;
 - повторний розрахунок статистики в паблішері з `day_log`;
 - зміна наявних щоденних матеріалів, журналу доби й каналу даних;
-- публікація в соціальні мережі без проходження гейту якості.
+- публікація в соціальні мережі без проходження гейту якості;
+- записи про дайджести в `state.json` (журнал дайджестів — окремий
+  `digest-state.json`, див. §6).
 
-## 2. Стан на 2026-12-22 (після Parser `6d59bbe`)
+## 2. Контракт із парсером
 
-Перевірено за [специфікацією `stats` парсера](https://github.com/ATomchuk/Parser-SvitloSk-2/blob/main/docs/21-stats-specification.md),
-[маніфестом](https://github.com/ATomchuk/Parser-SvitloSk-2/blob/data/data/manifest.json),
-[живим `weekly.json`](https://github.com/ATomchuk/Parser-SvitloSk-2/blob/data/data/stats/weekly.json)
-[живим `monthly.json`](https://github.com/ATomchuk/Parser-SvitloSk-2/blob/data/data/stats/monthly.json)
-та [архівом W51](https://github.com/ATomchuk/Parser-SvitloSk-2/blob/data/data/archive/stats/weekly/2026-W51.json).
+Деталі та парсерні тести — [parser-stats-changes](parser-stats-changes.md).
+Тут — те, на що спирається Publisher.
 
-| Що | Стан на 2026-12-22 | Що це означає для плану |
-|---|---|---|
-| `stats/daily.json` | ✅ є, у маніфесті, `status: ok` | для дайджестів не публікуємо щодня |
-| `stats/weekly.json` | ✅ є, у маніфесті, W51 за 14–20.12.2026 | основа тижневого MVP |
-| `archive/stats/weekly/YYYY-WNN.json` | ✅ W49–W51 у `manifest.datasets` із канонічним SHA-256 | можна порівнювати з попереднім тижнем |
-| `stats/monthly.json` | ✅ є `2026-11`; перший повний — після `2026-12` | `2026-11` частковий (`1/30`, заморожений старий артефакт); гейт його не пропустить |
-| `archive/stats/monthly/YYYY-MM.json` | ✅ `stats/monthly/2026-11` у маніфесті | нові повні місяці з'являться після завершення календарного місяця |
-| `status/stats.json` | ✅ `status: ok` | можна використовувати як додатковий сигнал |
-| інваріант `affected_houses <= total_houses` | ✅ виправлено в Parser `603e115`, живий W51 перевірено | у паблішері залишається власний гейт; парсер не переробляти |
-| `data_contract` / знімок Publisher | ✅ парсер `4c84f41` → `6d59bbe`; знімок Publisher на `6d59bbe`, 7 схем, `CONTRACT.lock.yml` | `stats-weekly.schema.json` і `stats-monthly.schema.json` уже в `schemas/parser/` |
-| журнал публікацій | ❌ `digest-state.json` ще не реалізовано | наступні етапи 2.2, 2.5–2.7 |
+### 2.1. Готовність періоду
 
-### 2.1. Інваріант `affected_houses`: виявлено 21.12, виправлено в парсері
+- `src/core/stats_readiness.py`: `period_state(kind, payload)` → `"ok"` лише за
+  повного календарного покриття (`covered_days == expected_days == календарна
+  кількість діб`, `missing_days == []`, `combined.data_available is True`);
+  частковий період — `"waiting"`. `period_ready(payload)` → `True` лише за
+  `status == "ok"` **і** `period_state == "ok"`.
+- `status` у `stats/weekly`, `stats/monthly` будується через `period_state`:
+  повний період — `ok`, частковий — `waiting`.
+- `status/stats.json.details` містить точні ключі `weekly_digest` і
+  `monthly_digest`; кожен — обʼєкт `{period, covered_days, expected_days, ready,
+  frozen, revision}` (для відсутнього архіву — `period` очікуваний, решта
+  `null`, `ready: false`).
 
-21.12 у живому W51 було порушено інваріант «зачеплених будинків не більше, ніж
-у реєстрі»: `combined.affected_houses_week = 14 901` при
-`total_registry_houses = 14 884`, зокрема м. Старокостянтинів — `6 284` при
-`6 277`, Великомацевицький округ — `285` при `276`, Волице-Керекешинський —
-`157` при `156`. Причина — обʼєднання історичних ключів різних версій реєстру
-`subqueues` без приведення до еталонної версії тижня; `affected_addresses_pct`
-маскував це через `min(100.0, ...)`.
+Publisher не вгадує готовність за `status` чи кількістю днів: гейт (§5) вимагає
+`status == "ok"` і повного покриття; частковий payload зі `status: waiting`
+блокується.
 
-Парсер виправив це в [`603e115`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/603e115):
-тижневі ключі приводяться до останньої (еталонної) версії реєстру, додано
-валідаційний гейт `src/core/stats_guard.py`, а при порушенні інваріанта зріз не
-записується. Станом на 22.12 живий W51 перезібрано: `14 884 / 14 884`,
-`gpv.affected_houses_week = 14 884`, по округах `affected_houses == total_houses`.
-Деталі для парсера — [parser-stats-changes](parser-stats-changes.md).
+### 2.2. Стабільні ревізії архівів
 
-Тому **пункт «виправити affected_houses» вже виконано на стороні парсера**; у
-паблішері залишається власний гейт якості, який усе одно не пропустить
-неможливі числа (наприклад, через помилку в новому monthly-зрізі).
+- `revision` тижневого й місячного архіву починається з `1` і збільшується на
+  1 лише за **семантичної** зміни payload (канонічний JSON без `generated_at`
+  і `finalized_at`).
+- Перезбирання з новими часовими мітками не переписує архів і не змінює
+  `revision`.
+- Заморожений архів (`period.recompute_frozen: true`) ніколи не переписується.
 
-### 2.2. Особливості даних, які треба врахувати
+Для Publisher ключ ідемпотентності — **період**, а не хеш; `revision` і
+`source_sha256` потрапляють у журнал публікацій, а їхня зміна після публікації
+обробляється за §6.
 
-- `weekly_recompute_weeks` дозволяє перерахування останніх тижнів, тому
-  `sha256` тижня може змінюватися. **Ключ ідемпотентності — період
-  (`iso_week` / `YYYY-MM`), а не хеш.**
-- `planned` має `coverage: state_at_rollover` навіть у повному тижні. Це не
-  помилка й не привід писати «дані часткові»: для попередження дивимося на
-  `status`, `covered_days`, `missing_days` і `coverage: partial/missing`.
-- `finalized_at` може бути пізніше `00:03` (21.12 W51 завершився о 00:37; після
-  перезбирання 22.12 — о 00:03:30). Публікація о 08:30–09:30 має запас, але
-  покладатися на час `00:03` не можна: гейт дивиться `finalized_at`.
-- `summary_text` парсера не використовуємо як публічний текст: він містить
-  неузгоджені відмінки й формат чисел. Текст формуємо зі структурних полів
-  через каталог `messages/uk.yml`.
+### 2.3. Місячний життєвий цикл
 
-### 2.3. Що закрито в парсері після ревʼю `4c84f41`
+- неповний місяць — чернетковий архів `archive/stats/monthly/YYYY-MM.json` зі
+  `status: waiting`, `period.recompute_frozen: false`, без showcase;
+- `stats/monthly.json` — лише для повного нефкорумпованого (замороженого)
+  місяця;
+- `retention.monthly_completion_grace_days` (типово `7`); deadline = перше
+  число наступного місяця + grace days;
+- до deadline `_stats_ready` приймає чернетку без showcase й перезбирає її,
+  коли сирих днів побільшало; на/після deadline неповний місяць заморожується
+  (`recompute_frozen: true`, `status: waiting`) без showcase, а новий частковий
+  архів не створюється (bootstrap-tail guard);
+- сирі архіви, телеметрія та знімки `subqueues` попереднього місяця захищені
+  за часом до deadline незалежно від наявності чернетки;
+- `run_daily_rollover.py --month YYYY-MM` — ручний backfill: для старіших
+  місяців лише архів, для останнього завершеного може оновити showcase.
 
-У `6d59bbe` виправлено відкриті зауваження до місячної аналітики:
+### 2.4. Маніфест і джерело Publisher
 
-- частковий місяць більше не заморожується завчасно: `recompute_frozen: true`
-  ставиться лише для повного місяця (без пошкоджених діб) або після виходу
-  початку місяця за 35-денне вікно; `_stats_ready` перезбирає незаморожений
-  місяць, коли з'являються сирі дні;
-- `unique_houses_week` / `unique_houses_month`, `avg_hours_per_affected_house`
-  і `top_settlements[]` для `emergency`/`planned` канонізують зіставлені
-  адреси через еталонний реєстр періоду й зберігають `unmatched`; тому
-  `unique_houses_month` не є чисельником відсотка й може перевищувати
-  `total_registry_houses`;
-- `weeks[].coverage = "complete"` лише коли в кожній добі фрагмента доступні
-  всі три контури (`emergency`/`gpv` — `complete`, `planned` — наявний і не
-  `partial`) без збоїв телеметрії;
-- бітий UTF-8 у статистичних архівах/телеметрії безпечно пропускається;
-- знімки `subqueues` попереднього місяця й базовий знімок `<= 1-го числа`
-  захищені, поки місячний архів не заморожено;
-- приклад `data_contract` у `docs/07-data-contracts.md` оновлено до `1.1`.
+- Архіви `stats/weekly/<YYYY-WNN>` і `stats/monthly/<YYYY-MM>` є в
+  `manifest.datasets` із канонічним SHA-256.
+- [`stats_source.py`](../../src/publisher/stats_source.py) читає лише
+  `stats/weekly`, `stats/monthly` і відповідні архіви; архів має пріоритет над
+  вітриною; помилка цілісності не дає тихого fallback; `SourceClient.USED_KEYS`
+  і щоденні набори не змінюються.
+- Знімок схем — `schemas/parser/` (7 схем, включно зі `stats-weekly.schema.json`
+  і `stats-monthly.schema.json`); `CONTRACT.lock.yml` фіксує `data_contract 1.1`
+  і оновлений на `cdf6ce9` (2026-12-23; зміни 23.12 — лише описи полів, без
+  нових обовʼязкових полів).
 
-**Перехідний стан:** у гілці `data` на 15:02 ще лежить старий
-`stats/monthly.json` за `2026-11` (`1/30`, `recompute_frozen: true`),
-згенерований до `6d59bbe`. Його треба пересобрати або прибрати; інакше він
-лишиться частковим і буде заблокований гейтом. Перший повний місячний випуск
-— за `2026-12` після 1 січня 2027 року.
-
-## 3. Цільова архітектура
+## 3. Архітектура Publisher
 
 ```text
 Parser-SvitloSk-2
@@ -135,211 +121,85 @@ Parser-SvitloSk-2
                                | manifest + SHA-256
                                v
 Publisher-SvitloSk-2
-  stats_source -> validation -> quality gate -> period/idempotency
+  stats_source -> validation -> quality gate -> period/window
+       -> digest_state (ідемпотентність, post-publish)
        -> stats_digest_materials (текст із messages/uk.yml)
-       -> graphics/stats_digest (HTML/CSS -> PNG через Playwright)
-       -> apply -> Telegram / Facebook
-       -> digest-state.json (журнал публікацій) + state.json (матеріали)
+       -> graphics/stats_digest (Pillow, 1080×1350 PNG)
+       -> stats_digest_apply -> Telegram / Facebook
+       -> digest-state.json + stats-digest-report.json (гілка state)
 ```
-
-### 3.1. Межа відповідальності
-
-| Питання | Власник |
-|---|---|
-| Формули, обʼєднання інтервалів, унікальні будинки, `combined`, `by_okruh` | `Parser-SvitloSk-2` (`stats`) |
-| Схеми, архіви, маніфест, SHA-256, `coverage` | `Parser-SvitloSk-2` (`stats`) |
-| Перевірка контракту й числових інваріантів, вибір періоду, гейт публікації | `Publisher` (`stats_digest`) |
-| Текст, картинка, публікація, ідемпотентність, журнал | `Publisher` (`stats_digest`) |
-| Доставка в Telegram і Facebook | наявні клієнти паблішера |
-
-Паблішер **не додає** статистику до `SourceClient.USED_KEYS` і не змінює
-поведінку `unknown_datasets` щоденного запуску. Для статистики є окремий
-`stats_source`, щоб щоденна важка фаза не залежала від контракту `stats`.
-
-### 3.2. Нові компоненти Publisher
 
 | Компонент | Призначення | Стан |
 |---|---|---|
-| `src/publisher/stats_source.py` | читання `manifest.json`, вітрин і архівів (`stats/weekly/<week>`, `stats/monthly/<month>`); перевірка шляху, схеми, періоду, статусу й SHA-256 | ✅ реалізовано |
-| `src/publisher/stats_digest.py` | розрахунок очікуваного періоду, вибір `weekly`/`monthly`, гейт якості, оркестрація | 🟡 період і гейт реалізовано; оркестрація — разом із CLI |
-| `src/publisher/stats_digest_materials.py` | підписи Telegram і Facebook із `messages/uk.yml`, українські числа й відмінки | ⏳ заплановано |
-| `src/publisher/graphics/stats_digest.py` | рендер картки 1080×1350 через наявний Playwright/Chromium | ⏳ заплановано |
-| `src/publisher/stats_digest_apply.py` | публікація в наявні клієнти, `unknown_outcome`, запис `remote_id` | ⏳ заплановано |
-| `src/publisher/digest_state.py` | читання/запис `digest-state.json`, ідемпотентність за періодом | ⏳ заплановано |
-| `src/publisher/cli.py` | нова підкоманда `stats-digest` | ⏳ заплановано |
+| [`src/publisher/stats_source.py`](../../src/publisher/stats_source.py) | читання `manifest.json`, вітрин і архівів (`stats/weekly/<week>`, `stats/monthly/<month>`); перевірка шляху, схеми, періоду, статусу й SHA-256 | ✅ |
+| [`src/publisher/stats_digest.py`](../../src/publisher/stats_digest.py) | очікуваний період, межі періоду, гейт якості (`evaluate_quality_gate`, `validate_stats_payload`, `GateDecision`) | ✅ |
+| [`src/publisher/digest_state.py`](../../src/publisher/digest_state.py) | `digest-state.json`: читання/запис, валідація, `ensure_publication`, `find_publication`, `alerts_sent` | ✅ |
+| `src/publisher/stats_digest_runner.py` | оркестрація: період, вікно/доганяння, гейт, тексти, картка, виклик apply, звіт, коди виходу | ✅ |
+| `src/publisher/stats_digest_apply.py` | публікація в наявні клієнти, часткова публікація по каналах, `unknown_outcome`, `post_publish_changes`, `--replace` | ✅ |
+| `src/publisher/stats_digest_materials.py` | підписи Telegram і Facebook із `messages/uk.yml`, українські числа | ✅ |
+| [`src/publisher/graphics/stats_digest.py`](../../src/publisher/graphics/stats_digest.py) | детермінована картка 1080×1350 (Pillow), PNG-байти | ✅ |
+| [`src/publisher/cli.py`](../../src/publisher/cli.py) | підкоманда `stats-digest` | ✅ |
+| `schemas/DIGEST_STATE_v1.schema.json` | схема журналу публікацій дайджестів | ✅ |
+| `.github/workflows/stats-digest.yml` | ручний запуск + резервний розклад; коміт лише гілки `state` | ✅ |
 
-## 4. Контракт із парсером
+Межа відповідальності: формули, обʼєднання інтервалів, унікальні будинки,
+`combined`, `by_okruh`, архіви, маніфест і SHA — парсер; вибір періоду, гейт,
+тексти, картинка, публікація, ідемпотентність і журнал — Publisher.
 
-### 4.1. Обовʼязкові зміни в `Parser-SvitloSk-2`
+## 4. Періоди, вікна та доганяння
 
-Детальний самодостатній бриф для PR у парсері — окремий документ
-[parser-stats-changes](parser-stats-changes.md): поточний стан, точні файли й
-функції, схема `monthly`, приклад маніфесту, тести й Definition of Done.
+Усі дати й вікна — у `Europe/Kyiv`.
 
-1. ✅ **Інваріант зачеплених будинків — уже виправлено в парсері**
-   ([`603e115`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/603e115)):
-   тижневі ключі приводяться до еталонної версії реєстру, додано
-   `stats_guard.py`. Живий W51 станом на 22.12 — `14 884 / 14 884`. Не
-   переробляти; зберегти регресійні тести й застосувати той самий гейт до
-   `monthly`.
-2. ✅ **Місячну аналітику додано (`4c84f41`, виправлення `6d59bbe`).**
-   - новий builder `build_monthly_stats` у `src/core/analytics.py`;
-   - `finalize_monthly_stats` в `src/core/stats_pipeline.py` і виклик із
-     `_sync_stats_for_date`, а також перевірка в `_stats_ready`;
-   - виклик у `src/core/rollover.py` / `src/runners/run_daily_rollover.py`
-     **до прибирання добових архівів**;
-   - нові артефакти `data/stats/monthly.json` і
-     `data/archive/stats/monthly/YYYY-MM.json`;
-   - нова схема `schemas/stats-monthly.schema.json`;
-   - реєстрація `stats/monthly` у `SHOWCASE_DATASETS` і в схемах/термінах;
-   - оновлення `docs/21-stats-specification.md`.
-3. ✅ **Місячні метрики.** Місяць рахується як календарний період у
-   `Europe/Kyiv`, а не як сума тижнів:
-   - `unique_houses_month` (`emergency`/`planned`) — обʼєднання по всіх днях
-     місяця: зіставлені будинки приведено до еталонної версії реєстру, а
-     `unmatched` збережено; тому це не чисельник відсотка й поле може
-     перевищувати `total_registry_houses`;
-   - `affected_houses_month` (`combined`) — лише зіставлені будинки,
-     обʼєднані за місяць; `affected_addresses_pct` рахується від них;
-   - `total_house_hours` — сума добових обʼєднаних інтервалів;
-   - `emergency`/`planned`: `avg_hours_per_affected_house` =
-     `total_house_hours / unique_houses_month`; `combined`:
-     `avg_hours_per_affected_house` = `matched_hours_sum /
-     affected_houses_month` (без `unmatched`);
-   - `avg_daily_hours_per_affected_house` =
-     `avg_hours_per_affected_house / covered_days` (для hero «год/добу», лише
-     в `combined`);
-   - `weeks[]` — **4–6 календарних фрагментів місяця**, обрізаних по його
-     межах (1–6, 7–13, …, 28–31), а не повні ISO-тижні; поля `from`, `to`,
-     `covered_days`, `expected_days`, `coverage`,
-     `combined_avg_daily_hours_per_affected_house`,
-     `gpv_avg_daily_outage_hours`;
-   - `peak_day`, `top_settlements`, `by_okruh`, `overlap_house_hours`,
-     `affected_addresses_pct`, `missing_days`; окремого `days_in_month` немає
-     — лише `period.expected_days` у 28..31.
-4. ✅ **SHA-256 і маніфест для архівів.** Архіви додаються
-   безпосередньо в `manifest.datasets`: `refresh_manifest` у
-   `src/core/storage.py` сканує `archive/stats/weekly/*.json` і
-   `archive/stats/monthly/*.json`, додає ключі `stats/weekly/<YYYY-WNN>` і
-   `stats/monthly/<YYYY-MM>` із `path` і `sha256` (канонічний JSON SHA, як у
-    наявних записах). Окремий `data/stats/index.json` не створювався:
-    реалізовано прямі записи в `manifest.datasets`.
-5. ✅ **Маніфест.** Додано `stats/monthly` до `SHOWCASE_DATASETS` (зʼявляється
-   в маніфесті після першого повного місяця); архіви weekly/monthly — за
-   п. 4. `stats/weekly`, `stats/daily`, `stats/ops-weekly` уже є.
-6. ✅ **Retention і порядок обчислень.**
-   - місячні архіви зберігати **щонайменше 14 місяців**;
-   - місяць заморожується (`recompute_frozen: true`) лише коли він повний
-     (без пошкоджених діб) або після виходу початку місяця за 35-денне вікно;
-     частковий у межах вікна лишається `recompute_frozen: false` і
-     перезбирається при появі діб;
-   - місяць рахувати **до** прибирання добових архівів;
-   - вікна `archive_days`, `stats_days`, `subqueues_archive_days` — 35 діб;
-     захист сирих архівів, телеметрії та знімків `subqueues` попереднього
-     місяця діє, поки місячний архів не заморожено.
-7. ✅ **Оновити контракт.** Знімок схем у Publisher оновлено на `6d59bbe`
-   (7 схем, включно з `stats-weekly.schema.json` і
-   `stats-monthly.schema.json`); `CONTRACT.lock.yml` фіксує `data_contract 1.1`.
+| Вид | Очікуваний період | Вікно автоматичного запуску | Доганяння |
+|---|---|---|---|
+| `weekly` | попередній завершений ISO-тиждень (`expected_weekly_period`) | Пн 08:30 — Ср 08:30 включно | до Ср 08:30 наступного тижня |
+| `monthly` | попередній завершений календарний місяць (`expected_monthly_period`) | з 1-го числа 09:30 | щодня до deadline включно, поки період очікуваний |
 
-### 4.2. Що має бути в `stats/weekly.json` для паблішера
+- `--kind auto` (типово) перевіряє очікуваний тижневий період, коли зараз у
+  вікні Пн 08:30 — Ср 08:30, або коли для нього вже є публікація (тоді
+  перевіряються зміни джерела й доганяється відсутній канал навіть поза
+  вікном). Місячний очікуваний період перевіряється з 1-го числа 09:30 і далі
+  щодня: до deadline це може бути `waiting_for_complete_month`, а повний
+  місяць може опублікуватися й пізніше як доганяння.
+- `--period` — **ручний** вибір періоду. Він завжди обмежений власним вікном
+  (для тижня — Пн 08:30 — Ср 08:30 після його завершення; для місяця — 1-ше
+  09:30 — 3-тє 09:30 наступного місяця), якщо не задано `--force` або
+  `--dry-run`. Вид періоду визначається з формату (`YYYY-WNN` / `YYYY-MM`);
+  невідповідність виду або невалідний формат — `failed`, код 1.
+- Поза вікном, коли публікації ще немає, елемент отримує
+  `skipped_outside_window`, результат `skipped`, код 0.
+- `--dry-run` і `--force` обходять **лише часове вікно**, ніколи не гейт
+  якості й не журнал публікацій. `--dry-run` нічого не публікує, не пише стан і
+  не надсилає алертів; він усе одно бере участь у перевірці гейту й рендері.
+- Гейт завжди очікує завершений період: якщо явно вказано незавершений або
+  неочікуваний період, він блокується (`expected_period` у рішенні гейту).
 
-| Поле | Використання |
-|---|---|
-| `schema_version`, `community_id`, `iso_week` | перевірка контракту й періоду |
-| `period.from`, `period.to`, `covered_days`, `missing_days` | заголовок, гейт повноти |
-| `status`, `data_available` | гейт публікації |
-| `revision`, `finalized_at` | версія даних і час готовності |
-| `combined.avg_hours_per_affected_house`, `total_house_hours` | головна цифра |
-| `combined.affected_houses_week`, `total_registry_houses`, `affected_addresses_pct` | перевірка інваріантів, підпис частки |
-| `combined.by_okruh[].avg_hours_per_house` | топ округів |
-| `combined.overlap_house_hours` | пояснення «без подвійного підрахунку» (Facebook) |
-| `combined.coverage`, `emergency/planned/gpv.coverage` | примітка про повноту |
-| `gpv.days[].avg_outage_hours`, `gpv.avg_daily_outage_hours` | графік і підпис ГПВ |
-| `emergency`/`planned`: `events_count`, `affected_settlements`, `unique_houses_week`, `peak_day`, `top_settlements` | картки й топ населених пунктів |
+## 5. Гейт якості
 
-Для `monthly.json` — та сама логіка з `month` замість `iso_week`; фактичні поля:
-`period.expected_days` (без `days_in_month`), `weeks[]` (4–6 фрагментів) і
-`combined.avg_daily_hours_per_affected_house` (без `avg_hours_per_day`).
-
-## 5. Продукт: що і коли публікуємо
-
-### 5.1. Тижневий дайджест
-
-- **Період:** попередній завершений ISO-тиждень (Пн–Нд), у `Europe/Kyiv`.
-- **Вікно:** понеділок, **08:30–09:00**.
-- **Формат:** одна картинка **1080×1350** для Telegram і Facebook.
-- **Telegram:** фото + підпис 600–800 символів (жорсткий ліміт 1 024).
-- **Facebook:** та сама картинка + розширений текст.
-
-Структура картки:
-
-1. Шапка: «Світло за тиждень · Старокостянтинівська громада», період,
-   бейдж `7/7 діб`.
-2. Hero: `combined.avg_hours_per_affected_house` за тиждень і в перерахунку
-   на добу; підпис «разом ГПВ + аварійні + планові, без подвійного
-   підрахунку».
-3. 7 стовпчиків `gpv.days[].avg_outage_hours` із підписом «середньо на
-   будинок, год/добу».
-4. Картки «Аварійні» і «Планові»: події, будинки, частка громади, пік.
-5. Топ-3 округи за `avg_hours_per_house`; за бажанням — топ-3 населені
-   пункти з явно названим показником.
-6. Футер: джерело, період, повнота даних, посилання на застосунок.
-
-Не виносимо на картинку `unmatched_event_houses` і технічні поля якості.
-Дельту до попереднього тижня показуємо лише за наявності валідного
-попереднього архіву; якщо попередній тиждень `partial` — підписуємо
-«порівняння орієнтовне».
-
-### 5.2. Місячний дайджест
-
-- **Період:** попередній календарний місяць у `Europe/Kyiv`.
-- **Вікно:** 1-го числа, **09:30–10:00**.
-- **Якщо 1-е — понеділок:** о 08:30 виходить тижневий, о 09:30 — місячний;
-  це два окремі пости з різними ключами.
-- **Картка:** hero за місяць, 4–6 стовпчиків `weeks[]`, найважчий день і
-  тиждень, топ округів, дельта до попереднього місяця.
-- **Без місячного артефакту парсера автоматичний місячний випуск не
-  запускається.** Не називаємо «місяцем» суму 4–6 ISO-тижнів; місяць — це
-  календарний період, а `weeks[]` — його обрізані Пн–Нд фрагменти.
-
-### 5.3. Тексти
-
-- Тексти живуть у `messages/uk.yml`, а не в коді; числа форматуємо
-  українською (пробіл як роздільник тисяч, кома в десяткових, правильні
-  відмінки).
-- Telegram: перший рядок — період і головний висновок; далі 3–4 короткі
-  буліти, посилання. Facebook: той самий каркас + пояснення методики
-  («накладення аварій на ГПВ виключено, щоб не рахувати двічі») і ширший
-  список населених пунктів.
-- Посилання на застосунок брати з дизайн-конфігурації (QR URL), не
-  дублювати літералом у коді.
-
-## 6. Гейт якості, ідемпотентність і стани
-
-### 6.1. Гейт перед публікацією
-
-Пункти 1–6 реалізовано в [`stats_source.py`](../../src/publisher/stats_source.py)
-і [`stats_digest.py`](../../src/publisher/stats_digest.py); пункт 7 (журнал
-публікацій) — наступний етап. Публікуємо автоматично лише якщо все істинно:
+Реалізовано в [`stats_digest.py`](../../src/publisher/stats_digest.py)
+(`evaluate_quality_gate` / `validate_stats_payload`); джерело — перевірений
+`stats_source` payload. Публікуємо автоматично лише якщо все істинно:
 
 1. Запис у маніфесті є, шлях канонічний, `status == ok`, SHA-256 збігається;
    архів `stats/<kind>/<period>` має пріоритет над вітриною, а помилка
-   цілісності не дає тихого fallback.
+   цілісності не дає тихого fallback (`REQ-STATS-001`, `INV-STATS-001`).
 2. JSON проходить відповідну схему `stats-weekly.schema.json` /
    `stats-monthly.schema.json`.
 3. Період дорівнює очікуваному (попередній ISO-тиждень або попередній
    календарний місяць у `Europe/Kyiv`): `expected_period(kind, on_date)`.
+   Для ручного `--period` очікуванням є сам період.
 4. Повнота: `weekly.period.expected_days == covered_days == 7`; для місяця —
    `period.expected_days` = календарна кількість діб (28..31),
    `covered_days == period.expected_days`, `missing_days == []`. Для місяця
    `weeks[]` містить 4–6 суміжних фрагментів, суми `expected_days` і
    `covered_days` дорівнюють `period.expected_days` і `period.covered_days`.
    Поля `days_in_month` немає. Тиждень із 5–6 днями або місяць із пропусками
-   не публікуємо автоматично.
-5. `combined.data_available == true` і `status == ok`.
+   не публікуємо.
+5. `status == "ok"` і `combined.data_available == true`; частковий період зі
+   `status: waiting` блокується (`INV-STATS-003`).
 6. Числові інваріанти:
-   - `0 <= affected_houses_week|month <= total_registry_houses` для загалом і
-     кожного округу; суми `by_okruh[].total_houses` і
+   - `0 <= affected_houses_week|month <= total_registry_houses` загалом і в
+     кожному окрузі; суми `by_okruh[].total_houses` і
      `by_okruh[].affected_houses` дорівнюють `total_registry_houses` і
      `affected_houses_*`;
    - `avg_hours_per_affected_house` (усі секції) — у межах `0..175` для тижня
@@ -348,284 +208,296 @@ Publisher-SvitloSk-2
      `weeks[].gpv_avg_daily_outage_hours` — `0..24`;
    - `avg_hours_per_affected_house` для `emergency`/`planned` узгоджується з
      `total_house_hours / unique_houses_*`, для `combined` і `by_okruh` — з
-     годинами зіставлених будинків (допуск 0.15); для `gpv` середня
-     рахується за зіставленими будинками й може відрізнятися від
-     `total_house_hours / affected` через відкинуті ключі;
-     `avg_daily_hours_per_affected_house` узгоджується з
-     `avg_hours_per_affected_house / covered_days`;
+     годинами зіставлених будинків (допуск); `avg_daily_hours_per_affected_house`
+     узгоджується з `avg_hours_per_affected_house / covered_days`;
    - `affected_addresses_pct` і `by_okruh[].affected_addresses_pct` — у
-     `[0,100]`; лічильники й години невід'ємні;
+     `[0,100]` і узгоджені з лічильниками (допуск); лічильники й години
+     невідʼємні;
    - жодного поля `avg_hours_per_day` і жодних меж `24/168/744` у коді немає:
      вони були б несумісні з 25-годинною добою ДСТ.
-7. Період ще не позначено опублікованим у журналі `digest-state.json`.
+7. Період ще не опубліковано в `digest-state.json` — або це доганяння
+   відсутнього каналу / виявлення зміни джерела / явний `--replace` (§6).
 
-Якщо будь-яка умова не виконана: **нічого не публікуємо**, пишемо причину в
-звіт і надсилаємо один адмін-алерт. W51 із `14 901 > 14 884` — приклад, який
-має зупинити публікацію.
+Якщо будь-яка умова не виконана: **нічого не публікуємо**, причина пишеться в
+звіт (`gate.reasons`), надсилається один дедуплікований адмін-алерт
+(`digest:gate:{kind}:{period}:{sha-or-nosha}`), результат `blocked`, код 1.
+`--force` і `--dry-run` не обходять гейт.
 
-### 6.2. Ідемпотентність
+## 6. Ідемпотентність і політика після публікації
 
-- Ключ — `iso_week` для тижня, `YYYY-MM` для місяця.
-- `--force` дозволяє обійти **часове вікно/розклад**, але не журнал
-  публікацій; повторний запуск не створює дубль.
-- Журнал `digest-state.json` зберігається на гілці `state` і **не входить у
-  35-денний retention**. Інакше запис про грудень зник би до наступної
-  спроби публікації.
-- Після успішної публікації запис про матеріал (`role: digest`) лишається
-  в `state.json` з `op_state: archived`; ротація щоденних матеріалів його не
-  чіпає.
-- Якщо Telegram опубліковано, а Facebook — ні, журнал зберігає `remote_id`
-  успішного каналу; наступний запуск доганяє лише відсутній канал.
-- Після публікації автоматично не редагуємо. Якщо парсер виправив
-  `revision` до першої публікації — беремо свіжу. Після публікації — лише
-  явний ручний `--replace` (або новий пост із позначкою виправлення).
+### 6.1. `digest-state.json`
 
-### 6.3. Ключі та журнал
+Журнал публікацій лежить на гілці `state`, схема —
+`schemas/DIGEST_STATE_v1.schema.json`, поза 35-денним retention. Поля й правила —
+[state §10](state.md#10-журнал-публікацій-дайджестів-digest-statejson).
 
-Пропоновані ключі (остаточно закріпити в `naming.yml` на етапі 0/2):
+- Ключ — пара `kind` + `period`; повторний запуск не створює дубль.
+- Пошкоджений журнал — стоп: публікації блокуються, алерт без ключа
+  дедуплікації (не можна зберегти ключ), стан не перезаписується.
+- Запис робиться лише після підтвердженого результату каналу; `--dry-run` не
+  пише журнал, не публікує й не алертить.
+- `last_weekly` / `last_monthly` — останній повністю підтверджений випуск;
+  ніколи не рухається назад.
 
-- `telegram:digest:week:2026-W51`
-- `facebook:digest_post:week:2026-W51`
-- `telegram:digest:month:2026-12`
-- `facebook:digest_post:month:2026-12`
+### 6.2. Повторний запуск і часткова публікація
 
-Приклад структури `digest-state.json`:
+- Успішно підтверджений канал (`remote_id`) повторно не публікується.
+- Якщо підтверджено лише один канал, журнал зберігає його `remote_id`
+  (`status: partial`); наступний запуск доганяє лише відсутній канал, для
+  тієї самої ревізії.
+- Невідомий результат каналу (`{"remote_id": null, "status":
+  "unknown_outcome", "unknown_at": ...}`) автоматично не повторюється:
+  потрібен ручний розбір, як для щоденних матеріалів. Стан запису —
+  `unknown_outcome`, алерт `digest:unknown-outcome:...`.
+- Канал, який ще не публікувався (або дістав визначену відмову), доганяється
+  наступним запуском; якщо Facebook не був налаштований під час публікації,
+  запис може бути `published` із `facebook: null`, а після ввімкнення Facebook
+  відсутній канал доганяється для тієї самої ревізії.
+- Визначена відмова каналу (`channel_failed`) дає алерт із ключем
+  `digest:channel-failed:...` і повторну спробу каналу наступним запуском.
+- Помилка матеріалів/рендера (`materials_error`) — блок, алерт
+  `digest:materials-error:...`, нічого не публікується.
 
-```json
-{
-  "schema_version": 1,
-  "last_weekly": "2026-W51",
-  "last_monthly": "2026-12",
-  "publications": [
-    {
-      "kind": "weekly",
-      "period": "2026-W51",
-      "revision": 1,
-      "source_sha256": "...",
-      "status": "published",
-      "telegram": {"remote_id": "1234", "published_at": "..."},
-      "facebook": {"remote_id": "5678", "published_at": "..."}
-    }
-  ]
-}
+### 6.3. Зміна джерела після публікації
+
+- Якщо `revision` **або** `source_sha256` джерела змінилися після публікації,
+  Publisher **не редагує** опублікований пост. Він:
+  - додає запис `post_publish_changes: {revision, source_sha256, observed_at,
+    alerted}`;
+  - надсилає **один** дедуплікований алерт
+    `digest:post-publish-change:{kind}:{period}:r{revision}:{sha16}` (повторний
+    запуск із тими самими ревізією/SHA алерт не дублює);
+  - лишає пост як є; стан елемента — `post_publish_change`, результат `ok`,
+    код 0.
+- Якщо публікації ще не було (обидва канали `null`), свіжа ревізія просто
+  приймається без алерту.
+- **`--replace` — єдиний явний перепублік.** Він діє лише коли джерело
+  змінилося (інша ревізія або SHA) і пост уже існує (підтверджений або
+  `unknown_outcome`). Тоді створюються **нові** пости для налаштованих каналів;
+  старі `remote_id` архівуються в `previous_remote_ids: [{revision, telegram,
+  facebook}]`; ревізія/SHA оновлюються, `post_publish_changes` очищається,
+  `first_published_at` зберігається. Старі пости не редагуються й не
+  видаляються. Якщо джерело не змінилося, `--replace` — no-op
+  (`already_published`).
+- `--force` обходить лише часове вікно; журнал і політика після публікації
+  діють завжди.
+
+## 7. Місячний життєвий цикл у Publisher
+
+- **Deadline:** перше число наступного місяця + `monthly_grace_days` (типово
+  `7`; у CLI фіксується типовим значенням, у Python API — параметр
+  `monthly_grace_days`). Для `2026-12` — `2027-01-08`.
+- **До deadline**, якщо місячний архів відсутній або частковий (`status != ok`,
+  `covered_days < expected_days`, непорожній `missing_days`), елемент отримує
+  `waiting_for_complete_month`: **без алерту**, без запису в журнал; наступний
+  щоденний запуск повторює спробу. Загальний результат —
+  `waiting_for_complete_month`, код 0.
+- **На/після deadline** відсутній або частковий місяць — `blocked` і один
+  дедуплікований алерт `digest:monthly-overdue:{period}` (ключ у
+  `alerts_sent`), код 1. Повний місяць, що проходить гейт, може опублікуватися
+  й після deadline як доганяння — він не блокується.
+- **Помилка цілісності/схеми/SHA/гейту** (тиждень завжди; місяць до або після
+  deadline) — `blocked` і алерт `digest:gate:...` (один на
+  `kind`+`period`+SHA); тижневий частковий період теж блокується, а не чекає.
+- **Часткові дані ніколи не публікуються**: гейт не обходиться ні `--force`, ні
+  `--dry-run`, ні ручним `--period`.
+- Парсерна сторона (draft, showcase лише повний заморожений місяць,
+  bootstrap-tail guard, захист сирих даних, `--month`) — §2.3 і
+  [parser-stats-changes](parser-stats-changes.md).
+
+## 8. Тексти й картка
+
+- **Тексти** живуть у `messages/uk.yml` (простір `stats_digest.*`), а не в коді;
+  числа форматуються українською (пробіл як роздільник тисяч, кома в десяткових,
+  правильні відмінки). `summary_text` парсера не використовується.
+- **Telegram:** перший рядок — період і головний висновок; далі короткі буліти,
+  посилання; підпис ≤ **1024 видимих символів** (жорсткий ліміт фото-підпису).
+- **Facebook:** та сама картинка + розширений текст із методикою («накладення
+  аварій на ГПВ виключено, щоб не рахувати двічі») і ширшим списком населених
+  пунктів.
+- **Картка:** одна на випуск, **1080×1350**, детермінований PNG (Pillow; палітра,
+  шрифти й QR — з `design/design.json`). Тижневий — 7 стовпчиків
+  `gpv.days[].avg_outage_hours`; місячний — 4–6 стовпчиків `weeks[]`. Той самий
+  вхід дає ті самі байти PNG.
+- **Частковий або невалідний payload** (`status != ok`, неповне покриття,
+  пошкоджена структура) не рендериться: `build_digest_texts` і
+  `render_stats_digest*` кидають `ValueError` (`INV-STATS-003`).
+
+## 9. CLI, звіт і коди виходу
+
+Синтаксис і приклади — [cli](../04-reference/cli.md); семантика прапорців —
+[modes-and-flags](../03-operations/modes-and-flags.md#6-режим-stats-digest).
+
+```bash
+uv run python -m publisher.cli stats-digest --kind auto --dry-run \
+  --state-dir ../state_branch --report-out ../stats-digest-report.json \
+  --image-out ../digest-preview.png
 ```
 
-## 7. Покроковий план
+| Прапорець | Типове | Призначення |
+|---|---|---|
+| `--kind` | `auto` | `auto` \| `weekly` \| `monthly` |
+| `--period` | — | ручний період `YYYY-WNN` / `YYYY-MM`; вид визначається з формату |
+| `--dry-run` | вимк. | перевірити, відрендерити, нічого не публікувати/писати/алертити; обходить вікно, не гейт |
+| `--force` | вимк. | обійти часове вікно (не гейт і не журнал) |
+| `--replace` | вимк. | явно перепублікувати змінене джерело новим постом (старі id зберігаються) |
+| `--state-dir` | `state-data` | каталог зі `digest-state.json` (робоча копія гілки `state`) |
+| `--fixtures` | — | каталог фікстур (`manifest.json` + `archive-stats-<kind>-<period>.json`) замість мережі |
+| `--report-out` | — | шлях звіту; у живому запуску типово `<state-dir>/stats-digest-report.json`, у `dry-run` — лише якщо задано |
+| `--image-out` | — | `.png` — один файл (для кількох елементів — із суфіксом `-<kind>-<period>`); інше — каталог із `<kind>-<period>.png`; працює і в `dry-run` |
 
-### Етап 0. Рішення й контракт (0,5–1 день)
+Звіт (`stats-digest-report.json`) містить `schema_version`, `command`
+(`stats-digest`), `run_id`, `started_at`, `finished_at`, `duration_ms`, `mode`
+(запитаний `--kind`), `requested_period`, `dry_run`, `force`, `replace`,
+`monthly_grace_days`, `result`, `exit_code`, `last_weekly`, `last_monthly`,
+`alerts`, `items[]`. Елемент `items[]`: `kind` (фактичний `weekly`/`monthly`),
+`period`, `state`, `reason`, `gate` (`GateDecision.as_dict()` або `null`),
+`source_sha256`, `revision`, `channels` (`telegram`/`facebook`: `state`,
+`remote_id`, `published_at`/`unknown_at`, `error`), `alerts[]` (`key`,
+`category`, `status`, `text`, `error`), `would_publish`, `post_publish_change`,
+`window` (`start`, `end`, `open`, `deadline`), `state_changed`, `image_out`,
+`error`.
 
-- [ ] **0.1.** Створити новий ADR: `stats_digest` — модуль статистичних
-  дайджестів, а не новий канал; уточнити положення ADR-0006 про «четвертий
-  канал» і джерело даних (не `day_log`, а `stats` парсера).
-- [ ] **0.2.** Оновити термінологію й продуктові сторінки: «статистичний
-  дайджест», «тижневий випуск», «місячний випуск»; уточнити
-  [channels](../01-product/channels.md) і [vision](../01-product/vision.md).
-- [x] **0.3.** Додати до [реєстру вимог](../_data/requirements.yml) нові
-  вимоги й інваріанти для статистичних дайджестів (новий домен, статус
-  `planned`/`decided` до реалізації); оновити [verification](../02-spec/verification.md).
-  Додано домен `STATS`, `REQ-STATS-001`, `REQ-STATS-002`, `INV-STATS-001`.
-- [x] **0.4.** Погодити з парсером контракт етапу 1 за
-  [parser-stats-changes](parser-stats-changes.md): підтвердити, що інваріант
-  уже виправлено в `603e115`; узгодити `stats/monthly.json`, поля `weeks[]`
-  (календарні фрагменти місяця), архівні записи в маніфесті, retention і
-  порядок обчислень.
-- [ ] **0.5.** Зафіксувати формулювання заголовків («Світло за тиждень»,
-  «Світло за місяць») і посилання на застосунок.
+**Коди виходу:** `0` — `ok`, `waiting_for_complete_month`, `skipped`,
+`dry_run`; `1` — `blocked`, `failed` (зокрема пошкоджений журнал, часткова
+публікація/`unknown_outcome`, невалідні аргументи періоду); `2` — помилка
+розбору аргументів argparse.
 
-**Критерій:** рішення зафіксовані, контракт із парсером погоджено, перелік
-нових вимог і тестів визначено. Код ще не змінюється.
+**Стан елемента (`items[].state`):** `published`, `replaced`,
+`already_published`, `post_publish_change`, `partial`, `unknown_outcome`,
+`waiting_for_complete_month`, `blocked`, `failed`, `skipped_outside_window`,
+`dry_run`. **Стан каналу (`channels.*.state`):** `published`,
+`already_published`, `unknown_outcome`, `failed`, `pending`, `dry_run`,
+`not_configured`. **Статус алерту (`alerts[].status`):** `sent`, `deduped`,
+`would_send`, `not_configured`, `failed`. Загальний `result`: будь-який
+`failed`/`partial`/`unknown_outcome` → `failed`; інакше будь-який `blocked` →
+`blocked`; інакше `dry_run` → `dry_run`; інакше будь-який `published`/`replaced`
+→ `ok`; інакше очікування → `waiting_for_complete_month`; інакше
+`already_published`/`post_publish_change` → `ok`; інакше `skipped`.
 
-### Етап 1. Парсер — залишкові зміни (після `603e115`)
+**Живий запуск без жодного налаштованого каналу** (немає Telegram- чи
+Facebook-клієнта) дає елемент `failed` з `error: "no_channels"` і код 1 — на
+відміну від щоденних режимів, де не налаштований канал тихо пропускається.
+Помилка запису звіту додає `report_error` і примушує `failed`/1.
 
-- [x] **1.1.** Інваріант `affected_houses <= total_houses` виправлено в
-  `603e115`; живий W51 перевірено 22.12 (`14 884 / 14 884`). Зберегти
-  регресійні тести; застосувати аналогічний гейт до `monthly`.
-- [x] **1.2.** Додати `build_monthly_stats` (календарний місяць, обʼєднання
-  будинків за весь місяць, 4–6 календарних фрагментів `weeks[]`,
-  `avg_daily_hours_per_affected_house`), запис `stats/monthly.json` і
-  `archive/stats/monthly/YYYY-MM.json`, `finalize_monthly_stats`,
-  `_stats_ready` і заморожування повного місяця (`4c84f41`, `6d59bbe`).
-- [x] **1.3.** Додати архівні записи в `manifest.datasets`
-  (`stats/weekly/<YYYY-WNN>`, `stats/monthly/<YYYY-MM>`) із канонічним
-  SHA-256; зареєструвати `stats/monthly` у `SHOWCASE_DATASETS`.
-- [x] **1.4.** Налаштувати retention місячних архівів (≥14 місяців) і
-  переконатися, що місяць рахується до прибирання сирих архівів; передбачити
-  запас 35 діб (або `monthly_grace_days`) для повтору після збою.
-- [x] **1.5.** Оновити `docs/21-stats-specification.md`, схеми, тести
-  `tests/unit/test_analytics*.py`, `test_rollover.py`, `test_storage_status.py`;
-  випустити контракт і оновити знімок у паблішері.
-- [ ] **1.6.** Перевірити: живий W51 валідний; W49–W51 є в маніфесті з
-  SHA-256 (✅); на 1-ше число наступного місяця `monthly` і його архів
-  зʼявляються, проходять гейт і заморожуються (очікує 1.01.2027; `2026-11`
-  лишається перехідним частковим артефактом).
+## 10. Workflow `stats-digest.yml`
 
-**Критерій:** парсер віддає коректний `weekly`, `monthly` і `manifest` із
-SHA-256 архівів; усі тести зелені; без цього етапу публікація місячного
-дайджесту не стартує.
+- **Тригери:** `workflow_dispatch` із входами `kind` (`auto`/`weekly`/`monthly`,
+  типово `auto`), `period`, `dry_run`, `force`, `replace`; резервний
+  `schedule` — `30 5 * * *`, `30 6 * * *`, `30 7 * * *` UTC (пари для зимового
+  й літнього часу; зайво ранній запуск — безпечний no-op, бо вікно перевіряє
+  код).
+- **Серіалізація:** `concurrency: {group: stats-digest, cancel-in-progress:
+  false}`. **Права:** `contents: write` (на рівні workflow).
+- **Кроки:** checkout `main` (код), checkout гілки `state` у `state_branch`;
+  `uv sync --frozen`; `uv run python -m publisher.cli stats-digest` із
+  `--state-dir ../state_branch`; коміт гілки `state`.
+- **Коміт лише гілки `state`:** `git add digest-state.json
+  stats-digest-report.json`; коміт `state: stats digest <дата>` і push в
+  `origin state` (до 3 спроб із `pull --rebase`). Гілка `feed` не
+  checkout-иться й не комітиться; артефакти Actions не використовуються.
+- **`dry-run`:** передає `--dry-run` і `--report-out
+  ../stats-digest-report.json` (поза робочою копією гілки `state`); крок коміту
+  не виконується.
+- **Живий запуск:** `--report-out` не передається — звіт пишеться типово в
+  `state_branch/stats-digest-report.json` і комітиться разом із журналом.
+- **Секрети/змінні:** ті самі `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`,
+  `TELEGRAM_ADMIN_CHAT_ID`, `FACEBOOK_ENABLED`, `FACEBOOK_PAGE_ID`,
+  `FACEBOOK_PAGE_ACCESS_TOKEN`, `FACEBOOK_GRAPH_API_VERSION`, що й у щоденного
+  паблішера; входи `workflow_dispatch` передаються як `DIGEST_*`.
+- **Зовнішній розклад:** основні щоденні виклики (08:30 і 09:30 Europe/Kyiv)
+  виконуються тими самими задачами cron-job.org, що й щоденний паблішер, із
+  `kind=auto`; GitHub-розклад — резерв. Перший живий запуск workflow ще не
+  виконувався.
 
-### Етап 2. Publisher: дані, період, гейт, dry-run
+## 11. Алерти й моніторинг
 
-- [x] **2.1.** Додати `stats_source.py`: читає маніфест, вітрини й архіви
-  (`stats/weekly/<week>`, `stats/monthly/<month>`), перевіряє шлях, схему,
-  період, статус і SHA-256; не змінює `SourceClient.USED_KEYS` і щоденний
-  `unknown_datasets`. Архів має пріоритет; після помилки цілісності fallback
-  немає (`REQ-STATS-001`).
-- [ ] **2.2.** Додати підкоманду `stats-digest` (`--kind auto|weekly|monthly`,
-  `--period`, `--dry-run`, `--force`, `--replace`); зареєструвати в CLI й
-  [configuration](../04-reference/configuration.md), якщо потрібні змінні.
-- [ ] **2.3.** Реалізувати розрахунок очікуваного періоду:
-  `expected_weekly(now)` — попередній ISO-тиждень; `expected_monthly(now)` —
-  попередній календарний місяць; часові вікна `08:30–09:00` (Пн) і
-  `09:30–10:00` (1-ше число) у `Europe/Kyiv`; `auto` враховує обидва вікна
-  й догон у межах 1–2 днів. ✅ `expected_weekly_period`,
-  `expected_monthly_period`, `expected_period`, `period_bounds` реалізовано;
-  вікна й `auto` — разом із CLI.
-- [x] **2.4.** Реалізувати гейт якості з §6.1: `evaluate_quality_gate` /
-  `validate_stats_payload` (`stats_digest.py`) перевіряють період, повноту,
-  `expected_days`, `avg_daily_hours_per_affected_house`, межі 25/175/775,
-  `by_okruh` і повертають `GateDecision` із причинами; `as_dict()` — основа
-  для `stats-digest-report.json`. Запис файлу — разом із CLI.
-- [ ] **2.5.** Реалізувати `digest-state.json`, схему, читання/запис,
-  ідемпотентність за періодом і часткову публікацію по каналах.
-- [ ] **2.6.** Додати тексти в `messages/uk.yml`: заголовки, буліти,
-  підписи, форматування чисел, коректні українські відмінки; не
-  використовувати `summary_text` парсера.
-- [ ] **2.7.** Написати тести: ISO-тиждень 52/53, перехід року, 28/29/30/31
-  день, ДСТ (23/25 год), 1-ше число — понеділок, відсутній попередній
-  період, `partial`, `error`, порушення інваріантів (W51), дубль запуску,
-  ліміт підпису Telegram, `dry-run`. ✅ Покрито `stats_source`,
-  очікувані періоди/перехід року, W51, частковий місяць, `expected_days`,
-  межі 25/175/775 і `by_okruh`; решта — разом із наступними етапами.
+Алерти йдуть наявним адмін-клієнтом Telegram (`TELEGRAM_BOT_TOKEN` +
+`TELEGRAM_ADMIN_CHAT_ID`, `send_message`), без нового каналу. У `dry-run`
+алерти не надсилаються; у звіті статус `would_send` / `deduped` /
+`not_configured`. Невдала відправка не додається в `alerts_sent` і
+повторюється наступним запуском. Ключі дедуплікації зберігаються в
+`digest-state.json.alerts_sent`:
 
-**Критерій:** `publisher stats-digest --kind auto --dry-run` на живих даних
-дає прогнозований звіт, нічого не публікує й не змінює стан; тести зелені.
-Живий W51 проходить гейт; невалідний кейс `14 901 > 14 884` блокується.
+| Коли | Ключ | Поведінка |
+|---|---|---|
+| Помилка цілісності/схеми/SHA/гейту (тиждень або місяць) | `digest:gate:{kind}:{period}:{sha-or-nosha}` | один алерт на період+SHA; `blocked`, код 1 |
+| Місяць відсутній/частковий на/після deadline | `digest:monthly-overdue:{period}` | один алерт; `blocked`, код 1 |
+| Зміна джерела після публікації | `digest:post-publish-change:{kind}:{period}:r{revision}:{sha16}` | один алерт на нову ревізію/SHA; пост не редагується |
+| Невідомий результат каналу | `digest:unknown-outcome:{kind}:{period}:{channel}:r{revision}:{sha16}` | без автоповтору; ручний розбір |
+| Визначена відмова каналу | `digest:channel-failed:{kind}:{period}:{channel}:r{revision}:{sha16}:{err8}` | алерт; повтор каналу наступним запуском |
+| Помилка матеріалів/рендера | `digest:materials-error:{kind}:{period}:r{revision}:{sha16}` | `blocked`; нічого не публікується |
+| Пошкоджений журнал / помилка запису | без ключа (нема куди зберегти) | алерт щораза; стан не перезаписується |
 
-### Етап 3. Дизайн і рендер
+- До monthly deadline відсутній/частковий місяць **не** алертить
+  (`waiting_for_complete_month`).
+- Категорії в звіті: `gate`, `monthly_overdue`, `post_publish_change`,
+  `unknown_outcome`, `channel_failed`, `materials_error`, `state_corrupt`,
+  `state_write_error`.
+- Щоденні перевірки оператора й дії за алертами — [monitoring](../03-operations/monitoring.md)
+  і [runbook](../03-operations/runbook.md).
+- Тексти алертів живуть у `messages/uk.yml` (`stats_digest.alerts.*`), як і
+  тексти постів; динамічні значення екрануються кодом.
 
-- [ ] **3.1.** Додати в `design/design.json` блок `stats_digest` і полотно
-  `1080×1350` (бренд-палітра, шрифти, safe area, місце під 7 стовпчиків і
-  4–6 тижневих фрагментів); підвищити `design_version` і оновити
-  `MANIFEST.sha256`.
-- [ ] **3.2.** Реалізувати `src/publisher/graphics/stats_digest.py` на
-  наявному HTML/CSS + Playwright/Chromium; не додавати новий рушій.
-- [ ] **3.3.** Додати еталони `stats-weekly` і `stats-monthly` у
-  `design/golden/`, `render-params.json`, тести детермінованості й
-  піксельного порівняння.
-- [ ] **3.4.** Перевірити читабельність на ~360 px; отримати візуальне
-  схвалення власника. Якщо один аркуш перевантажений — погодити 2–3 картки
-  каруселі, але не додавати їх без окремого рішення.
+## 12. Вимоги, інваріанти й перевірки
 
-**Критерій:** однакові байти PNG за тих самих входів; golden-тести й
-`check_docs.py` зелені; власник візуально прийняв картку.
+| ID | Що забезпечує | Тести |
+|---|---|---|
+| `REQ-STATS-001` | `stats_source`: маніфест, шлях, схема, період, статус, SHA; архів > вітрина; без fallback | `tests/test_stats_source.py` |
+| `REQ-STATS-002` | гейт якості: повний період, `status ok`, `data_available`, `by_okruh`, межі 25/175/775 | `tests/test_stats_digest.py` |
+| `REQ-STATS-003` | один pipeline/CLI: вікна, доганяння, прапорці, звіт, коди виходу, workflow | `tests/test_stats_digest_runner.py`, `tests/test_stats_digest_cli.py`, `tests/test_stats_digest_apply.py`, `tests/test_workflows.py` |
+| `REQ-STATS-004` | `digest-state.json`, ідемпотентність, часткова публікація, `post_publish_changes`, `--replace` | `tests/test_digest_state.py`, `tests/test_stats_digest_apply.py`, `tests/test_stats_digest_runner.py`, `tests/test_workflows.py` |
+| `REQ-STATS-005` | місячний lifecycle: `waiting_for_complete_month`, deadline-алерт, showcase лише повний | `tests/test_stats_digest_runner.py`, `tests/test_stats_digest_apply.py`, `tests/test_stats_digest_cli.py` |
+| `REQ-STATS-006` | тексти з `messages/uk.yml`, детермінована картка 1080×1350, підпис ≤ 1024, частковий не рендериться | `tests/test_stats_digest_materials.py`, `tests/test_stats_digest_graphics.py` |
+| `INV-STATS-001` | невалідний/частковий stats не проходить гейт | `tests/test_stats_source.py`, `tests/test_stats_digest.py` |
+| `INV-STATS-002` | опублікований дайджест не редагується; повтор без дубля; `--replace` зберігає старі id | `tests/test_digest_state.py`, `tests/test_stats_digest_apply.py`, `tests/test_stats_digest_runner.py` |
+| `INV-STATS-003` | неповний період не публікується/не рендериться; `--force`/`--dry-run` не обходять гейт; deadline-алерти | `tests/test_stats_digest.py`, `tests/test_stats_digest_runner.py`, `tests/test_stats_digest_apply.py`, `tests/test_stats_digest_graphics.py` |
 
-### Етап 4. Публікація в тестовому контурі
+Повні переліки — [матриця вимог](../04-reference/generated/requirements-matrix.md)
+і [інваріанти](../04-reference/generated/invariants.md). Парсерні тести
+(готовність, ревізії, monthly lifecycle) живуть у `Parser-SvitloSk-2` і
+перелічені в [parser-stats-changes](parser-stats-changes.md).
 
-- [ ] **4.1.** Зарезервувати ключі й `role: digest` у `naming.yml` і
-  [state](../02-spec/state.md); оновити документацію ключів.
-- [ ] **4.2.** Реалізувати публікацію: Telegram — фото + підпис, Facebook —
-  фото + розширений текст; використати наявні клієнти, ретраї, `429`,
-  `unknown_outcome`; статус-пост не створювати.
-- [ ] **4.3.** Записувати `remote_id` після кожного успішного каналу; при
-  збої одного каналу не повторювати інший; не оновлювати журнал до
-  підтвердження успіху.
-- [ ] **4.4.** Перевірити на тестовому каналі/сторінці:
-  - dry-run;
-  - один ручний тижневий випуск (після виправлення W51 або на валідному
-    W50);
-  - повторний запуск — без дубля;
-  - симуляція збою одного каналу — доганяє лише його;
-  - ручний `--replace` — за окремим рішенням.
-- [ ] **4.5.** Перевірити, що щоденний журнал доби, статус-пост і канал даних
-  не змінилися.
+## 13. Стан реалізації й що лишається
 
-**Критерій:** один тижневий випуск у тестовому контурі, повтор не створює
-дубль, журнал і стан узгоджені.
+**Реалізовано (2026-12-22/23):**
 
-### Етап 5. Workflow, автоматизація, моніторинг
+- парсер: `stats_readiness`, повнота як єдиний критерій `status: ok`,
+  стабільні ревізії weekly/monthly, місячний draft/showcase/grace/bootstrap-tail,
+  захист сирих даних до deadline, `--month` backfill, `status/stats.json`
+  `weekly_digest`/`monthly_digest`, тести й документація парсера;
+- Publisher: `stats_source`, гейт якості з паритетом перевірок, `digest_state`,
+  `stats_digest_runner`/`apply`, тексти `messages/uk.yml`, картка 1080×1350,
+  підкоманда `stats-digest`, `digest-state.json` + `stats-digest-report.json` на
+  гілці `state`, workflow `stats-digest.yml`, алерти з дедуплікацією;
+- реєстри: `REQ-STATS-003`…`006`, `INV-STATS-002`/`003`, тести й документація.
+- живий `dry-run` на даних парсера 2026-12-23 10:05 Kyiv: W51 (SHA
+  `2bbbfc144f13…`, rev 1) пройшов гейт, exit 0, PNG і звіт записано лише в
+  явно задані шляхи, `digest-state.json` не створено. `--kind auto --dry-run`
+  показав очікуваний стан: weekly `dry_run`, monthly `2026-11` — `blocked`
+  (`missing_in_manifest` після deadline 2026-12-08) із `would_send` для
+  `digest:monthly-overdue:2026-11`, exit 1; жодного алерту не надіслано.
 
-- [ ] **5.1.** Додати `.github/workflows/stats-digest.yml`:
-  `workflow_dispatch` (`kind`, `period`, `dry_run`, `force`), `concurrency`
-  `stats-digest`, job-level permissions, checkout `main`/`feed`/`state`,
-  коміт лише гілки `state` (журнал і матеріали).
-- [ ] **5.2.** Розклад:
-  - **зовнішній cron-job.org** (основний, Europe/Kyiv): щодня 08:30 —
-    тижневий worker; щодня 09:30 — місячний worker; обидва викликають
-    `kind=auto` і самі визначають вікно;
-  - **GitHub schedule** (резерв): пари UTC-часів для зимового й літнього
-    часу (05:30/06:30 для 08:30, 06:30/07:30 для 09:30) з перевіркою
-    локального часу в коді; без надії на точність GitHub-розкладу.
-- [ ] **5.3.** Догон: якщо понеділковий/перший запус пропущено, наступний
-  денний запуск у межах 1–2 днів публікує очікуваний період, якщо його
-  немає в журналі; старіші пропуски — лише ручний `--period`.
-- [ ] **5.4.** Алерти: відсутній/невалідний stats, розбіжність SHA, гейт,
-  порушення інваріантів, збій публікації, `unknown_outcome`; дедуплікація за
-  періодом/каналом; використати наявний адмін-чат, не створювати новий.
-- [ ] **5.5.** Оновити [runbook](../03-operations/runbook.md),
-  [monitoring](../03-operations/monitoring.md),
-  [cli](../04-reference/cli.md), [configuration](../04-reference/configuration.md),
-  [state](../02-spec/state.md), `naming.yml`, requirements, ADR і roadmap.
-- [ ] **5.6.** Додати тести workflow (наявність тригерів, прав, checkout,
-  коміту state, відсутності коміту feed) за зразком `tests/test_workflows.py`.
+**Що ще не зроблено (не вважати виконаним):**
 
-**Критерій:** тестовий `workflow_dispatch` проходить; зовнішній таск
-створює очікуваний запуск; пропущений запуск доганяється; алерти
-дедупліковані; документація й матриця вимог зелені.
+1. **Живої публікації дайджесту не було** — ні ручного, ні тестового, ні
+   офіційного випуску; перший тижневий випуск (орієнтир — W52, 28.12.2026) і
+   перший місячний (2026-12, після 1.01.2027 і deadline) попереду.
+2. **Живий `workflow_dispatch` `stats-digest.yml` не запускався**; зовнішні
+   задачі cron-job.org для дайджестів (08:30 і 09:30 Europe/Kyiv) ще не
+   налаштовані/не перевірені — до того основний тригер ручний, а GitHub
+   `schedule` лишається резервом.
+3. **Еталонів і візуального схвалення картки** немає: рендер детермінований і
+   покритий тестами, але golden-еталонів у `design/golden/` і перегляду на
+   ~360 px власником ще не було; `design.json` не змінювався.
+4. **Push і CI** змін Publisher ще не виконані: коміт зроблено локально
+   (2026-12-23), локальні перевірки — [worklog](../07-history/worklog.md).
+   Парсерні зміни закомічено в `cdf6ce9` (оновлено й сусідній checkout
+   Parser-SvitloSk-2), `CONTRACT.lock.yml` і знімок схем оновлено на `cdf6ce9`.
 
-### Етап 6. Перший офіційний випуск і супровід
-
-- [ ] **6.1.** Перший офіційний тижневий випуск — за готовності; орієнтир —
-  понеділок 28.12.2026 для W52 (після виправлення парсера й успішного
-  тестового випуску).
-- [ ] **6.2.** Перший офіційний місячний випуск — 01.01.2027 за грудень 2026
-  **лише після** появи `stats/monthly.json` і перевірки інваріантів.
-- [ ] **6.3.** Перші 4 тижні щодня перевіряти: журнал, відсутність дублів,
-  відповідність цифр джерелу, алерти, поведінку при 1-му числі — понеділку.
-- [ ] **6.4.** Після стабільного місяця закрити вимоги модуля й перенести
-  пункт «статистичні дайджести» з відкладеного A12 у виконане.
-
-**Критерій:** два офіційні випуски (тижневий і місячний) без дублів і без
-розбіжностей із джерелом; журнал і документація актуальні.
-
-## 8. Ризики й запобіжники
-
-| Ризик | Запобіжник |
-|---|---|
-| Помилка в статистиці парсера (як W51) | гейт інваріантів; не публікувати, алертити, виправляти парсер |
-| Перерахунок тижня змінює SHA | ідемпотентність за `iso_week`/`YYYY-MM`, не за хешем |
-| Відсутній місячний артефакт | місячний випуск заблокований; не підміняти сумою тижнів |
-| Retention 35 діб стирає памʼять про публікацію | окремий `digest-state.json` поза retention |
-| Ненадійний GitHub schedule | зовнішній cron-job.org + догон + ручний `--period` |
-| Дубль при повторному запуску | журнал періоду, `--force` не обходить журнал |
-| Збій одного каналу | частковий стан по каналах; доганяти лише відсутній |
-| Перевантажена картинка | перевірка ~360 px; за потреби 2–3 картки після окремого рішення |
-| Незрозумілі цифри для читача | hero — години на будинок і на добу, не сирі будинко-години; підписи методики |
-
-## 9. Відкриті рішення власника
-
-1. Остаточні назви випусків: «Світло за тиждень» / «Світло за місяць» чи
-   інші.
-2. Чи дозволяти ручний випуск тижня з 5–6 днями (з позначкою «5 із 7 діб») —
-   за замовчуванням **не публікувати автоматично**.
-3. Формат місячного випуску: одна картка 1080×1350 чи карусель із 4–6
-   тижневих карток; рекомендовано почати з однієї картки.
-4. Політика виправлень після публікації: рекомендовано **без
-   авторедагування**, лише ручний `--replace`.
-5. Дата першого офіційного місячного випуску — після готовності парсера;
-   тижневий MVP не має чекати місячного артефакту.
-
-## 10. Визначення готовності модуля
-
-Модуль вважається готовим, коли:
-
-- парсер стабільно віддає `weekly`, `monthly` і архіви
-  `stats/weekly/<week>`/`stats/monthly/<month>` у маніфесті з SHA-256, а
-  також виправлений інваріант зачеплених будинків;
-- `stats_digest` проходить dry-run, schema/SHA-перевірку, гейт якості й
-  тести на межах періодів;
-- є щонайменше один офіційний тижневий і один офіційний місячний випуск у
-  Telegram і Facebook без дублів;
-- повторні й пропущені запуски, збій одного каналу та `partial`-дані
-  обробляються за планом;
-- workflow, алерти, журнал, документація, ADR, вимоги й матриця тестів
-  оновлені та зелені.
+Історія: рішення власника 2026-12-21 → [план 0–6]; парсер `4c84f41`/`6d59bbe`
+(місячна аналітика, архіви, SHA) → Publisher `stats_source`/гейт; аудит 22–23.12
+(готовність періоду, ревізії, draft/grace) → парсерний коміт `cdf6ce9`, повний
+pipeline, CLI, workflow і документація; `CONTRACT.lock.yml` і знімок схем
+оновлено на `cdf6ce9`. Записи — [changelog](../07-history/changelog.md) і
+[worklog](../07-history/worklog.md).

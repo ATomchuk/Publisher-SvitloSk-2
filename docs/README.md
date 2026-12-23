@@ -48,7 +48,7 @@
 |---|---|
 | [00-glossary](00-glossary.md) | Глосарій: офіційні терміни, звʼязок із реєстром |
 | [01-product/vision](01-product/vision.md) | Навіщо існує паблішер, для кого, межі обсягу, вимоги до реплікації |
-| [01-product/channels](01-product/channels.md) | Виходи: Telegram, Facebook, канал даних; статистичні дайджести — окремий модуль (план) |
+| [01-product/channels](01-product/channels.md) | Виходи: Telegram, Facebook, канал даних; статистичні дайджести — модуль `stats_digest` у наявних каналах |
 | [01-product/day-journal](01-product/day-journal.md) | Журнал доби: фази, закриття доби, прогнозний набір, журнал подій |
 
 ### Специфікація
@@ -61,11 +61,11 @@
 | [02-spec/telegram](02-spec/telegram.md) | Канал Telegram: розмітка, ліміти, шаблони, правки, видалення, статус-пост, модератор |
 | [02-spec/facebook](02-spec/facebook.md) | Канал Facebook: матеріали, Graph API, тексти, життєвий цикл |
 | [02-spec/data-feed](02-spec/data-feed.md) | Канал даних: контракт v1 і поточний v2 із heartbeat, свіжість |
-| [02-spec/stats-digest-plan](02-spec/stats-digest-plan.md) | План модуля статистичних дайджестів: контракт із парсером, тижневий і місячний випуски, етапи |
-| [02-spec/parser-stats-changes](02-spec/parser-stats-changes.md) | Бриф для Parser-SvitloSk-2: інваріант W51, monthly, SHA-256 архівів, retention |
+| [02-spec/stats-digest-plan](02-spec/stats-digest-plan.md) | Нормативна специфікація модуля `stats_digest`: readiness-контракт парсера, тижневий і місячний випуски, політика після публікації, CLI, журнал, workflow |
+| [02-spec/parser-stats-changes](02-spec/parser-stats-changes.md) | Що реалізовано в Parser-SvitloSk-2 для дайджестів: `stats_readiness`, ревізії тижневих архівів, monthly draft/showcase/grace, retention, `--month` |
 | [02-spec/material-keys](02-spec/material-keys.md) | Ключі матеріалів, ролі, правила стабільності |
 | [02-spec/material-states](02-spec/material-states.md) | Стани матеріалу, діаграма переходів, правила редагування й видалення |
-| [02-spec/state](02-spec/state.md) | Памʼять станів і звіт запуску: поля, атомарність, retention |
+| [02-spec/state](02-spec/state.md) | Памʼять станів, `digest-state.json` і звіт запуску: поля, атомарність, retention |
 | [02-spec/verification](02-spec/verification.md) | Політика перевірок і матриця «вимога → тест» |
 
 ### Операції
@@ -103,9 +103,16 @@
 | [00-roadmap](00-roadmap.md) | План кроків, поточний стан, наступні дії |
 | [terminology](terminology.md) | Згенерований довідник термінів (не редагувати) |
 
+### Статистичні дайджести
+
+Тижневий і місячний статистичні дайджести **реалізовано 2026-12-22**: парсер
+віддає readiness-контракт і стабільні ревізії архівів, у Publisher працюють
+`stats_source`, гейт якості, `digest-state.json`, тексти, картка 1080×1350,
+`publisher stats-digest`, воркфлоу `stats-digest.yml` і алерти. Першої живої
+публікації дайджесту ще не було — див. [stats-digest-plan](02-spec/stats-digest-plan.md).
+
 ### Відкладені напрями (рішення власника 2026-12-18)
 
-- Статистичні дайджести (тижневий і місячний) — **у роботі з 2026-12-22**: парсерний контракт `6d59bbe` готовий, у Publisher реалізовано `stats_source` і гейт; наступні етапи — за [stats-digest-plan](02-spec/stats-digest-plan.md).
 - `docs/en/` — двомовне дзеркало; переклад відкладено (ADR-0007).
 - Запуск на іншу громаду — відкладено; довідка лишається в [new-community](03-operations/new-community.md).
 

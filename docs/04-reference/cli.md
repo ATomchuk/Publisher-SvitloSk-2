@@ -1,22 +1,25 @@
 # Довідник командного рядка
 
-> **Статус:** `implemented` · **Реалізовано:** синтаксис, приклади, коди виходу · **ADR:** ADR-0001 · **Оновлено:** 2026-12-17
+> **Статус:** `implemented` · **Реалізовано:** синтаксис, приклади, коди виходу; підкоманда `stats-digest` — 2026-12-22 · **ADR:** ADR-0001 · **Оновлено:** 2026-12-23
 
 Синтаксис і приклади викликів. **Семантика режимів, прапорців і кодів виходу —
 в [modes-and-flags](../03-operations/modes-and-flags.md)** (одна норма — одне
 місце); змінні середовища — у [configuration](configuration.md); операторські
-процедури — у [runbook](../03-operations/runbook.md).
+процедури — у [runbook](../03-operations/runbook.md); специфікація дайджестів —
+[stats-digest-plan](../02-spec/stats-digest-plan.md).
 
 ## 1. Синтаксис
 
 ```bash
 uv run python -m publisher.cli <режим> [опції]
 uv run python -m publisher.cli state dump [--state-dir <каталог>]
+uv run python -m publisher.cli stats-digest [опції]   # тижневий/місячний дайджест
 uv run python -m publisher.cli status        # заглушка, код виходу 2
 ```
 
 Режим обовʼязковий; перелік фіксований (`REQ-OPS-001`). Опції приймають лише
-робочі режими; заглушки їх не мають.
+робочі режими; заглушки їх не мають. `stats-digest` — окрема підкоманда з
+власним набором прапорців (§2.1), а не режим щоденного паблішера.
 
 ## 2. Приклади
 
@@ -38,6 +41,45 @@ uv run python -m publisher.cli feed-only --state-dir ../state_branch --feed-dir 
 uv run python -m publisher.cli state dump --state-dir ../state_branch
 ```
 
+### 2.1. Статистичні дайджести
+
+```bash
+# dry-run: перевірити гейт, відрендерити картку, нічого не публікувати/писати
+uv run python -m publisher.cli stats-digest --kind auto --dry-run \
+  --state-dir ../state_branch --report-out ../stats-digest-report.json \
+  --image-out ../digest-preview.png
+
+# ручний тижневий випуск за конкретний період (поза вікном — із --force)
+uv run python -m publisher.cli stats-digest --kind weekly --period 2026-W51 \
+  --force --state-dir ../state_branch
+
+# явний перепублік зміненого джерела новим постом
+uv run python -m publisher.cli stats-digest --kind weekly --period 2026-W51 \
+  --replace --force --state-dir ../state_branch
+
+# локально на фікстурах W51, без мережі
+uv run python -m publisher.cli stats-digest --kind weekly --period 2026-W51 \
+  --dry-run --fixtures tests/fixtures/digest --state-dir tmp/digest-state \
+  --report-out tmp/digest-report.json --image-out tmp/digest-preview.png
+```
+
+| Прапорець | Типове | Що робить |
+|---|---|---|
+| `--kind` | `auto` | `auto` \| `weekly` \| `monthly`; `auto` визначає очікувані періоди за вікном `Europe/Kyiv` |
+| `--period` | — | ручний період `YYYY-WNN` / `YYYY-MM`; вид визначається з формату |
+| `--dry-run` | вимк. | перевірити й відрендерити без публікації, запису стану й алертів; обходить лише вікно |
+| `--force` | вимк. | обійти часове вікно (гейт і журнал не обходяться) |
+| `--replace` | вимк. | явно перепублікувати змінене джерело новим постом; старі id зберігаються |
+| `--state-dir` | `state-data` | каталог зі `digest-state.json`; у живому запуску туди ж типово пишеться `stats-digest-report.json` |
+| `--fixtures` | — | каталог із `manifest.json` і `archive-stats-<kind>-<period>.json` замість мережі |
+| `--report-out` | — | шлях звіту; у `dry-run` звіт пишеться лише за явно заданим шляхом |
+| `--image-out` | — | `.png` — один файл (кілька елементів → суфікс `-<kind>-<period>`), інше — каталог; працює і в `dry-run` |
+
+Прапорців `--date`/`--now` чи окремого grace-прапорця в `stats-digest` немає:
+час береться з `Europe/Kyiv` на момент запуску, `monthly_grace_days` у CLI
+типово `7` (перекривається лише Python API). Деталі семантики —
+[modes-and-flags §6](../03-operations/modes-and-flags.md#6-режим-stats-digest).
+
 У GitHub Actions те саме задається входами `mode`, `force`, `rebuild_day`,
 `rebuild_forecast`. Вхід `mode` має додаткове значення `auto` (типове), якого
 немає в CLI: воркфлоу перетворює його на `full`. `dry-run` пише звіт у
@@ -55,12 +97,14 @@ uv run python -m publisher.cli state dump --state-dir ../state_branch
 
 | Код | Коли |
 |---|---|
-| 0 | запуск `ok` або `partial`; `state dump` успішний |
-| 1 | `result: failed`, очікувана помилка (`PublisherError`), нечитабельна памʼять |
+| 0 | запуск `ok` або `partial`; `state dump` успішний; `stats-digest` — `ok`, `waiting_for_complete_month`, `skipped`, `dry_run` |
+| 1 | `result: failed`, очікувана помилка (`PublisherError`), нечитабельна памʼять; `stats-digest` — `blocked` або `failed` (зокрема пошкоджений `digest-state.json`, часткова публікація/`unknown_outcome`, невалідний `--period`) |
 | 2 | заглушка режиму або помилка розбору аргументів |
-| 3 | інший запуск тримає файл-лок `run.lock.json` у каталозі стану |
+| 3 | інший запуск тримає файл-лок `run.lock.json` у каталозі стану (лише щоденні живі режими; `stats-digest` файл-лок не бере) |
 
-`partial` навмисно повертає 0: сигнал про неповноту — у звіті й алерті, не в коді.
+`partial` у щоденних режимах навмисно повертає 0: сигнал про неповноту — у
+звіті й алерті, не в коді. У `stats-digest` часткова публікація каналу або
+`unknown_outcome` дає `result: failed` і код 1.
 
 ## 5. Типові помилки
 
@@ -79,9 +123,20 @@ uv run python -m publisher.cli state dump --state-dir ../state_branch
    GitHub Actions.
 6. **Заглушки** — `event`, `fallback`, `rollover`, `graphic-only`, `status`
    повертають 2 і нічого не роблять.
+7. **`stats-digest` без `--state-dir`** — журнал читатиметься з `state-data` у
+   поточному каталозі: у живому запуску вказуйте робочу копію гілки `state`,
+   інакше `digest-state.json` не знайдеться і буде створено порожній журнал
+   (ризик дубля вже опублікованого випуску).
+8. **`stats-digest --dry-run` без `--report-out`** — звіт не пишеться взагалі
+   (типовий `stats-digest-report.json` не створюється); у workflow `dry-run`
+   передає `--report-out` явно.
+9. **`stats-digest --period` для старого періоду** — поза вікном дає
+   `skipped_outside_window`; для ручного запуску потрібен `--force` (або
+   `--dry-run` для перевірки). `--force` не обходить гейт якості.
 
 ## 6. Вимоги
 
 - `REQ-OPS-001` — фіксований перелік режимів і поведінка заглушок.
 - `REQ-OPS-005` — стабільні коди виходу.
 - `REQ-OPS-009` — файл-лок запуску й код виходу 3.
+- `REQ-STATS-003` — єдиний pipeline/CLI `stats-digest` і коди його виходу.

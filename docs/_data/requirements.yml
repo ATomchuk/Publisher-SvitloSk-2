@@ -89,16 +89,52 @@ requirements:
     tests: [tests/test_stats_source.py]
     invariants: [INV-STATS-001]
     spec: 02-spec/stats-digest-plan.md
-    notes: "Станом на 6d59bbe stats-weekly.schema.json і stats-monthly.schema.json у знімку схем; stats_source не змінює SourceClient.USED_KEYS і не впливає на щоденні набори."
+    notes: "Станом на 6d59bbe stats-weekly.schema.json і stats-monthly.schema.json у знімку схем; stats_source не змінює SourceClient.USED_KEYS і не впливає на щоденні набори. Джерело готовності — `stats_readiness.period_ready`/`period_state` парсера: `status: ok` лише за повного покриття, частковий період — `status: waiting`."
 
   - id: REQ-STATS-002
     title: "Гейт якості пропускає лише повний очікуваний період із status ok, combined.data_available=true, узгодженими by_okruh та середніми в межах 25/175/775 год; частковий місяць блокується"
     status: implemented
     coverage: full
     tests: [tests/test_stats_digest.py]
-    invariants: [INV-STATS-001]
+    invariants: [INV-STATS-001, INV-STATS-003]
     spec: 02-spec/stats-digest-plan.md
-    notes: "Реалізовано evaluate_quality_gate/validate_stats_payload; перевірка журналу публікацій (digest-state) і матеріали/рендер — наступні етапи. Межі 25/175/775 — DST-сумісні, як у stats_guard парсера."
+    notes: "Реалізовано evaluate_quality_gate/validate_stats_payload; додано календарну кількість діб, 4–6 фрагментів і суми weeks[], узгодженість середніх і відсотків. Межі 25/175/775 — DST-сумісні, як у stats_guard парсера. Гейт не обходиться --force/--dry-run; журнал публікацій — REQ-STATS-004, матеріали/рендер — REQ-STATS-006."
+
+  - id: REQ-STATS-003
+    title: "Один pipeline stats-digest для тижневого й місячного випуску: вікна Europe/Kyiv із доганянням, прапорці --kind/--period/--dry-run/--force/--replace/--state-dir/--fixtures/--report-out/--image-out; --dry-run і --force не обходять гейт; коди виходу 0 для ok/waiting/skipped/dry-run і 1 для blocked/failed"
+    status: implemented
+    coverage: full
+    tests: [tests/test_stats_digest_runner.py, tests/test_stats_digest_cli.py, tests/test_stats_digest_apply.py, tests/test_workflows.py]
+    invariants: [INV-STATS-001, INV-STATS-003]
+    spec: 02-spec/stats-digest-plan.md
+    notes: "Тижневе вікно: Пн 08:30 — Ср 08:30; місячне: 1-ше 09:30 — 3-тє 09:30 (Europe/Kyiv). --period — ручний вибір періоду; --fixtures — локальні дані; --report-out/--image-out — звіт і PNG. Помилка цілісності/гейту або збій після deadline дає один дедуплікований алерт. Workflow stats-digest.yml викликає `publisher.cli stats-digest --kind auto`."
+
+  - id: REQ-STATS-004
+    title: "digest-state.json забезпечує ідемпотентність за kind+period і політику після публікації: повторний запуск не створює дубль, часткова публікація доганяє лише відсутній канал, зміна revision/SHA після публікації записується в post_publish_changes з одним дедуплікованим алертом, а --replace — єдиний явний перепублік новим постом зі збереженням попередніх id"
+    status: implemented
+    coverage: full
+    tests: [tests/test_digest_state.py, tests/test_stats_digest_apply.py, tests/test_stats_digest_runner.py, tests/test_workflows.py]
+    invariants: [INV-STATS-002]
+    spec: 02-spec/stats-digest-plan.md
+    notes: "Схема schemas/DIGEST_STATE_v1.schema.json; файл лежить на гілці state поза 35-денним retention. Опублікований пост не редагується автоматично; --replace зберігає попередні id у previous_remote_ids."
+
+  - id: REQ-STATS-005
+    title: "Місячний випуск чекає повний завершений місяць: до deadline (початок наступного місяця + monthly_completion_grace_days) відсутній або частковий місяць дає waiting_for_complete_month без алерту й щоденний повтор, після deadline чи помилки цілісності/гейту — один алерт; showcase — лише повний заморожений місяць"
+    status: implemented
+    coverage: full
+    tests: [tests/test_stats_digest_runner.py, tests/test_stats_digest_apply.py, tests/test_stats_digest_cli.py]
+    invariants: [INV-STATS-003]
+    spec: 02-spec/stats-digest-plan.md
+    notes: "monthly_completion_grace_days (типово 7) — конфіг парсера; Publisher отримує його як monthly_grace_days. Парсерна частина (draft-архів із recompute_frozen:false, showcase лише повний заморожений місяць, bootstrap-tail guard, захист сирих архівів до deadline, ручний backfill --month YYYY-MM) — у parser-stats-changes.md і тестах Parser-SvitloSk-2."
+
+  - id: REQ-STATS-006
+    title: "Тексти й картка дайджесту будуються зі структурних полів через messages/uk.yml: українське форматування чисел, Telegram-підпис не довший за 1024 видимі символи, детермінована PNG-картка 1080×1350 (7 стовпчиків ГПВ для тижня, 4–6 фрагментів для місяця); частковий payload не рендериться"
+    status: implemented
+    coverage: full
+    tests: [tests/test_stats_digest_materials.py, tests/test_stats_digest_graphics.py]
+    invariants: [INV-STATS-003]
+    spec: 02-spec/stats-digest-plan.md
+    notes: "summary_text парсера не використовується. Рендер — Pillow без Playwright; палітра, шрифти й QR беруться з design/design.json; ключі текстів — stats_digest.*."
 
   # ---------------------------------------------------------------- Telegram
   - id: REQ-TEL-001

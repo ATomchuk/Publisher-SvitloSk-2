@@ -1,0 +1,770 @@
+"""Apply/state-machine tests for the stats-digest publication journal.
+
+Traceability: REQ-STATS-003, REQ-STATS-004, REQ-STATS-005, INV-STATS-002, INV-STATS-003.
+
+Every test uses fake Telegram/Facebook/alert clients and a real
+``digest-state.json`` under ``tmp_path``; no network and no real channel is
+touched.  ``apply_digest`` is exercised directly (the orchestrator/window
+tests live in ``tests/test_stats_digest_runner.py``).
+"""
+
+from __future__ import annotations
+
+import html
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from publisher.digest_state import (
+    empty_digest_state,
+    ensure_publication,
+    load_digest_state,
+    write_digest_state,
+)
+from publisher.errors import StateCorrupt
+from publisher.facebook_client import FacebookApiError, FacebookUnknownOutcome
+from publisher.stats_digest_apply import (
+    ApplyOutcome,
+    DigestMaterials,
+    apply_digest,
+    needs_materials,
+)
+from publisher.telegram_client import TelegramApiError, TelegramUnknownOutcome
+
+KIND = "weekly"
+PERIOD = "2026-W51"
+NOW_ISO = "2026-12-21T09:05:00+02:00"
+RUN_ID = "test-run"
+PNG = b"\x89PNG\r\n\x1a\n-fake-digest-card"
+
+SHA_A = "a" * 64
+SHA_B = "b" * 64
+SHA_C = "c" * 64
+
+
+# --------------------------------------------------------------------------- #
+# Fakes
+# --------------------------------------------------------------------------- #
+class FakeTelegram:
+    """Fake Telegram client; every non-send method fails the test if called."""
+
+    def __init__(
+        self,
+        *,
+        photo_ids: list[str] | None = None,
+        photo_error: Exception | None = None,
+        message_error: Exception | None = None,
+    ) -> None:
+        self._photo_ids = list(photo_ids or [])
+        self.photo_error = photo_error
+        self.message_error = message_error
+        self.photos: list[tuple[bytes, str]] = []
+        self.messages: list[str] = []
+
+    def send_photo(self, photo_bytes: bytes, caption: str) -> str:
+        if self.photo_error is not None:
+            raise self.photo_error
+        self.photos.append((photo_bytes, caption))
+        if self._photo_ids:
+            return self._photo_ids.pop(0)
+        return f"tg-{len(self.photos)}"
+
+    def send_message(self, text: str) -> str:
+        if self.message_error is not None:
+            raise self.message_error
+        self.messages.append(text)
+        return f"alert-{len(self.messages)}"
+
+    def edit_message(self, remote_id: str, text: str) -> None:
+        raise AssertionError("published digest posts must never be edited")
+
+    def edit_caption(self, remote_id: str, caption: str) -> None:
+        raise AssertionError("published digest posts must never be edited")
+
+    def pin_message(self, remote_id: str) -> None:
+        raise AssertionError("digest pipeline must not pin posts")
+
+    def delete_message(self, remote_id: str) -> None:
+        raise AssertionError("digest pipeline must not delete posts")
+
+
+class FakeAlert:
+    """Dedicated alert sink (admin chat), recording every sent message."""
+
+    def __init__(self, *, error: Exception | None = None) -> None:
+        self.error = error
+        self.messages: list[str] = []
+
+    def send_message(self, text: str) -> str:
+        if self.error is not None:
+            raise self.error
+        self.messages.append(text)
+        return f"alert-{len(self.messages)}"
+
+
+class FakeFacebook:
+    """Fake Facebook page client; edit/delete fail the test if called."""
+
+    def __init__(
+        self,
+        *,
+        post_ids: list[str] | None = None,
+        upload_error: Exception | None = None,
+        post_error: Exception | None = None,
+    ) -> None:
+        self._post_ids = list(post_ids or [])
+        self.upload_error = upload_error
+        self.post_error = post_error
+        self.uploads: list[bytes] = []
+        self.posts: list[tuple[str, list[str]]] = []
+
+    def upload_unpublished_photo(self, image_bytes: bytes) -> str:
+        if self.upload_error is not None:
+            raise self.upload_error
+        self.uploads.append(image_bytes)
+        return f"photo-{len(self.uploads)}"
+
+    def create_post(self, message: str, photo_ids: list[str]) -> str:
+        if self.post_error is not None:
+            raise self.post_error
+        self.posts.append((message, list(photo_ids)))
+        if self._post_ids:
+            return self._post_ids.pop(0)
+        return f"fb-{len(self.posts)}"
+
+    def edit_post(self, post_id: str, message: str) -> None:
+        raise AssertionError("published digest posts must never be edited")
+
+    def delete_post(self, post_id: str) -> None:
+        raise AssertionError("digest pipeline must not delete posts")
+
+
+# --------------------------------------------------------------------------- #
+# Helpers
+# --------------------------------------------------------------------------- #
+def _materials() -> DigestMaterials:
+    return DigestMaterials(
+        title="title",
+        telegram_caption="telegram caption",
+        facebook_text="facebook text",
+        image_png=PNG,
+    )
+
+
+def _state_path(tmp_path: Path) -> Path:
+    return tmp_path / "digest-state.json"
+
+
+def _apply(
+    tmp_path: Path,
+    *,
+    revision: int = 1,
+    sha: str = SHA_A,
+    materials: DigestMaterials | None = None,
+    dry_run: bool = False,
+    replace: bool = False,
+    tg: FakeTelegram | None = None,
+    fb: FakeFacebook | None = None,
+    alert: FakeAlert | FakeTelegram | None = None,
+) -> tuple[ApplyOutcome, Path]:
+    path = _state_path(tmp_path)
+    state = load_digest_state(path)
+    if materials is None and not dry_run and not replace:
+        materials = _materials()
+    outcome = apply_digest(
+        state=state,
+        state_path=path,
+        kind=KIND,
+        period=PERIOD,
+        revision=revision,
+        source_sha256=sha,
+        materials=materials,
+        now_iso=NOW_ISO,
+        run_id=RUN_ID,
+        dry_run=dry_run,
+        replace=replace,
+        telegram_client=tg,
+        facebook_client=fb,
+        alert_client=alert,
+    )
+    return outcome, path
+
+
+def _publish_initial(
+    tmp_path: Path,
+    *,
+    tg_ids: list[str] | None = None,
+    fb_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Publish revision 1/SHA_A to both channels and return the journal record."""
+    tg = FakeTelegram(photo_ids=tg_ids or ["tg-1"])
+    fb = FakeFacebook(post_ids=fb_ids or ["fb-1"])
+    outcome, path = _apply(tmp_path, tg=tg, fb=fb, alert=FakeAlert())
+    assert outcome.item_state == "published", outcome.reason
+    record = load_digest_state(path)["publications"][0]
+    assert isinstance(record, dict)
+    return record
+
+
+def _record(path: Path) -> dict[str, Any]:
+    state = load_digest_state(path)
+    publications = state["publications"]
+    assert len(publications) == 1
+    record: dict[str, Any] = publications[0]
+    return record
+
+
+# --------------------------------------------------------------------------- #
+# Fresh publication and idempotency
+# --------------------------------------------------------------------------- #
+def test_apply_publishes_telegram_then_facebook_and_persists_ids(tmp_path: Path) -> None:
+    tg = FakeTelegram(photo_ids=["tg-101"])
+    fb = FakeFacebook(post_ids=["fb-202"])
+    alert = FakeAlert()
+
+    outcome, path = _apply(tmp_path, tg=tg, fb=fb, alert=alert)
+
+    assert outcome.item_state == "published"
+    assert outcome.published_any is True
+    assert outcome.state_changed is True
+    assert outcome.alerts == []
+    assert outcome.channels["telegram"] == {
+        "state": "published",
+        "remote_id": "tg-101",
+        "published_at": NOW_ISO,
+    }
+    assert outcome.channels["facebook"] == {
+        "state": "published",
+        "remote_id": "fb-202",
+        "published_at": NOW_ISO,
+    }
+    # Telegram: send_photo(image_bytes, caption).
+    assert tg.photos == [(PNG, "telegram caption")]
+    # Facebook: upload unpublished photo, then create_post(message, [photo_id]).
+    assert fb.uploads == [PNG]
+    assert fb.posts == [("facebook text", ["photo-1"])]
+    assert alert.messages == []
+
+    state = load_digest_state(path)
+    record = _record(path)
+    assert record["status"] == "published"
+    assert record["revision"] == 1
+    assert record["source_sha256"] == SHA_A
+    assert record["telegram"] == {"remote_id": "tg-101", "published_at": NOW_ISO}
+    assert record["facebook"] == {"remote_id": "fb-202", "published_at": NOW_ISO}
+    assert record["first_published_at"] == NOW_ISO
+    assert record["post_publish_changes"] == []
+    assert record["previous_remote_ids"] == []
+    assert state["last_weekly"] == PERIOD
+    assert state["last_monthly"] is None
+    assert state["alerts_sent"] == []
+
+
+def test_apply_rerun_is_idempotent_and_never_resends(tmp_path: Path) -> None:
+    _publish_initial(tmp_path)
+    path = _state_path(tmp_path)
+    before = path.read_text(encoding="utf-8")
+
+    tg = FakeTelegram()
+    fb = FakeFacebook()
+    alert = FakeAlert()
+    outcome, path = _apply(tmp_path, materials=None, tg=tg, fb=fb, alert=alert)
+
+    assert outcome.item_state == "already_published"
+    assert outcome.state_changed is False
+    assert outcome.alerts == []
+    assert tg.photos == []
+    assert fb.uploads == [] and fb.posts == []
+    assert alert.messages == []
+    assert path.read_text(encoding="utf-8") == before
+    assert _record(path)["telegram"]["remote_id"] == "tg-1"
+    assert _record(path)["facebook"]["remote_id"] == "fb-1"
+
+
+def test_apply_dry_run_publishes_nothing_and_writes_no_state(tmp_path: Path) -> None:
+    tg = FakeTelegram()
+    fb = FakeFacebook()
+    alert = FakeAlert()
+
+    outcome, path = _apply(tmp_path, dry_run=True, tg=tg, fb=fb, alert=alert)
+
+    assert outcome.item_state == "dry_run"
+    assert outcome.would_publish is True
+    assert outcome.state_changed is False
+    assert outcome.channels["telegram"]["state"] == "dry_run"
+    assert outcome.channels["facebook"]["state"] == "dry_run"
+    assert tg.photos == [] and tg.messages == []
+    assert fb.uploads == [] and fb.posts == []
+    assert alert.messages == []
+    assert not path.exists()
+    assert not (tmp_path / "stats-digest-report.json").exists()
+
+
+def test_apply_without_any_channel_fails_closed(tmp_path: Path) -> None:
+    outcome, path = _apply(tmp_path, tg=None, fb=None, alert=FakeAlert())
+
+    assert outcome.item_state == "failed"
+    assert outcome.error == "no_channels"
+    assert outcome.published_any is False
+    assert not path.exists()
+
+
+def test_needs_materials_matches_publication_plan() -> None:
+    blackhole: dict[str, Any] = {}
+    configured = ("telegram", "facebook")
+    assert needs_materials(
+        None, revision=1, source_sha256=SHA_A, replace=False, configured=configured
+    )
+    record: dict[str, Any] = {
+        "revision": 1,
+        "source_sha256": SHA_A,
+        "status": "partial",
+        "telegram": None,
+        "facebook": None,
+    }
+    # Changed source with a confirmed post: pure observation unless --replace.
+    posted = {**record, "telegram": {"remote_id": "tg-1", "published_at": NOW_ISO}}
+    assert not needs_materials(
+        posted, revision=2, source_sha256=SHA_B, replace=False, configured=configured
+    )
+    assert needs_materials(
+        posted, revision=2, source_sha256=SHA_B, replace=True, configured=configured
+    )
+    # Unposted record with a changed source adopts the fresh revision -> render.
+    assert needs_materials(
+        record, revision=2, source_sha256=SHA_B, replace=False, configured=configured
+    )
+    # Same source: only pending configured channels need materials.
+    assert needs_materials(
+        record, revision=1, source_sha256=SHA_A, replace=False, configured=configured
+    )
+    assert not needs_materials(
+        posted, revision=1, source_sha256=SHA_A, replace=False, configured=("telegram",)
+    )
+    assert blackhole == {}
+
+
+# --------------------------------------------------------------------------- #
+# Partial channels, unknown outcomes and alert retries
+# --------------------------------------------------------------------------- #
+def test_partial_channel_failure_is_caught_up_next_run(tmp_path: Path) -> None:
+    tg = FakeTelegram(photo_ids=["tg-1"])
+    fb_fail = FakeFacebook(post_error=FacebookApiError(500, "temporary graph failure"))
+    alert = FakeAlert()
+
+    outcome, path = _apply(tmp_path, tg=tg, fb=fb_fail, alert=alert)
+
+    assert outcome.item_state == "partial"
+    assert outcome.published_any is True
+    assert tg.photos == [(PNG, "telegram caption")]
+    assert fb_fail.uploads == [PNG]
+    assert fb_fail.posts == []
+    assert len(alert.messages) == 1
+    assert "facebook" in alert.messages[0]
+    record = _record(path)
+    assert record["status"] == "partial"
+    assert record["telegram"]["remote_id"] == "tg-1"
+    assert record["facebook"] is None
+    assert record["first_published_at"] == NOW_ISO
+    state = load_digest_state(path)
+    assert state["last_weekly"] is None
+    assert len(state["alerts_sent"]) == 1
+    assert outcome.channels["facebook"]["state"] == "failed"
+    assert outcome.channels["facebook"]["error"].startswith("FacebookApiError")
+
+    # Next run: only the missing channel is published; Telegram is not repeated.
+    tg2 = FakeTelegram()
+    fb2 = FakeFacebook(post_ids=["fb-2"])
+    alert2 = FakeAlert()
+    outcome2, path = _apply(tmp_path, tg=tg2, fb=fb2, alert=alert2)
+
+    assert outcome2.item_state == "published"
+    assert tg2.photos == []
+    assert fb2.uploads == [PNG]
+    assert fb2.posts == [("facebook text", ["photo-1"])]
+    assert alert2.messages == []
+    record = _record(path)
+    assert record["status"] == "published"
+    assert record["telegram"]["remote_id"] == "tg-1"
+    assert record["facebook"]["remote_id"] == "fb-2"
+    assert load_digest_state(path)["last_weekly"] == PERIOD
+    assert outcome2.channels["telegram"]["state"] == "already_published"
+
+    # Third run is a pure no-op.
+    tg3 = FakeTelegram()
+    fb3 = FakeFacebook()
+    outcome3, _path = _apply(tmp_path, materials=None, tg=tg3, fb=fb3, alert=FakeAlert())
+    assert outcome3.item_state == "already_published"
+    assert tg3.photos == [] and fb3.posts == []
+
+
+def test_unknown_outcome_is_recorded_and_never_resent(tmp_path: Path) -> None:
+    tg = FakeTelegram(photo_error=TelegramUnknownOutcome("timeout after sendPhoto"))
+    fb = FakeFacebook(post_ids=["fb-1"])
+    alert = FakeAlert()
+
+    outcome, path = _apply(tmp_path, tg=tg, fb=fb, alert=alert)
+
+    assert outcome.item_state == "unknown_outcome"
+    assert tg.photos == []
+    assert fb.posts == [("facebook text", ["photo-1"])]
+    assert len(alert.messages) == 1
+    assert "telegram" in alert.messages[0]
+    record = _record(path)
+    assert record["status"] == "unknown_outcome"
+    assert record["telegram"] == {
+        "remote_id": None,
+        "status": "unknown_outcome",
+        "unknown_at": NOW_ISO,
+    }
+    assert record["facebook"] == {"remote_id": "fb-1", "published_at": NOW_ISO}
+    state = load_digest_state(path)
+    assert state["last_weekly"] is None
+    assert any("unknown-outcome" in key for key in state["alerts_sent"])
+
+    # Next run: neither channel is resent and the alert is deduped.
+    tg2 = FakeTelegram()
+    fb2 = FakeFacebook()
+    alert2 = FakeAlert()
+    outcome2, path = _apply(tmp_path, tg=tg2, fb=fb2, alert=alert2)
+
+    assert outcome2.item_state == "unknown_outcome"
+    assert tg2.photos == [] and fb2.posts == []
+    assert alert2.messages == []
+    assert outcome2.alerts[0]["status"] == "deduped"
+    assert load_digest_state(path)["last_weekly"] is None
+
+
+def test_unknown_facebook_outcome_alert_is_retried_when_not_delivered(tmp_path: Path) -> None:
+    tg = FakeTelegram(photo_ids=["tg-1"])
+    fb = FakeFacebook(post_error=FacebookUnknownOutcome("connection reset after feed post"))
+    outcome, path = _apply(tmp_path, tg=tg, fb=fb, alert=None)
+
+    assert outcome.item_state == "unknown_outcome"
+    assert outcome.alerts == [
+        {**outcome.alerts[0], "status": "not_configured", "category": "unknown_outcome"}
+    ]
+    record = _record(path)
+    assert record["status"] == "unknown_outcome"
+    assert record["telegram"]["remote_id"] == "tg-1"
+    assert record["facebook"] == {
+        "remote_id": None,
+        "status": "unknown_outcome",
+        "unknown_at": NOW_ISO,
+    }
+    assert load_digest_state(path)["alerts_sent"] == []
+
+    # Alert client configured later: the alert is delivered, the post is not resent.
+    tg2 = FakeTelegram()
+    fb2 = FakeFacebook()
+    alert = FakeAlert()
+    outcome2, path = _apply(tmp_path, tg=tg2, fb=fb2, alert=alert)
+    assert outcome2.item_state == "unknown_outcome"
+    assert tg2.photos == [] and fb2.posts == [] and fb2.uploads == []
+    assert len(alert.messages) == 1
+    assert outcome2.alerts[0]["status"] == "sent"
+    assert "facebook" in alert.messages[0]
+    assert len(load_digest_state(path)["alerts_sent"]) == 1
+
+    # And then deduped.
+    alert2 = FakeAlert()
+    outcome3, _path = _apply(tmp_path, tg=FakeTelegram(), fb=FakeFacebook(), alert=alert2)
+    assert outcome3.item_state == "unknown_outcome"
+    assert outcome3.alerts[0]["status"] == "deduped"
+    assert alert2.messages == []
+
+
+def test_failed_alert_is_not_deduped_and_is_retried(tmp_path: Path) -> None:
+    tg = FakeTelegram(photo_error=TelegramUnknownOutcome("timeout"))
+    alert_fail = FakeAlert(error=TelegramApiError(500, "alert chat down"))
+    outcome, path = _apply(tmp_path, tg=tg, fb=FakeFacebook(), alert=alert_fail)
+
+    assert outcome.item_state == "unknown_outcome"
+    assert outcome.alerts[0]["status"] == "failed"
+    assert alert_fail.messages == []
+    assert load_digest_state(path)["alerts_sent"] == []
+
+    alert = FakeAlert()
+    outcome2, path = _apply(tmp_path, tg=FakeTelegram(), fb=FakeFacebook(), alert=alert)
+    assert outcome2.item_state == "unknown_outcome"
+    assert outcome2.alerts[0]["status"] == "sent"
+    assert len(alert.messages) == 1
+    assert len(load_digest_state(path)["alerts_sent"]) == 1
+
+
+def test_prepublish_revision_refresh_adopts_fresh_source(tmp_path: Path) -> None:
+    path = _state_path(tmp_path)
+    state = empty_digest_state()
+    ensure_publication(
+        state,
+        kind=KIND,
+        period=PERIOD,
+        revision=1,
+        source_sha256=SHA_A,
+        now_iso=NOW_ISO,
+    )
+    write_digest_state(path, state)
+
+    tg = FakeTelegram(photo_ids=["tg-fresh"])
+    fb = FakeFacebook(post_ids=["fb-fresh"])
+    alert = FakeAlert()
+    outcome, path = _apply(tmp_path, revision=2, sha=SHA_B, tg=tg, fb=fb, alert=alert)
+
+    assert outcome.item_state == "published"
+    assert alert.messages == []
+    record = _record(path)
+    assert record["revision"] == 2
+    assert record["source_sha256"] == SHA_B
+    assert record["telegram"]["remote_id"] == "tg-fresh"
+    assert record["facebook"]["remote_id"] == "fb-fresh"
+    assert record["post_publish_changes"] == []
+    assert record["previous_remote_ids"] == []
+
+
+# --------------------------------------------------------------------------- #
+# Post-publication source changes and --replace
+# --------------------------------------------------------------------------- #
+def test_post_publish_source_change_records_and_alerts_once_without_editing(tmp_path: Path) -> None:
+    _publish_initial(tmp_path, tg_ids=["tg-1"], fb_ids=["fb-1"])
+    path = _state_path(tmp_path)
+
+    tg = FakeTelegram()
+    fb = FakeFacebook()
+    alert = FakeAlert()
+    outcome, path = _apply(
+        tmp_path, revision=2, sha=SHA_B, materials=None, tg=tg, fb=fb, alert=alert
+    )
+
+    assert outcome.item_state == "post_publish_change"
+    assert outcome.published_any is False
+    assert outcome.would_publish is False
+    assert tg.photos == [] and tg.messages == []
+    assert fb.uploads == [] and fb.posts == [] and fb.edit_post is not None
+    assert len(alert.messages) == 1
+    assert "rev 1 -> 2" in html.unescape(alert.messages[0])
+    assert "&gt;" in alert.messages[0]  # dynamic detail is HTML-escaped for Telegram
+    record = _record(path)
+    # The published post is left exactly as it was: old revision, old ids.
+    assert record["revision"] == 1
+    assert record["source_sha256"] == SHA_A
+    assert record["telegram"] == {"remote_id": "tg-1", "published_at": NOW_ISO}
+    assert record["facebook"] == {"remote_id": "fb-1", "published_at": NOW_ISO}
+    assert record["status"] == "published"
+    assert record["post_publish_changes"] == [
+        {
+            "revision": 2,
+            "source_sha256": SHA_B,
+            "observed_at": NOW_ISO,
+            "alerted": True,
+        }
+    ]
+    state = load_digest_state(path)
+    assert state["last_weekly"] == PERIOD
+    assert len(state["alerts_sent"]) == 1
+    assert any("post-publish-change" in key for key in state["alerts_sent"])
+
+    # Same changed revision observed again: no second entry, no second alert.
+    before = path.read_text(encoding="utf-8")
+    alert2 = FakeAlert()
+    outcome2, path = _apply(
+        tmp_path,
+        revision=2,
+        sha=SHA_B,
+        materials=None,
+        tg=FakeTelegram(),
+        fb=FakeFacebook(),
+        alert=alert2,
+    )
+    assert outcome2.item_state == "post_publish_change"
+    assert outcome2.alerts[0]["status"] == "deduped"
+    assert alert2.messages == []
+    assert _record(path)["post_publish_changes"] == [
+        {
+            "revision": 2,
+            "source_sha256": SHA_B,
+            "observed_at": NOW_ISO,
+            "alerted": True,
+        }
+    ]
+    assert path.read_text(encoding="utf-8") == before
+
+    # A further changed revision is a new condition: new entry + one new alert.
+    alert3 = FakeAlert()
+    outcome3, path = _apply(
+        tmp_path,
+        revision=3,
+        sha=SHA_C,
+        materials=None,
+        tg=FakeTelegram(),
+        fb=FakeFacebook(),
+        alert=alert3,
+    )
+    assert outcome3.item_state == "post_publish_change"
+    assert outcome3.alerts[0]["status"] == "sent"
+    assert len(alert3.messages) == 1
+    changes = _record(path)["post_publish_changes"]
+    assert [change["revision"] for change in changes] == [2, 3]
+    assert [change["source_sha256"] for change in changes] == [SHA_B, SHA_C]
+    assert all(change["alerted"] is True for change in changes)
+    assert _record(path)["telegram"]["remote_id"] == "tg-1"
+
+
+def test_replace_publishes_new_posts_and_preserves_previous_ids(tmp_path: Path) -> None:
+    _publish_initial(tmp_path, tg_ids=["tg-old"], fb_ids=["fb-old"])
+    path = _state_path(tmp_path)
+    original = _record(path)
+
+    tg = FakeTelegram(photo_ids=["tg-new"])
+    fb = FakeFacebook(post_ids=["fb-new"])
+    alert = FakeAlert()
+    outcome, path = _apply(
+        tmp_path,
+        revision=2,
+        sha=SHA_B,
+        materials=_materials(),
+        replace=True,
+        tg=tg,
+        fb=fb,
+        alert=alert,
+    )
+
+    assert outcome.item_state == "replaced"
+    assert outcome.published_any is True
+    assert tg.photos == [(PNG, "telegram caption")]
+    assert fb.uploads == [PNG]
+    assert fb.posts == [("facebook text", ["photo-1"])]
+    assert alert.messages == []
+
+    record = _record(path)
+    assert record["revision"] == 2
+    assert record["source_sha256"] == SHA_B
+    assert record["status"] == "published"
+    assert record["telegram"] == {"remote_id": "tg-new", "published_at": NOW_ISO}
+    assert record["facebook"] == {"remote_id": "fb-new", "published_at": NOW_ISO}
+    # Old ids are archived; the old posts themselves are never edited or deleted.
+    assert record["previous_remote_ids"] == [
+        {"revision": 1, "telegram": "tg-old", "facebook": "fb-old"}
+    ]
+    assert record["post_publish_changes"] == []
+    assert record["first_published_at"] == original["first_published_at"]
+    assert load_digest_state(path)["last_weekly"] == PERIOD
+
+    # Re-running --replace on the unchanged source is a no-op.
+    tg2 = FakeTelegram()
+    fb2 = FakeFacebook()
+    alert2 = FakeAlert()
+    outcome2, _path = _apply(
+        tmp_path,
+        revision=2,
+        sha=SHA_B,
+        materials=None,
+        replace=True,
+        tg=tg2,
+        fb=fb2,
+        alert=alert2,
+    )
+    assert outcome2.item_state == "already_published"
+    assert tg2.photos == [] and fb2.posts == []
+    assert alert2.messages == []
+
+
+def test_second_replace_archives_each_generation(tmp_path: Path) -> None:
+    _publish_initial(tmp_path, tg_ids=["tg-1"], fb_ids=["fb-1"])
+    outcome, path = _apply(
+        tmp_path,
+        revision=2,
+        sha=SHA_B,
+        materials=_materials(),
+        replace=True,
+        tg=FakeTelegram(photo_ids=["tg-2"]),
+        fb=FakeFacebook(post_ids=["fb-2"]),
+        alert=FakeAlert(),
+    )
+    assert outcome.item_state == "replaced"
+
+    outcome2, path = _apply(
+        tmp_path,
+        revision=3,
+        sha=SHA_C,
+        materials=_materials(),
+        replace=True,
+        tg=FakeTelegram(photo_ids=["tg-3"]),
+        fb=FakeFacebook(post_ids=["fb-3"]),
+        alert=FakeAlert(),
+    )
+    assert outcome2.item_state == "replaced"
+    record = _record(path)
+    assert record["revision"] == 3
+    assert record["previous_remote_ids"] == [
+        {"revision": 1, "telegram": "tg-1", "facebook": "fb-1"},
+        {"revision": 2, "telegram": "tg-2", "facebook": "fb-2"},
+    ]
+    assert record["telegram"]["remote_id"] == "tg-3"
+    assert record["facebook"]["remote_id"] == "fb-3"
+
+
+def test_replace_dry_run_does_not_mutate_state_or_send(tmp_path: Path) -> None:
+    _publish_initial(tmp_path)
+    path = _state_path(tmp_path)
+    before = path.read_text(encoding="utf-8")
+    tg = FakeTelegram()
+    fb = FakeFacebook()
+    alert = FakeAlert()
+
+    outcome, path = _apply(
+        tmp_path,
+        revision=2,
+        sha=SHA_B,
+        materials=_materials(),
+        replace=True,
+        dry_run=True,
+        tg=tg,
+        fb=fb,
+        alert=alert,
+    )
+
+    assert outcome.item_state == "dry_run"
+    assert outcome.would_publish is True
+    assert outcome.state_changed is False
+    assert "replace" in (outcome.reason or "")
+    assert tg.photos == [] and fb.posts == []
+    assert alert.messages == []
+    assert path.read_text(encoding="utf-8") == before
+    assert _record(path)["revision"] == 1
+    assert _record(path)["previous_remote_ids"] == []
+
+
+def test_post_publish_change_dry_run_reports_without_writing_or_alerting(tmp_path: Path) -> None:
+    _publish_initial(tmp_path)
+    path = _state_path(tmp_path)
+    before = path.read_text(encoding="utf-8")
+    alert = FakeAlert()
+
+    outcome, path = _apply(
+        tmp_path,
+        revision=2,
+        sha=SHA_B,
+        materials=None,
+        dry_run=True,
+        tg=FakeTelegram(),
+        fb=FakeFacebook(),
+        alert=alert,
+    )
+
+    assert outcome.item_state == "post_publish_change"
+    assert outcome.alerts[0]["status"] == "would_send"
+    assert outcome.post_publish_change is not None
+    assert outcome.post_publish_change["revision"] == 2
+    assert outcome.post_publish_change["alerted"] is False
+    assert alert.messages == []
+    assert path.read_text(encoding="utf-8") == before
+    assert _record(path)["post_publish_changes"] == []
+
+
+def test_corrupt_state_is_never_overwritten_by_apply(tmp_path: Path) -> None:
+    path = _state_path(tmp_path)
+    path.write_text("not a journal", encoding="utf-8")
+    with pytest.raises(StateCorrupt):
+        load_digest_state(path)
+    assert path.read_text(encoding="utf-8") == "not a journal"

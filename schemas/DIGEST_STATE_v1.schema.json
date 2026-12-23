@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:svitlosk:publisher:digest-state:v1",
+  "title": "SvitloSk digest publication state (v1)",
+  "description": "Журнал публікацій статистичних дайджестів (digest-state.json). Зберігається на гілці state поза 35-денним retention. Ключ ідемпотентності — kind + period; опублікований пост автоматично не редагується. Пошкоджений або невалідний журнал не використовується для рішень (StateCorrupt).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "last_weekly",
+    "last_monthly",
+    "publications",
+    "alerts_sent"
+  ],
+  "properties": {
+    "schema_version": { "const": 1, "type": "integer" },
+    "last_weekly": {
+      "description": "Останній успішно опублікований тижневий випуск (ISO-тиждень) або null.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/isoWeek" }
+      ]
+    },
+    "last_monthly": {
+      "description": "Останній успішно опублікований місячний випуск (YYYY-MM) або null.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/calendarMonth" }
+      ]
+    },
+    "publications": {
+      "description": "Записи публікацій за kind + period; без дублів.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/publication" }
+    },
+    "alerts_sent": {
+      "description": "Ключі вже надісланих адмін-алертів для дедуплікації. Ключ — довільний непорожній рядок; повтор не додається.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "$defs": {
+    "isoWeek": {
+      "type": "string",
+      "pattern": "^\\d{4}-W(?:0[1-9]|[1-4]\\d|5[0-3])$"
+    },
+    "calendarMonth": {
+      "type": "string",
+      "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "isoDateTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "channelSuccess": {
+      "description": "Підтверджена публікація в каналі.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["remote_id", "published_at"],
+      "properties": {
+        "remote_id": { "type": "string", "minLength": 1 },
+        "published_at": { "$ref": "#/$defs/isoDateTime" }
+      }
+    },
+    "channelUnknown": {
+      "description": "Результат публікації в каналі невідомий (таймаут/обрив): remote_id невідомий, потрібен ручний розбір; автоматично не публікуємо повторно.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["remote_id", "status", "unknown_at"],
+      "properties": {
+        "remote_id": { "type": "null" },
+        "status": { "const": "unknown_outcome" },
+        "unknown_at": { "$ref": "#/$defs/isoDateTime" }
+      }
+    },
+    "channelResult": {
+      "oneOf": [
+        { "$ref": "#/$defs/channelSuccess" },
+        { "$ref": "#/$defs/channelUnknown" }
+      ]
+    },
+    "postPublishChange": {
+      "description": "Зміна джерела після публікації: пост не редагується, фіксуємо факт і одноразовий алерт.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "source_sha256", "observed_at", "alerted"],
+      "properties": {
+        "revision": { "type": "integer", "minimum": 1 },
+        "source_sha256": { "$ref": "#/$defs/sha256" },
+        "observed_at": { "$ref": "#/$defs/isoDateTime" },
+        "alerted": { "type": "boolean" }
+      }
+    },
+    "previousRemoteIds": {
+      "description": "Старі remote_id попередньої публікації, збережені під час явного --replace.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision"],
+      "properties": {
+        "revision": { "type": "integer", "minimum": 1 },
+        "telegram": { "type": ["string", "null"], "minLength": 1 },
+        "facebook": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "period",
+        "revision",
+        "source_sha256",
+        "status",
+        "telegram",
+        "facebook",
+        "first_published_at"
+      ],
+      "properties": {
+        "kind": { "enum": ["weekly", "monthly"] },
+        "period": {
+          "description": "ISO-тиждень YYYY-WNN для weekly або календарний місяць YYYY-MM для monthly.",
+          "type": "string"
+        },
+        "revision": { "type": "integer", "minimum": 1 },
+        "source_sha256": { "$ref": "#/$defs/sha256" },
+        "status": {
+          "description": "published — обидва канали підтверджені; partial — частина каналів ще не опублікована/не вдалася; unknown_outcome — результат каналу невідомий.",
+          "enum": ["published", "partial", "unknown_outcome"]
+        },
+        "telegram": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/channelResult" }
+          ]
+        },
+        "facebook": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/channelResult" }
+          ]
+        },
+        "first_published_at": {
+          "description": "Час першої підтвердженої публікації хоча б в одному каналі; null — ще не публікувалося.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/isoDateTime" }
+          ]
+        },
+        "post_publish_changes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/postPublishChange" }
+        },
+        "previous_remote_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/previousRemoteIds" }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "weekly" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "properties": {
+              "period": { "$ref": "#/$defs/isoWeek" }
+            }
+          },
+          "else": {
+            "properties": {
+              "period": { "$ref": "#/$defs/calendarMonth" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

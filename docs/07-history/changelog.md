@@ -1,12 +1,103 @@
 # Історія змін
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-22
+> **Статус:** `implemented` · **Оновлено:** 2026-12-23
 > **Не є нормативним.** Актуальні вимоги — [реєстр вимог](../_data/requirements.yml),
 > [специфікації](../02-spec/) і [рішення](../05-decisions/README.md).
 
 Історія змін документації, дизайну й коду паблішера. Записи новіші — зверху.
 Цей файл замінює кореневий `CHANGELOG.md`: блок «стан готовності пакета» не
 перенесено, бо він суперечив коду на момент перенесення.
+
+---
+
+## 2026-12-23 — статистичні дайджести: readiness-контракт, ревізії, monthly lifecycle і повний pipeline
+
+- **Parser (`cdf6ce9`, на основі `ccf7999`/`6d59bbe`):** додано `src/core/stats_readiness.py`
+  (`period_state`/`period_ready`, реекспорт із `stats_guard.py`); `status: ok`
+  тепер лише за повного календарного покриття, частковий період — `waiting`;
+  `stats_guard` перевіряє календарні `expected_days`, 4–6 фрагментів і суми
+  `weeks[]`, узгодженість середніх і відсотків. Стабільні ревізії weekly/monthly:
+  семантична зміна → `+1`, нові `generated_at`/`finalized_at` не переписують архів
+  і не змінюють ревізію; заморожений архів не переписується. Місячний lifecycle:
+  draft-архів зі `status: waiting`, `period.recompute_frozen: false`; showcase
+  `stats/monthly.json` лише для повного замороженого місяця; `_stats_ready`
+  приймає чернетку; `retention.monthly_completion_grace_days` (типово 7),
+  deadline, заморожена чернетка, bootstrap-tail guard, захист сирих архівів,
+  телеметрії та `subqueues` до deadline незалежно від наявності draft;
+  `run_daily_rollover.py --month YYYY-MM` — ручний backfill (старіші місяці —
+  лише архів, останній завершений може оновити showcase);
+  `status/stats.json.details.weekly_digest`/`monthly_digest` із точними полями
+  `{period, covered_days, expected_days, ready, frozen, revision}` (обʼєкт
+  завжди; відсутній архів — `null`, `ready: false`). Нові парсерні тести
+  `test_stats_readiness.py` (6), ревізії/draft/grace/backfill/status у
+  `test_analytics_rollover.py` (+6 і оновлений
+  `test_monthly_rollover_freeze_ready_manifest_and_retention`), паритет гейту в
+  `test_stats_guard.py` (+4). Верифікація parser-core: **305 passed** (22.40 s),
+  `ruff` і `mypy` (98 файлів) чисті, `validate_schemas` + `term_lint` pass;
+  перехід заморозки `recompute_frozen: false→true` рахується семантичною зміною
+  (+1 до ревізії), порівняння ігнорує `generated_at`/`finalized_at`/`revision`,
+  а `--month` backfill має коди 2 (неповний/майбутній/невалідний) і 1
+  (гейт/пошкоджені дані).
+- **Publisher:** один pipeline `stats_digest_runner`/`stats_digest_apply` і
+  підкоманда `publisher stats-digest` (`--kind`, `--period`, `--dry-run`,
+  `--force`, `--replace`, `--state-dir`, `--fixtures`, `--report-out`,
+  `--image-out`): тижневе вікно Пн 08:30 — Ср 08:30, місячне з 1-го 09:30
+  (ручний `--period` — у своєму вікні, `--force`/`--dry-run` обходять лише
+  вікно), `--dry-run`/`--force` ніколи не обходять гейт, коди виходу 0 для
+  `ok`/`waiting_for_complete_month`/`skipped`/`dry_run`, 1 для `blocked`/`failed`.
+  Додано `digest_state.py` і `schemas/DIGEST_STATE_v1.schema.json`
+  (`digest-state.json` на гілці `state` поза retention): ідемпотентність за
+  `kind`+`period`, часткова публікація по каналах, `unknown_outcome`,
+  `post_publish_changes` + один дедуплікований алерт, `--replace` новим постом
+  зі збереженням `previous_remote_ids`, політика «опублікований пост не
+  редагується». Місячне очікування: до deadline — `waiting_for_complete_month`
+  без алерту й щоденний повтор, на/після deadline — `blocked` + алерт
+  `monthly_overdue`; помилка цілісності/гейту — алерт `gate`. Тексти постів і
+  алертів — у `messages/uk.yml` (`stats_digest.*`), картка 1080×1350 —
+  детермінований Pillow-рендер (7 стовпчиків ГПВ / 4–6 фрагментів місяця),
+  підпис Telegram ≤ 1024 символів, частковий payload не рендериться. Workflow
+  `.github/workflows/stats-digest.yml`: `workflow_dispatch` (`kind`, `period`,
+  `dry_run`, `force`, `replace`), резервний `schedule`, `concurrency:
+  stats-digest`, `contents: write`, checkout `main` + `state`, коміт лише гілки
+  `state` (`digest-state.json`, `stats-digest-report.json`), без `feed` і
+  артефактів. `state.json` дайджести не змінюють.
+- **Документація:** [stats-digest-plan](../02-spec/stats-digest-plan.md)
+  переписано як нормативну специфікацію реалізованого модуля (готовність
+  періоду, вікна, гейт, політика після публікації, місячний lifecycle, картка,
+  CLI/звіт, workflow, алерти, відкриті пункти);
+  [parser-stats-changes](../02-spec/parser-stats-changes.md) доповнено
+  readiness-контрактом, ревізіями, draft/showcase/grace, `--month`,
+  `status/stats.json` і парсерними тестами; [state §10](../02-spec/state.md)
+  описує `digest-state.json`; оновлено `channels`, `vision`, `day-journal`,
+  `monitoring §10`, `runbook §10`, `recovery §7`, `modes-and-flags §6`, `cli`,
+  `configuration`, `messages`, `verification §6`, `README`, `roadmap` (A14),
+  `glossary` і `terminology` (`term.stats_digest`, `term.monthly_digest`,
+  `term.weekly_digest` → canonical). Реєстри: `REQ-STATS-003`…`006`,
+  `INV-STATS-002`/`003`; перевірено трасування тестів.
+- **Живий стан:** **живої публікації дайджесту не було** — ні ручного, ні
+  тестового, ні офіційного випуску; `stats-digest.yml` наживо не запускався,
+  задачі cron-job.org для 08:30/09:30 ще не налаштовані, еталонів/візуального
+  схвалення картки немає. Парсерні зміни закомічено в `cdf6ce9`;
+  `schemas/parser/CONTRACT.lock.yml` і знімок схем оновлено lead на `cdf6ce9`
+  (зміни 23.12 — лише описи полів `stats-weekly`/`stats-monthly`).
+  **Живий `dry-run` W51 виконано 23.12 10:05 Kyiv:** архів із живого маніфесту
+  (SHA `2bbbfc144f13…`, rev 1) пройшов гейт, exit 0, `digest-state.json` не
+  створено; `--kind auto --dry-run` очікувано показав weekly `dry_run` і
+  monthly `2026-11` `blocked` (`missing_in_manifest` після deadline
+  2026-12-08, `would_send`), exit 1, без реальних алертів.
+- **Перевірки:** `pytest` Publisher — **497 passed** (повний набір, включно з
+  наявними Playwright-тестами графіки; запущено з робочим `TEMP`/`--basetemp`
+  у `tmp/`, тимчасові артефакти прибрано); Parser — **305 passed**; `ruff check`
+  і `ruff format --check` (`src tests tools`) — clean; `mypy src tools` — clean
+  (49 файлів); `sync_parser_contract.py --local-only` — snapshot == lock
+  (7 схем); `doc_contract.py --write` і `doc_contract.py` — **пройдено**
+  (69 вимог: 68 `implemented`, 1 `planned`; 22 інваріанти; 313 посилань;
+  трасування тестів зелене); `check_docs.py` — **пройдено**; `term_lint.py` —
+  passed (128 термінів, 12/12 enum-наборів, 0 заборонених синонімів);
+  `term_render.py --check` — passed. Smoke: `publisher stats-digest --kind
+  weekly --period 2026-W51 --dry-run --fixtures tests/fixtures/digest` — exit 0,
+  gate passed, PNG і звіт записано лише в явно вказані шляхи, `digest-state.json`
+  не створено. Живих публікацій і CI-прогону для цих змін ще не було.
 
 ---
 

@@ -1,5 +1,5 @@
 schema_version: "1.0"
-updated_at: "2026-12-15"
+updated_at: "2026-12-23"
 
 # Канонічний реєстр термінології Publisher-SvitloSk 2.
 # id — незмінний ASCII-ключ; uk/en — лише відображення.
@@ -1676,13 +1676,35 @@ terms:
     status: canonical
     since: "1.0"
 
+  - id: term.stats_digest
+    kind: domain
+    uk: статистичний дайджест
+    en: statistical digest
+    definition_uk: Модуль паблішера, що публікує тижневий і місячний статистичні випуски в наявні Telegram і Facebook; не є окремим каналом доставки. Джерело — аналітика парсера (stats/weekly, stats/monthly), а не журнал доби.
+    definition_en: The publisher module that posts weekly and monthly statistical digests to the existing Telegram and Facebook channels; it is not a separate delivery channel. The source is parser analytics (stats/weekly, stats/monthly), not the day log.
+    aliases_uk: [статистичні дайджести, модуль статистичних дайджестів]
+    status: canonical
+    since: "1.2"
+    notes: "Реалізовано 2026-12-22; першої живої публікації ще не було."
+
   - id: term.weekly_digest
     kind: domain
     uk: тижневий дайджест
     en: weekly digest
-    definition_uk: Запланований четвертий вихід — статистика за тиждень, побудована з журналу подій за 35 діб.
-    definition_en: The planned fourth output — weekly statistics built from the 35-day day log.
+    definition_uk: Статистичний випуск за завершений ISO-тиждень (Пн–Нд) у Europe/Kyiv; джерело — stats/weekly парсера, а не журнал доби.
+    definition_en: A statistical digest for a completed ISO week (Mon–Sun) in Europe/Kyiv; the source is the parser's stats/weekly, not the day log.
     aliases_uk: [тижнева статистика]
-    status: proposed
+    status: canonical
     since: "1.0"
-    notes: Реалізація після стабілізації трьох наявних каналів (ADR-0006).
+    notes: "Реалізовано 2026-12-22; першої живої публікації ще не було."
+
+  - id: term.monthly_digest
+    kind: domain
+    uk: місячний дайджест
+    en: monthly digest
+    definition_uk: Статистичний випуск за завершений календарний місяць у Europe/Kyiv; публікується лише за повного замороженого місяця.
+    definition_en: A statistical digest for a completed calendar month in Europe/Kyiv; it is published only for a complete frozen month.
+    aliases_uk: [місячна статистика]
+    status: canonical
+    since: "1.2"
+    notes: "Реалізовано 2026-12-22; першої живої публікації ще не було."

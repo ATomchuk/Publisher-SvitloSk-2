@@ -68,6 +68,11 @@ key_patterns:
     role: daily_contract
     note: "Один запис на канал даних; remote_id немає."
 
+# Статистичні дайджести НЕ створюють записів матеріалів у state.json і не мають
+# ключів telegram:digest:*/facebook:digest_post:*: їхній журнал — digest-state.json
+# (схема DIGEST_STATE_v1, ключ kind + period; див. docs/02-spec/state.md §10).
+# Роль `digest` у STATE_v2 лишається зарезервованою схемою і не використовується.
+
 # Імена файлів.
 file_naming:
   docs_page: "^[0-9]{2}-[a-z0-9-]+\\.md$"
@@ -86,7 +91,7 @@ id_patterns:
 # Домени вимог та інваріантів (використовуються в ID).
 domains:
   SRC: "джерело даних і перевірка контракту парсера"
-  STATS: "статистичні дайджести: stats_source і гейт якості"
+  STATS: "статистичні дайджести: stats_source, гейт якості, публікація, digest-state"
   TEL: "Telegram"
   FB: "Facebook"
   FEED: "канал даних"

@@ -47,6 +47,20 @@ invariants:
     check: {type: test, refs: [tests/test_stats_source.py, tests/test_stats_digest.py]}
     requirements: [REQ-STATS-001, REQ-STATS-002]
 
+  - id: INV-STATS-002
+    statement: "Опублікований дайджест ніколи не редагується автоматично: повторний запуск не створює дубля, зміна revision/SHA після публікації лише фіксується в post_publish_changes і алертиться один раз, а --replace створює новий пост зі збереженням попередніх id"
+    scope: "digest-state → публікація дайджестів"
+    severity: critical
+    check: {type: test, refs: [tests/test_digest_state.py, tests/test_stats_digest_apply.py, tests/test_stats_digest_runner.py]}
+    requirements: [REQ-STATS-004]
+
+  - id: INV-STATS-003
+    statement: "Неповний період ніколи не публікується й не рендериться: гейт вимагає повного покриття і status ok, --force і --dry-run його не обходять; до monthly deadline — waiting_for_complete_month без алерту, після deadline чи помилки цілісності/гейту — алерт"
+    scope: "stats_digest: гейт → матеріали → публікація"
+    severity: critical
+    check: {type: test, refs: [tests/test_stats_digest.py, tests/test_stats_digest_runner.py, tests/test_stats_digest_apply.py, tests/test_stats_digest_graphics.py]}
+    requirements: [REQ-STATS-002, REQ-STATS-005, REQ-STATS-006]
+
   - id: INV-TEL-001
     statement: "До 12:00 Europe/Kyiv прогнозних матеріалів не існує"
     scope: "Telegram, Facebook"

@@ -29,8 +29,15 @@
     "period": { "$ref": "#/$defs/period" },
     "generated_at": { "type": "string", "format": "date-time" },
     "finalized_at": { "type": ["string", "null"], "format": "date-time" },
-    "revision": { "type": "integer", "minimum": 1 },
-    "status": { "enum": ["ok", "waiting", "stale", "canceled", "error"] },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Starts at 1; increments by 1 only on semantic payload change (generated_at/finalized_at/revision ignored); timestamp-only rebuilds do not rewrite the archive; frozen archives are never rewritten."
+    },
+    "status": {
+      "enum": ["ok", "waiting", "stale", "canceled", "error"],
+      "description": "ok only for a complete calendar week (covered_days == expected_days == 7, missing_days empty) with combined.data_available=true; partial weeks are waiting."
+    },
     "emergency": { "$ref": "#/$defs/addressWeeklyStats" },
     "planned": { "$ref": "#/$defs/addressWeeklyStats" },
     "gpv": { "$ref": "#/$defs/gpvWeeklyStats" },
@@ -60,7 +67,10 @@
           "type": "array",
           "items": { "type": "string", "format": "date" }
         },
-        "recompute_frozen": { "type": "boolean" }
+        "recompute_frozen": {
+          "type": "boolean",
+          "description": "true means the archive is frozen and never rewritten; partial weeks stay false until frozen by age."
+        }
       }
     },
     "peakDay": {

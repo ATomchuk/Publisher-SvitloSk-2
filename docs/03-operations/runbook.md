@@ -1,10 +1,11 @@
 # Runbook оператора
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-21 · **Межі:** описує поточну
+> **Статус:** `implemented` · **Оновлено:** 2026-12-23 · **Межі:** описує поточну
 > поведінку коду.
 
 Операторські процедури паблішера: як запускати, що робити з алертами, як
 відновлюватися. Модель журналу доби — у [day-journal](../01-product/day-journal.md).
+Статистичні дайджести — [stats-digest-plan](../02-spec/stats-digest-plan.md).
 
 ## 1. Як запускається
 
@@ -15,6 +16,8 @@
 | Ручний запуск (`workflow_dispatch`) | за потреби | вхідні параметри: `mode`, `force`, `rebuild_forecast`, `rebuild_day` |
 | Сторож свіжості (`watchdog.yml`, кожні 30 хв) | постійно | не публікує, лише перевіряє й алертить |
 | Зовнішній пінгер (cron-job.org) | щогодини й кожні 30 хв | страхувальний запуск, коли GitHub-розклад «губить» прогін — див. §9 |
+| `stats-digest.yml` (ручний `workflow_dispatch`) | на вимогу | `kind`, `period`, `dry_run`, `force`, `replace`; тижневий/місячний дайджест — §10 |
+| `stats-digest.yml` (`schedule`, резерв) | 05:30, 06:30, 07:30 UTC щодня | резервний запуск `kind=auto` (вікно перевіряє код); живого прогону ще не було |
 
 Перед важкою роботою працює дешевий гейт `tools/feed_fingerprint.py`: якщо
 контрольні суми наборів не змінилися, важкий крок пропускається. `force`
@@ -46,6 +49,10 @@ uv run python -m publisher.cli <режим> \
 | `facebook-only` | лише Facebook (потрібен прапорець і доступ) | так, якщо клієнт налаштований |
 | `event`, `fallback`, `rollover`, `graphic-only`, `status` | **заглушки**: повідомляють «not implemented» і повертають код 2 | ні |
 | `state dump` | друкує поточну памʼять станів без секретів | ні |
+| `stats-digest` | тижневий/місячний дайджест: гейт, тексти, картка, публікація, журнал | лише `digest-state.json` і `stats-digest-report.json` (не `state.json`) |
+
+Повна семантика `stats-digest` — [modes-and-flags §6](modes-and-flags.md#6-режим-stats-digest);
+тут лише типові операторські виклики — §10.
 
 Прапорці:
 
@@ -84,10 +91,12 @@ uv run python -m publisher.cli <режим> \
 | Гілка | Файли | Хто пише |
 |---|---|---|
 | `main` | код і документація | люди й агенти |
-| `state` | `state.json`, `run-report.json`, `feed-report.json`, `journal/<дата>.json`, `reports/<дата>.jsonl` | воркфлоу паблішера |
+| `state` | `state.json`, `run-report.json`, `feed-report.json`, `digest-state.json`, `stats-digest-report.json`, `journal/<дата>.json`, `reports/<дата>.jsonl` | воркфлоу паблішера й `stats-digest.yml` |
 | `feed` | `data/daily.json`, `data/meta.json` | воркфлоу паблішера (обслуговує GitHub Pages) |
 
 Кожен коміт гілки `state` — знімок памʼяті. Це і є засобом відновлення.
+`digest-state.json` (журнал дайджестів) не входить у 35-денний retention; його
+пошкодження або втрата означає втрату знання про опубліковані дайджести.
 
 ## 5. Алерти: що робити
 
@@ -105,6 +114,11 @@ uv run python -m publisher.cli <режим> \
 | Помилки наборів / `unparsed_notice` | частина графіка нерозібрана | дочекатися наступного циклу парсера або звернутися до власника парсера |
 | Сторож: канал даних застарілий, `publisher.result` — `failed`/`partial` або `data_age_seconds` > 360 хв | розклад вимкнено, запуски падають, застряг парсер або важка фаза постійно скіпається | перевірити воркфлоу `publisher`, гілку `feed` і парсер; запустити вручну `full` |
 | Сторож: `meta.json` недоступний або невалідний (код 2) | перевірку не виконано; алерт без технічних подробиць | перевірити доступність гілки `feed` (`data/meta.json`) і запуски `publisher`; повторити перевірку |
+| Дайджест: гейт/цілісність (`gate`) | невалідний stats або помилка SHA/схеми; нічого не опубліковано | перевірити `stats-digest-report.json` (`items[].gate.reasons`), виправити парсер/дані, повторити запуск; `--force` не допоможе |
+| Дайджест: місяць прострочено (`monthly_overdue`) | місяць відсутній/частковий на/після deadline | перевірити `status/stats.json.details.monthly_digest` і сирі архіви парсера; за потреби ручний backfill `--month YYYY-MM` у парсері та повторний запуск |
+| Дайджест: джерело змінилося (`post_publish_change`) | `revision`/SHA змінилися після публікації; пост не редагувався | вирішити, чи потрібен новий пост: лише явний `--replace`; без нього випуск лишається як є |
+| Дайджест: невідомий результат (`unknown_outcome`) | невідомо, чи пост створився в каналі; автоповтору немає | перевірити канал вручну; за потреби виправити `digest-state.json` у гілці `state` (як для щоденних `unknown_outcome`) |
+| Дайджест: збій каналу / матеріалів / журналу (`channel_failed`, `materials_error`, `state_corrupt`, `state_write_error`) | канал не прийняв пост, помилка рендера, пошкоджений журнал або збій запису | перевірити доступ/токени, `stats-digest-report.json`, стан `digest-state.json`; пошкоджений журнал відновити з попереднього коміту гілки `state` |
 
 ## 6. Типові процедури
 
@@ -182,6 +196,16 @@ uv run python -m publisher.cli <режим> \
    заглушки**; не покладайтеся на них у процедурах.
 7. **Історія звітів є:** `reports/<дата>.jsonl` (з 2026-12-16) містить по
    рядку на прогін; `run-report.json` — лише останній, для швидкої діагностики.
+8. **Дайджести — окремий конвеєр:** власний журнал `digest-state.json` (не
+   входить у 35-денний retention), власний звіт `stats-digest-report.json`,
+   без `run.lock.json` (серіалізує `concurrency: stats-digest`) і без записів
+   у `state.json`. Вони не впливають на щоденний журнал доби, статус-пост і
+   канал даних. Тексти постів і алертів — у `messages/uk.yml`
+   (`stats_digest.*`).
+9. **Живої публікації дайджесту ще не було**, живого прогону
+   `stats-digest.yml` — теж; зовнішні задачі cron-job.org для 08:30/09:30 ще
+   не налаштовані. Перший випуск робіть через `dry-run`, потім ручний живий
+   запуск.
 
 ## 9. Зовнішній пінгер (cron-job.org)
 
@@ -219,3 +243,77 @@ email-сповіщення cron-job.org після двох збоїв і про
    Actions — прогони з подією `workflow_dispatch`; у сторожа — зелена історія.
 6. **Ротація:** прострочений токен замінити в обох задачах; токен зберігати
    лише в cron-job.org, у репозиторій і документацію не вписувати.
+
+## 10. Статистичні дайджести
+
+Нормативна специфікація — [stats-digest-plan](../02-spec/stats-digest-plan.md);
+прапорці — [modes-and-flags §6](modes-and-flags.md#6-режим-stats-digest).
+Стан: **живої публікації дайджесту ще не було**; перший випуск робіть на
+перевіреному каналі, спершу `dry-run`.
+
+**Перевірити випуск, нічого не публікуючи.** У GitHub Actions:
+`stats-digest.yml` → `workflow_dispatch` → `kind=auto` (або `weekly`/`monthly`),
+`dry_run=true`, за потреби `period`; звіт і (для кількох періодів) PNG не
+комітяться. Локально:
+
+```bash
+uv run python -m publisher.cli stats-digest --kind auto --dry-run \
+  --state-dir ../state_branch --report-out ../stats-digest-report.json \
+  --image-out ../digest-preview.png
+```
+
+Перевірте `items[].gate`, `items[].state`, `items[].window` і картинку. `dry-run`
+обходить лише вікно; гейт і рендер виконуються справжні. Живий запуск без
+жодного налаштованого каналу завершується `failed` (`error: no_channels`, код 1)
+— перевірте `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID` і `FACEBOOK_*`.
+
+**Запустити тижневий або місячний випуск.** `stats-digest.yml` →
+`workflow_dispatch` → `kind=auto` (типово) або `weekly`/`monthly`; без `dry_run`.
+Тижневий виходить за завершений ISO-тиждень у вікні Пн 08:30 — Ср 08:30
+(`Europe/Kyiv`); місячний — за завершений календарний місяць. Ручний старий
+період: `--period YYYY-WNN`/`--period YYYY-MM` **і** `--force` (поза вікном без
+нього — `skipped_outside_window`, код 0). `--force` гейт не обходить.
+
+**Місяць «чекає» (`waiting_for_complete_month`, код 0).** До deadline (перше
+число наступного місяця + `monthly_completion_grace_days`, типово 7) це норма:
+місячний архів парсера відсутній або частковий; алерту немає, наступний
+щоденний запуск повторить спробу. Перевірте
+`status/stats.json.details.monthly_digest` і `stats/monthly.json` парсера. На/після
+deadline те саме дає `blocked` + алерт `monthly_overdue`. Дозібрати місяць:
+ручний backfill парсера `run_daily_rollover.py --month YYYY-MM` (старіші місяці
+— лише архів; останній завершений може оновити й showcase), потім повторний
+`stats-digest`.
+
+**Джерело змінилося після публікації (`post_publish_change`, код 0).**
+Дивимося `digest-state.json`: `post_publish_changes` містить нову ревізію/SHA,
+пост лишився старим, алерт надіслано один раз. Якщо треба справді оновити
+випуск — окремий явний `--replace` (у workflow: `replace=true`) **разом із
+`--force`**, якщо період поза вікном. Він створить **новий** пост для
+налаштованих каналів; старі `remote_id` збережуться в `previous_remote_ids`;
+старі пости не редагуються й не видаляються. Без змін джерела `--replace` —
+no-op.
+
+**Часткова публікація.** Якщо Telegram підтверджено, а Facebook — ні, наступний
+живий запуск (навіть поза вікном, бо публікація вже є) доганяє лише відсутній
+канал для тієї самої ревізії. Якщо канал у `unknown_outcome` — автоматично не
+повторюйте: перевірте канал вручну й, за потреби, виправте `digest-state.json`
+у гілці `state` (зафіксуйте `remote_id` або скиньте канал у `null` для
+повторної спроби).
+
+**Відновити `digest-state.json`.** Взяти попередній коміт гілки `state`,
+скопіювати `digest-state.json` (і `stats-digest-report.json`) у робочу копію,
+закомітити й запустити `stats-digest`. Порожній або відновлений навмання журнал
+наживо не використовувати: паблішер створить дублі вже опублікованих випусків.
+
+**Перевірити, що публікувалося.** `digest-state.json` на гілці `state`
+(`publications[]`: `kind`, `period`, `revision`, `source_sha256`, `status`,
+`telegram`/`facebook`, `post_publish_changes`, `previous_remote_ids`) і
+`stats-digest-report.json` останнього запуску. Для порівняння з поточним
+джерелом — `revision`/SHA з `manifest.json` парсера.
+
+**Чому не вийшов автоматичний запуск.** Перевірте `stats-digest.yml` в Actions:
+чи був прогін, чи не порожній `TELEGRAM_BOT_TOKEN`/`FACEBOOK_*`, чи не
+`skipped_outside_window` через час поза вікном; див. `items[]` у звіті. Окремі
+задачі cron-job.org для щоденних викликів 08:30 і 09:30 Europe/Kyiv станом на
+23.12.2026 ще не налаштовані — до того основний тригер ручний `workflow_dispatch`
+і резервний GitHub `schedule`.

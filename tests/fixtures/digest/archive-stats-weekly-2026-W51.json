@@ -1,0 +1,737 @@
+{
+  "schema_version": "1.0",
+  "community_id": "UA68040390000011141",
+  "iso_week": "2026-W51",
+  "period": {
+    "from": "2026-12-14",
+    "to": "2026-12-20",
+    "covered_days": 7,
+    "expected_days": 7,
+    "missing_days": [],
+    "recompute_frozen": false
+  },
+  "generated_at": "2026-12-22T00:03:30+02:00",
+  "finalized_at": "2026-12-22T00:03:30+02:00",
+  "revision": 1,
+  "status": "ok",
+  "emergency": {
+    "data_available": true,
+    "coverage": "complete",
+    "events_count": 35,
+    "canceled_count": 0,
+    "affected_settlements": 18,
+    "unique_houses_week": 4436,
+    "house_outage_occurrences": 5549,
+    "total_house_hours": 17337.1,
+    "avg_hours_per_affected_house": 3.9,
+    "open_ended_events_count": 0,
+    "estimated_open_ended_house_hours": 0,
+    "affected_addresses_pct": 29.4,
+    "telemetry_issues_count": 0,
+    "peak_day": {
+      "date": "2026-12-16",
+      "unique_houses": 1143,
+      "total_house_hours": 6074.4
+    },
+    "top_settlements": [
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "events_count": 7,
+        "unique_houses_week": 2491,
+        "total_house_hours": 4813.0
+      },
+      {
+        "settlement_id": "UA68040390190072798",
+        "settlement": "с. Демківці",
+        "events_count": 3,
+        "unique_houses_week": 103,
+        "total_house_hours": 1845.3
+      },
+      {
+        "settlement_id": "UA68040390230066077",
+        "settlement": "с. Жабче",
+        "events_count": 3,
+        "unique_houses_week": 95,
+        "total_house_hours": 1702.0
+      },
+      {
+        "settlement_id": "UA68040390560094489",
+        "settlement": "с. Радківці",
+        "events_count": 3,
+        "unique_houses_week": 81,
+        "total_house_hours": 1451.2
+      },
+      {
+        "settlement_id": "UA68040390650033566",
+        "settlement": "с. Хутори",
+        "events_count": 3,
+        "unique_houses_week": 80,
+        "total_house_hours": 1433.2
+      },
+      {
+        "settlement_id": "UA68040390320027104",
+        "settlement": "с. Красносілка",
+        "events_count": 2,
+        "unique_houses_week": 314,
+        "total_house_hours": 1409.3
+      },
+      {
+        "settlement_id": "UA68040390570015583",
+        "settlement": "с. Раштівка",
+        "events_count": 3,
+        "unique_houses_week": 72,
+        "total_house_hours": 1289.9
+      },
+      {
+        "settlement_id": "UA68040390590038275",
+        "settlement": "с. Росолівці",
+        "events_count": 1,
+        "unique_houses_week": 250,
+        "total_house_hours": 1135.3
+      },
+      {
+        "settlement_id": "UA68040390110078230",
+        "settlement": "с. Веснянка",
+        "events_count": 1,
+        "unique_houses_week": 322,
+        "total_house_hours": 818.1
+      },
+      {
+        "settlement_id": "UA68040390070077235",
+        "settlement": "с. Великий Чернятин",
+        "events_count": 1,
+        "unique_houses_week": 146,
+        "total_house_hours": 809.1
+      }
+    ],
+    "days": [
+      {
+        "date": "2026-12-14",
+        "data_available": true,
+        "events_count": 0,
+        "unique_houses": 0,
+        "avg_hours_per_house": 0.0,
+        "total_house_hours": 0
+      },
+      {
+        "date": "2026-12-15",
+        "data_available": true,
+        "events_count": 2,
+        "unique_houses": 1547,
+        "avg_hours_per_house": 1.0,
+        "total_house_hours": 1547.7
+      },
+      {
+        "date": "2026-12-16",
+        "data_available": true,
+        "events_count": 14,
+        "unique_houses": 1143,
+        "avg_hours_per_house": 5.3,
+        "total_house_hours": 6074.4
+      },
+      {
+        "date": "2026-12-17",
+        "data_available": true,
+        "events_count": 14,
+        "unique_houses": 1016,
+        "avg_hours_per_house": 5.3,
+        "total_house_hours": 5385.8
+      },
+      {
+        "date": "2026-12-18",
+        "data_available": true,
+        "events_count": 0,
+        "unique_houses": 0,
+        "avg_hours_per_house": 0.0,
+        "total_house_hours": 0
+      },
+      {
+        "date": "2026-12-19",
+        "data_available": true,
+        "events_count": 5,
+        "unique_houses": 1166,
+        "avg_hours_per_house": 3.7,
+        "total_house_hours": 4329.2
+      },
+      {
+        "date": "2026-12-20",
+        "data_available": true,
+        "events_count": 0,
+        "unique_houses": 0,
+        "avg_hours_per_house": 0.0,
+        "total_house_hours": 0
+      }
+    ],
+    "summary_text": "Аварійні за тиждень 14–20.12.2026: 35 подій у 18 н.п., зачеплено 4 436 унікальних будинків (17337.1 будинко-годин)."
+  },
+  "planned": {
+    "data_available": true,
+    "coverage": "state_at_rollover",
+    "events_count": 34,
+    "canceled_count": 0,
+    "affected_settlements": 9,
+    "unique_houses_week": 2351,
+    "house_outage_occurrences": 4670,
+    "total_house_hours": 30248.9,
+    "avg_hours_per_affected_house": 12.9,
+    "open_ended_events_count": 0,
+    "estimated_open_ended_house_hours": 0,
+    "affected_addresses_pct": 15.6,
+    "telemetry_issues_count": 0,
+    "peak_day": {
+      "date": "2026-12-19",
+      "unique_houses": 1656,
+      "total_house_hours": 12151.9
+    },
+    "top_settlements": [
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "events_count": 14,
+        "unique_houses_week": 1914,
+        "total_house_hours": 23326.7
+      },
+      {
+        "settlement_id": "UA68040390390071245",
+        "settlement": "с. Малий Чернятин",
+        "events_count": 3,
+        "unique_houses_week": 95,
+        "total_house_hours": 2218.0
+      },
+      {
+        "settlement_id": "UA68040390100055340",
+        "settlement": "с. Вербородинці",
+        "events_count": 3,
+        "unique_houses_week": 91,
+        "total_house_hours": 1456.0
+      },
+      {
+        "settlement_id": "UA68040390480061964",
+        "settlement": "с. Пашківці",
+        "events_count": 4,
+        "unique_houses_week": 71,
+        "total_house_hours": 1127.5
+      },
+      {
+        "settlement_id": "UA68040390140039734",
+        "settlement": "с. Гнатки",
+        "events_count": 3,
+        "unique_houses_week": 60,
+        "total_house_hours": 960.0
+      },
+      {
+        "settlement_id": "UA68040390240069418",
+        "settlement": "с. Загірне",
+        "events_count": 3,
+        "unique_houses_week": 28,
+        "total_house_hours": 448.0
+      },
+      {
+        "settlement_id": "UA68040390190072798",
+        "settlement": "с. Демківці",
+        "events_count": 1,
+        "unique_houses_week": 46,
+        "total_house_hours": 338.0
+      },
+      {
+        "settlement_id": "UA68040390150091945",
+        "settlement": "с. Грибенинка",
+        "events_count": 1,
+        "unique_houses_week": 42,
+        "total_house_hours": 336.0
+      },
+      {
+        "settlement_id": "UA68040390540018842",
+        "settlement": "с. Попівці",
+        "events_count": 2,
+        "unique_houses_week": 4,
+        "total_house_hours": 38.8
+      }
+    ],
+    "days": [
+      {
+        "date": "2026-12-14",
+        "data_available": true,
+        "events_count": 5,
+        "unique_houses": 215,
+        "avg_hours_per_house": 5.7,
+        "total_house_hours": 1214.9
+      },
+      {
+        "date": "2026-12-15",
+        "data_available": true,
+        "events_count": 5,
+        "unique_houses": 464,
+        "avg_hours_per_house": 7.6,
+        "total_house_hours": 3522.0
+      },
+      {
+        "date": "2026-12-16",
+        "data_available": true,
+        "events_count": 2,
+        "unique_houses": 108,
+        "avg_hours_per_house": 7.4,
+        "total_house_hours": 798.0
+      },
+      {
+        "date": "2026-12-17",
+        "data_available": true,
+        "events_count": 11,
+        "unique_houses": 812,
+        "avg_hours_per_house": 6.5,
+        "total_house_hours": 5308.3
+      },
+      {
+        "date": "2026-12-18",
+        "data_available": true,
+        "events_count": 7,
+        "unique_houses": 1035,
+        "avg_hours_per_house": 7.0,
+        "total_house_hours": 7253.8
+      },
+      {
+        "date": "2026-12-19",
+        "data_available": true,
+        "events_count": 4,
+        "unique_houses": 1656,
+        "avg_hours_per_house": 7.3,
+        "total_house_hours": 12151.9
+      },
+      {
+        "date": "2026-12-20",
+        "data_available": true,
+        "events_count": 0,
+        "unique_houses": 0,
+        "avg_hours_per_house": 0.0,
+        "total_house_hours": 0
+      }
+    ],
+    "summary_text": "Планові за тиждень 14–20.12.2026 (зафіксовано до закриття діб): 34 подій у 9 н.п., зачеплено 2 351 унікальних будинків (30248.9 будинко-годин)."
+  },
+  "gpv": {
+    "data_available": true,
+    "coverage": "complete",
+    "duration_semantics": "wall_clock_capsules_30m",
+    "covered_days": 7,
+    "avg_daily_outage_hours": 7.2,
+    "total_hours_by_subqueue": {
+      "1.1": 55.0,
+      "1.2": 58.0,
+      "2.1": 47.5,
+      "2.2": 42.0,
+      "3.1": 51.0,
+      "3.2": 41.0,
+      "4.1": 48.0,
+      "4.2": 47.0,
+      "5.1": 50.0,
+      "5.2": 52.5,
+      "6.1": 59.0,
+      "6.2": 53.0
+    },
+    "days": [
+      {
+        "date": "2026-12-14",
+        "data_available": true,
+        "canceled": false,
+        "avg_outage_hours": 2.8
+      },
+      {
+        "date": "2026-12-15",
+        "data_available": true,
+        "canceled": false,
+        "avg_outage_hours": 4.2
+      },
+      {
+        "date": "2026-12-16",
+        "data_available": true,
+        "canceled": false,
+        "avg_outage_hours": 10.0
+      },
+      {
+        "date": "2026-12-17",
+        "data_available": true,
+        "canceled": false,
+        "avg_outage_hours": 13.3
+      },
+      {
+        "date": "2026-12-18",
+        "data_available": true,
+        "canceled": false,
+        "avg_outage_hours": 10.6
+      },
+      {
+        "date": "2026-12-19",
+        "data_available": true,
+        "canceled": false,
+        "avg_outage_hours": 4.7
+      },
+      {
+        "date": "2026-12-20",
+        "data_available": true,
+        "canceled": false,
+        "avg_outage_hours": 4.7
+      }
+    ],
+    "affected_houses_week": 14884,
+    "total_house_hours": 752119.5,
+    "avg_hours_per_affected_house": 50.5,
+    "registry_reference_version": "2026-12-18",
+    "telemetry_issues_count": 0,
+    "summary_text": "ГПВ за тиждень 14–20.12.2026: у середньому 7.2 капсуло-год/добу по громаді (7/7 діб)."
+  },
+  "combined": {
+    "data_available": true,
+    "coverage": "state_at_rollover",
+    "total_registry_houses": 14884,
+    "affected_houses_week": 14884,
+    "affected_addresses_pct": 100.0,
+    "total_house_hours": 782151.2,
+    "avg_hours_per_affected_house": 52.5,
+    "overlap_house_hours": 17366.1,
+    "unmatched_event_houses": 26,
+    "registry_reference_version": "2026-12-18",
+    "by_okruh": [
+      {
+        "okruh_id": "city_center",
+        "okruh_name": "м. Старокостянтинів",
+        "total_houses": 6277,
+        "affected_houses": 6277,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 326634.0,
+        "avg_hours_per_house": 52.0
+      },
+      {
+        "okruh_id": "pashkovetskyi",
+        "okruh_name": "Пашковецький старостинський округ",
+        "total_houses": 848,
+        "affected_houses": 848,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 43327.6,
+        "avg_hours_per_house": 51.1
+      },
+      {
+        "okruh_id": "velykocherniatynskyi",
+        "okruh_name": "Великочернятинський старостинський округ",
+        "total_houses": 569,
+        "affected_houses": 569,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 30622.1,
+        "avg_hours_per_house": 53.8
+      },
+      {
+        "okruh_id": "samchykivskyi",
+        "okruh_name": "Самчиківський старостинський округ",
+        "total_houses": 614,
+        "affected_houses": 614,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 29136.5,
+        "avg_hours_per_house": 47.5
+      },
+      {
+        "okruh_id": "hryhorivskyi",
+        "okruh_name": "Григорівський старостинський округ",
+        "total_houses": 512,
+        "affected_houses": 512,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 28079.0,
+        "avg_hours_per_house": 54.8
+      },
+      {
+        "okruh_id": "sakhnovetskyi",
+        "okruh_name": "Сахновецький старостинський округ",
+        "total_houses": 498,
+        "affected_houses": 498,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 25325.0,
+        "avg_hours_per_house": 50.9
+      },
+      {
+        "okruh_id": "irshykivskyi",
+        "okruh_name": "Іршиківський старостинський округ",
+        "total_houses": 425,
+        "affected_houses": 425,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 25075.0,
+        "avg_hours_per_house": 59.0
+      },
+      {
+        "okruh_id": "radkovetskyi",
+        "okruh_name": "Радковецький старостинський округ",
+        "total_houses": 376,
+        "affected_houses": 376,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 25014.0,
+        "avg_hours_per_house": 66.5
+      },
+      {
+        "okruh_id": "penkivskyi",
+        "okruh_name": "Пеньківський старостинський округ",
+        "total_houses": 463,
+        "affected_houses": 463,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 23552.0,
+        "avg_hours_per_house": 50.9
+      },
+      {
+        "okruh_id": "voronkovetskyi",
+        "okruh_name": "Воронковецький старостинський округ",
+        "total_houses": 422,
+        "affected_houses": 422,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 22311.0,
+        "avg_hours_per_house": 52.9
+      },
+      {
+        "okruh_id": "krasnosilskyi",
+        "okruh_name": "Красносільський старостинський округ",
+        "total_houses": 428,
+        "affected_houses": 428,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 21766.5,
+        "avg_hours_per_house": 50.9
+      },
+      {
+        "okruh_id": "bereznenskyi",
+        "okruh_name": "Березненський старостинський округ",
+        "total_houses": 401,
+        "affected_houses": 401,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 20418.0,
+        "avg_hours_per_house": 50.9
+      },
+      {
+        "okruh_id": "ohiivskyi",
+        "okruh_name": "Огіївський старостинський округ",
+        "total_houses": 333,
+        "affected_houses": 333,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 19870.0,
+        "avg_hours_per_house": 59.7
+      },
+      {
+        "okruh_id": "vesnianskyi",
+        "okruh_name": "Веснянський старостинський округ",
+        "total_houses": 405,
+        "affected_houses": 405,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 19618.5,
+        "avg_hours_per_house": 48.4
+      },
+      {
+        "okruh_id": "hubchanskyi",
+        "okruh_name": "Губчанський старостинський округ",
+        "total_houses": 384,
+        "affected_houses": 384,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 19584.0,
+        "avg_hours_per_house": 51.0
+      },
+      {
+        "okruh_id": "baglaivskyi",
+        "okruh_name": "Баглаївський старостинський округ",
+        "total_houses": 403,
+        "affected_houses": 403,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 19436.5,
+        "avg_hours_per_house": 48.2
+      },
+      {
+        "okruh_id": "velykomatsevytskyi",
+        "okruh_name": "Великомацевицький старостинський округ",
+        "total_houses": 276,
+        "affected_houses": 276,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 16732.0,
+        "avg_hours_per_house": 60.6
+      },
+      {
+        "okruh_id": "stetskivskyi",
+        "okruh_name": "Стецьківський старостинський округ",
+        "total_houses": 272,
+        "affected_houses": 272,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 14113.0,
+        "avg_hours_per_house": 51.9
+      },
+      {
+        "okruh_id": "reshnivetskyi",
+        "okruh_name": "Решнівецький старостинський округ",
+        "total_houses": 251,
+        "affected_houses": 251,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 13410.5,
+        "avg_hours_per_house": 53.4
+      },
+      {
+        "okruh_id": "rosolivetskyi",
+        "okruh_name": "Росолівецький старостинський округ",
+        "total_houses": 257,
+        "affected_houses": 257,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 12627.3,
+        "avg_hours_per_house": 49.1
+      },
+      {
+        "okruh_id": "verborodynskyi",
+        "okruh_name": "Вербородинський старостинський округ",
+        "total_houses": 172,
+        "affected_houses": 172,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 9755.5,
+        "avg_hours_per_house": 56.7
+      },
+      {
+        "okruh_id": "volytse_kerekeshynskyi",
+        "okruh_name": "Волице-Керекешинський старостинський округ",
+        "total_houses": 156,
+        "affected_houses": 156,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 7811.0,
+        "avg_hours_per_house": 50.1
+      },
+      {
+        "okruh_id": "kapustynskyi",
+        "okruh_name": "Капустинський старостинський округ",
+        "total_houses": 142,
+        "affected_houses": 142,
+        "affected_addresses_pct": 100.0,
+        "total_house_hours": 7130.0,
+        "avg_hours_per_house": 50.2
+      }
+    ],
+    "unmatched_by_street": [
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "street": "вул. Залужна",
+        "unmatched_houses_count": 9,
+        "sample_houses": [
+          "18",
+          "20",
+          "24",
+          "25",
+          "27",
+          "28",
+          "33",
+          "34",
+          "35"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "street": "вул. Ізяславська",
+        "unmatched_houses_count": 3,
+        "sample_houses": [
+          "7/1",
+          "78-б4/бл7",
+          "78-бл 4/б8"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "street": "вул. Садибна",
+        "unmatched_houses_count": 2,
+        "sample_houses": [
+          "91",
+          "93"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390320027104",
+        "settlement": "с. Красносілка",
+        "street": "вул. Молодіжна",
+        "unmatched_houses_count": 2,
+        "sample_houses": [
+          "14",
+          "14А"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390560094489",
+        "settlement": "с. Радківці",
+        "street": "вул. Барвінкова",
+        "unmatched_houses_count": 2,
+        "sample_houses": [
+          "18",
+          "18/1"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "street": "вул. 1 Південна",
+        "unmatched_houses_count": 1,
+        "sample_houses": [
+          "12"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "street": "вул. Героїв чорнобильців",
+        "unmatched_houses_count": 1,
+        "sample_houses": [
+          "8"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "street": "вул. Грушевського",
+        "unmatched_houses_count": 1,
+        "sample_houses": [
+          "45-9"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "street": "вул. Захисників України",
+        "unmatched_houses_count": 1,
+        "sample_houses": [
+          "47 (1)"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390010084208",
+        "settlement": "м. Старокостянтинів",
+        "street": "вул. Острозького",
+        "unmatched_houses_count": 1,
+        "sample_houses": [
+          "б.1"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390320027104",
+        "settlement": "с. Красносілка",
+        "street": "вул. Зарічна",
+        "unmatched_houses_count": 1,
+        "sample_houses": [
+          "19"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390540018842",
+        "settlement": "с. Попівці",
+        "street": "урочище Новики",
+        "unmatched_houses_count": 1,
+        "sample_houses": [
+          "квад.7буд2"
+        ]
+      },
+      {
+        "settlement_id": "UA68040390590038275",
+        "settlement": "с. Росолівці",
+        "street": "вул. Центральна",
+        "unmatched_houses_count": 1,
+        "sample_houses": [
+          "1"
+        ]
+      }
+    ],
+    "summary_text": "Сукупно за тиждень 14–20.12.2026: 14 884 з 14 884 будинків (100.0%) зачеплено; 782151.2 будинко-год."
+  }
+}

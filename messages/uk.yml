@@ -105,3 +105,169 @@ alerts:
   unconfirmed: "набори даних не підтверджені: {keys}"
   frozen: "заморожені матеріали: {keys}"
   keys_more: " та інші ({count})"
+#: Статистичні дайджести (тижневий і місячний). Числа й дати форматує код;
+#: всі слова, підписи, відмінки й плуральні форми — лише тут.
+stats_digest:
+  months_nominative:
+    - січень
+    - лютий
+    - березень
+    - квітень
+    - травень
+    - червень
+    - липень
+    - серпень
+    - вересень
+    - жовтень
+    - листопад
+    - грудень
+  months_genitive:
+    - січня
+    - лютого
+    - березня
+    - квітня
+    - травня
+    - червня
+    - липня
+    - серпня
+    - вересня
+    - жовтня
+    - листопада
+    - грудня
+  weekdays_short:
+    - Пн
+    - Вт
+    - Ср
+    - Чт
+    - Пт
+    - Сб
+    - Нд
+  day_month: "{day} {month}"
+  day:
+    none: "—"
+  period:
+    weekly_same_month: "{start_day}–{end_day} {month} {year}"
+    weekly_cross_month: "{start_day} {start_month} – {end_day} {end_month} {year}"
+    weekly_cross_year: "{start_day} {start_month} {start_year} – {end_day} {end_month} {end_year}"
+    monthly: "{month} {year}"
+    fragment: "{start_day}–{end_day} {month}"
+    fragment_short: "{start_day}–{end_day}"
+    fragment_single: "{start_day} {month}"
+    fragment_single_short: "{start_day}"
+    fragment_cross_month: "{start_day} {start_month} – {end_day} {end_month}"
+    fragment_cross_year: "{start_day} {start_month} {start_year} – {end_day} {end_month} {end_year}"
+  title:
+    weekly: "Світло за тиждень · {period}"
+    monthly: "Світло за {period}"
+  plural:
+    events:
+      - "{n} подія"
+      - "{n} події"
+      - "{n} подій"
+    houses:
+      - "{n} будинок"
+      - "{n} будинки"
+      - "{n} будинків"
+    days:
+      - "{n} доба"
+      - "{n} доби"
+      - "{n} діб"
+  peak:
+    day: "максимум — {day} ({value} год/добу)"
+    none: "максимум уточнюється"
+  telegram:
+    headline: "<b>{period}: у середньому {avg_daily} год на добу на зачеплений будинок</b>"
+    lead_weekly: "Світло за тиждень — разом ГПВ, аварійні та планові знеструмлення, без подвійного підрахунку."
+    lead_monthly: "Світло за місяць — разом ГПВ, аварійні та планові знеструмлення, без подвійного підрахунку."
+    total_weekly: "• За тиждень: <b>{avg_total} год</b> на будинок; зачеплено <b>{affected} з {total} будинків ({pct} %)</b>."
+    total_monthly: "• За місяць: <b>{avg_total} год</b> на будинок; зачеплено <b>{affected} з {total} будинків ({pct} %)</b>."
+    gpv_weekly: "• ГПВ: <b>{gpv_daily} год/добу</b>; {peak}."
+    gpv_monthly: "• ГПВ: <b>{gpv_daily} год/добу</b>; {peak}; найважчий тиждень — {week_range} ({week_value} год/добу)."
+    emergency: "• Аварійні: <b>{events}</b>, {houses} ({pct} % громади), <b>{avg} год</b> на будинок; пік — {peak}."
+    planned: "• Планові: <b>{events}</b>, {houses} ({pct} % громади), <b>{avg} год</b> на будинок; пік — {peak}."
+    top_okrug: "• Найбільше годин на будинок — <b>{okrug}</b>: {avg} год."
+    footer: "Деталі — у картці. Джерело: аналітика SvitloSk."
+    link: "Застосунок SvitloSk: {url}"
+  facebook:
+    lead: "У середньому {avg_daily} год на добу на зачеплений будинок — разом ГПВ, аварійні та планові знеструмлення, без подвійного підрахунку."
+    totals_weekly: "За тиждень на зачеплений будинок — {avg_total} год. Зачеплено {affected} з {total} будинків ({pct} %)."
+    totals_monthly: "За місяць на зачеплений будинок — {avg_total} год. Зачеплено {affected} з {total} будинків ({pct} %)."
+    section_title: "Що сталося"
+    gpv_weekly: "• ГПВ: {gpv_daily} год/добу; {peak}."
+    gpv_monthly: "• ГПВ: {gpv_daily} год/добу; {peak}."
+    emergency: "• Аварійні: {events}, {houses} ({pct} % громади), {avg} год на будинок; пік — {peak}."
+    planned: "• Планові: {events}, {houses} ({pct} % громади), {avg} год на будинок; пік — {peak}."
+    weeks_title: "Тижневі фрагменти місяця"
+    weeks_line: "• {range} ({days}): {value} год/добу на будинок; ГПВ — {gpv_value} год/добу."
+    okrugs_title: "Найважчі округи (середньо на зачеплений будинок)"
+    okrug_line: "{index}. {name} — {avg} год"
+    settlements_title: "Найбільше годин без світла серед населених пунктів"
+    settlements_emergency: "Аварійні: {items}."
+    settlements_planned: "Планові: {items}."
+    settlement_item: "{name} — {hours} год"
+    methodology_title: "Як рахували"
+    methodology_combined: "«Разом» — середньо на зачеплений будинок: ГПВ, аварійні та планові знеструмлення разом. Накладення аварійних на ГПВ виключено, щоб не рахувати двічі (взаємний перетин — {overlap} год)."
+    methodology_gpv: "ГПВ — середньодобові години за графіком погодинних відключень; ураховано {covered} з {expected} діб."
+    methodology_categories: "Аварійні та планові — окремі середні на зачеплений будинок; частка громади — від усіх {total} будинків у реєстрі."
+    methodology_monthly: "Місяць — календарний період; тижневі фрагменти — його обрізані частини, а не окремі ISO-тижні."
+    footer: "Джерело: аналітика SvitloSk · повнота даних {covered}/{expected} діб."
+    link: "Більше статистики — у застосунку SvitloSk: {url}"
+  card:
+    eyebrow:
+      weekly: "СВІТЛО ЗА ТИЖДЕНЬ"
+      monthly: "СВІТЛО ЗА МІСЯЦЬ"
+    community: "Старокостянтинівська громада"
+    badge: "{covered}/{expected} діб"
+    hero:
+      unit_daily: "год/добу"
+      caption: "середньо на зачеплений будинок"
+      total_value: "{value} год"
+      total_caption_weekly: "на будинок за тиждень"
+      total_caption_monthly: "на будинок за місяць"
+      coverage_value: "{pct} %"
+      coverage_caption: "будинків зачеплено · {affected} з {total}"
+      footnote: "Разом ГПВ + аварійні + планові, без подвійного підрахунку."
+    bars:
+      title_weekly: "ГПВ за днями"
+      title_monthly: "За тижневими фрагментами"
+      caption_weekly: "середньо на будинок, год/добу"
+      caption_monthly: "разом, середньо на будинок, год/добу"
+    section:
+      emergency: "АВАРІЙНІ"
+      planned: "ПЛАНОВІ"
+      avg_caption: "середньо на будинок"
+      unit: "год"
+      community_pct: "{pct} % громади"
+      peak: "пік: {date}"
+      peak_none: "пік: —"
+    okrugs:
+      title: "Найважчі округи"
+      caption: "середньо на будинок, год"
+      value: "{value} год"
+    footer:
+      source: "Джерело: аналітика SvitloSk"
+      meta: "{period} · {covered}/{expected} діб"
+  #: Адмін-алерти модуля статистичних дайджестів (Telegram, parse_mode=HTML;
+  #: динамічні значення екрануються кодом перед підстановкою).
+  alerts:
+    header: "⚠️ Статистичний дайджест — потрібна увага"
+    item: "• {label}: {kind} {period}"
+    detail: "• {detail}"
+    run: "• run_id: {run_id}"
+    unknown_error: "невідома помилка"
+    labels:
+      gate: "гейт якості / цілісність джерела"
+      monthly_overdue: "місячний випуск прострочено"
+      post_publish_change: "джерело змінилося після публікації"
+      unknown_outcome: "невідомий результат публікації"
+      channel_failed: "збій публікації в каналі"
+      materials_error: "помилка текстів/рендеру"
+      state_corrupt: "журнал публікацій пошкоджено"
+      state_write_error: "не вдалося записати журнал публікацій"
+    post_publish_change: "джерело змінилося після публікації (rev {old_revision} -> {new_revision}); пост не редагуємо; для нового поста потрібен явний --replace"
+    unknown_outcome: "{channel}: результат створення поста невідомий; автоматично не повторюємо"
+    channel_failed: "{channel}: {error}; наступний запуск повторить лише цей канал"
+    monthly_overdue: "місячний випуск {period} досі {condition} після deadline {deadline}{gap}; неповний період не публікуємо"
+    monthly_condition_missing: "відсутній"
+    monthly_condition_partial: "частковий"
+    state_corrupt: "{error}; публікацію зупинено (fail closed)"

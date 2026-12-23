@@ -25,8 +25,15 @@
     "period": { "$ref": "#/$defs/period" },
     "generated_at": { "type": "string", "format": "date-time" },
     "finalized_at": { "type": ["string", "null"], "format": "date-time" },
-    "revision": { "type": "integer", "minimum": 1 },
-    "status": { "enum": ["ok", "waiting", "stale", "canceled", "error"] },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Starts at 1; increments by 1 only on semantic payload change while a draft/rebuild (generated_at/finalized_at/revision ignored); timestamp-only rebuilds do not rewrite the archive; frozen archives are never rewritten."
+    },
+    "status": {
+      "enum": ["ok", "waiting", "stale", "canceled", "error"],
+      "description": "ok only for a complete calendar month (covered_days == expected_days == calendar length, missing_days empty) with combined.data_available=true; partial months are waiting."
+    },
     "weeks": {
       "type": "array",
       "minItems": 4,
@@ -62,7 +69,10 @@
           "type": "array",
           "items": { "type": "string", "format": "date" }
         },
-        "recompute_frozen": { "type": "boolean" }
+        "recompute_frozen": {
+          "type": "boolean",
+          "description": "false for a partial draft (rebuilt when raw days grow); true only for a complete non-corrupt month or on the monthly completion deadline; frozen archives are never rewritten."
+        }
       }
     },
     "monthlyWeekFragment": {

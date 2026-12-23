@@ -1,6 +1,7 @@
-"""Static GitHub Actions workflow checks (REQ-OPS-010, REQ-DOC-005, REQ-STATE-002, REQ-FEED-006).
+"""Static GitHub Actions workflow checks.
 
-Traceability: REQ-OPS-010, REQ-DOC-005, REQ-STATE-002, REQ-FEED-006
+Traceability: REQ-OPS-010, REQ-DOC-005, REQ-STATE-002, REQ-FEED-006,
+REQ-STATS-003, REQ-STATS-004, INV-STATS-002
 """
 
 from pathlib import Path
@@ -12,6 +13,7 @@ REPO = Path(__file__).resolve().parents[1]
 PUBLISHER = REPO / ".github" / "workflows" / "publisher.yml"
 WATCHDOG = REPO / ".github" / "workflows" / "watchdog.yml"
 DRIFT = REPO / ".github" / "workflows" / "parser-contract-drift.yml"
+STATS_DIGEST = REPO / ".github" / "workflows" / "stats-digest.yml"
 
 
 def _workflow(path: Path = PUBLISHER) -> dict[str, Any]:
@@ -117,3 +119,35 @@ def test_publisher_workflow_rebuilds_feed_before_fingerprint_gate() -> None:
     assert "fingerprint" not in str(feed_step.get("if", ""))
     commit_feed = by_name["Commit feed branch"]
     assert "fingerprint" not in str(commit_feed.get("if", ""))
+
+
+def test_stats_digest_workflow_runs_auto_with_state_only_commit() -> None:
+    """REQ-STATS-003/004: one digest workflow, auto kind, state branch only."""
+    wf = _workflow(STATS_DIGEST)
+    assert wf["permissions"] == {"contents": "write"}
+    assert wf["concurrency"] == {"group": "stats-digest", "cancel-in-progress": False}
+
+    triggers = _triggers(wf)
+    manual = triggers["workflow_dispatch"]["inputs"]
+    assert set(manual) == {"kind", "period", "dry_run", "force", "replace"}
+    assert manual["kind"]["default"] == "auto"
+    assert len(triggers["schedule"]) == 3
+
+    steps = wf["jobs"]["stats-digest"]["steps"]
+    by_name = {step["name"]: step for step in steps}
+    run_step = by_name["Run stats digest"]
+    assert "publisher.cli stats-digest" in run_step["run"]
+    assert "--kind $KIND" in run_step["run"]
+    assert "--state-dir ../state_branch" in run_step["run"]
+    assert "--dry-run" in run_step["run"]
+    assert "--force" in run_step["run"]
+    assert "--replace" in run_step["run"]
+    assert "TELEGRAM_BOT_TOKEN" in run_step["env"]
+    assert "FACEBOOK_PAGE_ACCESS_TOKEN" in run_step["env"]
+
+    commit_state = by_name["Commit state branch"]
+    assert "always()" in commit_state["if"]
+    assert "digest-state.json" in commit_state["run"]
+    assert "git push origin state" in commit_state["run"]
+    assert all("upload-artifact" not in str(step.get("uses", "")) for step in steps)
+    assert all("feed" not in str(step.get("path", "")) for step in steps)

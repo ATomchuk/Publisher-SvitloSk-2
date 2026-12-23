@@ -1,13 +1,14 @@
 """Quality-gate tests for weekly/monthly statistical digests.
 
-Traceability: REQ-STATS-002, INV-STATS-001
+Traceability: REQ-STATS-002, INV-STATS-001, INV-STATS-003
 """
 
 from __future__ import annotations
 
+import calendar
 import copy
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -411,3 +412,568 @@ def test_gate_rejects_section_average_inconsistent_with_total() -> None:
         reason.startswith("emergency.avg_hours_per_affected_house:") and "inconsistent" in reason
         for reason in reasons
     )
+
+
+# ---------------------------------------------------------------------------
+# Gate parity: calendar expected_days, completeness, fragments, sums,
+# averages and percentages
+# ---------------------------------------------------------------------------
+
+
+def _month_fragments(period: str) -> list[tuple[str, str]]:
+    """Return contiguous Monday-Sunday (clipped) fragments covering a month."""
+    start, end = period_bounds("monthly", period)
+    fragments: list[tuple[str, str]] = []
+    cursor = start
+    while cursor <= end:
+        week_end = min(cursor + timedelta(days=6 - cursor.weekday()), end)
+        fragments.append((cursor.isoformat(), week_end.isoformat()))
+        cursor = week_end + timedelta(days=1)
+    return fragments
+
+
+def _fragments_for(
+    spans: list[tuple[str, str]],
+    *,
+    combined_avg: float = 9.7,
+    gpv_avg: float = 7.0,
+) -> list[dict[str, Any]]:
+    """Build week fragments whose expected/covered days equal the span length."""
+    fragments: list[dict[str, Any]] = []
+    for start, end in spans:
+        length = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+        fragments.append(
+            {
+                "from": start,
+                "to": end,
+                "covered_days": max(length, 0),
+                "expected_days": max(length, 0),
+                "coverage": "complete",
+                "combined_avg_daily_hours_per_affected_house": combined_avg,
+                "gpv_avg_daily_outage_hours": gpv_avg,
+            }
+        )
+    return fragments
+
+
+def _month_payload(period: str) -> dict[str, Any]:
+    """Schema-valid full-month payload for any calendar month (hours = 0/300)."""
+    payload = _full_month_payload()
+    start, end = period_bounds("monthly", period)
+    expected_days = (end - start).days + 1
+    payload["month"] = period
+    payload["period"].update(
+        {
+            "from": start.isoformat(),
+            "to": end.isoformat(),
+            "covered_days": expected_days,
+            "expected_days": expected_days,
+            "missing_days": [],
+        }
+    )
+    payload["weeks"] = _fragments_for(_month_fragments(period))
+    payload["combined"]["avg_daily_hours_per_affected_house"] = round(300.0 / expected_days, 1)
+    return payload
+
+
+def _next_month_start(period: str) -> date:
+    _, end = period_bounds("monthly", period)
+    return end + timedelta(days=1)
+
+
+def _set_path(payload: dict[str, Any], path: tuple[str | int, ...], value: Any) -> None:
+    target: Any = payload
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+
+
+@pytest.mark.parametrize(
+    ("period", "expected_days", "fragment_count"),
+    [
+        ("2026-02", 28, 5),
+        ("2029-02", 28, 5),
+        ("2028-02", 29, 5),
+        ("2026-04", 30, 5),
+        ("2026-11", 30, 6),
+        ("2027-01", 31, 5),
+        ("2027-02", 28, 4),
+        ("2026-03", 31, 6),
+    ],
+)
+def test_monthly_gate_uses_calendar_expected_days_and_week_fragments(
+    period: str, expected_days: int, fragment_count: int
+) -> None:
+    payload = _month_payload(period)
+    assert SchemaValidator().validate_parser("stats-monthly.schema.json", payload) == []
+    assert calendar.monthrange(int(period[:4]), int(period[5:7]))[1] == expected_days
+    assert payload["period"]["expected_days"] == expected_days
+    assert payload["period"]["covered_days"] == expected_days
+    assert len(payload["weeks"]) == fragment_count
+    assert sum(week["expected_days"] for week in payload["weeks"]) == expected_days
+    assert sum(week["covered_days"] for week in payload["weeks"]) == expected_days
+    spans = _month_fragments(period)
+    assert spans[0][0] == payload["period"]["from"]
+    assert spans[-1][1] == payload["period"]["to"]
+
+    assert validate_stats_payload("monthly", period, payload) == []
+
+    result = _source_result(
+        payload,
+        kind="monthly",
+        period=period,
+        path=f"data/archive/stats/monthly/{period}.json",
+    )
+    decision = evaluate_quality_gate(result, on_date=_next_month_start(period))
+    assert decision.passed, decision.reasons
+    assert decision.expected_period == period
+
+
+@pytest.mark.parametrize(
+    ("period", "expected_days"),
+    [("2026-02", 28), ("2028-02", 29), ("2026-04", 30), ("2027-01", 31)],
+)
+def test_monthly_gate_rejects_non_calendar_expected_days(period: str, expected_days: int) -> None:
+    shorter = _month_payload(period)
+    shorter["period"]["expected_days"] = expected_days - 1
+    reasons = "\n".join(validate_stats_payload("monthly", period, shorter))
+    assert f"period.expected_days: {expected_days - 1} != {expected_days}" in reasons
+
+    longer = _month_payload(period)
+    longer["period"]["expected_days"] = expected_days + 1
+    reasons = "\n".join(validate_stats_payload("monthly", period, longer))
+    assert f"period.expected_days: {expected_days + 1} != {expected_days}" in reasons
+
+
+def test_expected_monthly_period_is_previous_calendar_month_in_gate() -> None:
+    january = _month_payload("2027-01")
+    result = _source_result(
+        january,
+        kind="monthly",
+        period="2027-01",
+        path="data/archive/stats/monthly/2027-01.json",
+    )
+
+    fresh = evaluate_quality_gate(result, on_date=date(2027, 2, 1))
+    assert fresh.passed, fresh.reasons
+    assert fresh.expected_period == "2027-01"
+
+    stale = evaluate_quality_gate(result, on_date=date(2027, 3, 1))
+    assert not stale.passed
+    assert stale.expected_period == "2027-02"
+    assert any("expected '2027-02'" in reason for reason in stale.reasons)
+
+
+def test_gate_allows_status_ok_only_with_full_coverage_and_no_missing_days() -> None:
+    waiting = _month_payload("2026-12")
+    waiting["status"] = "waiting"
+    assert validate_stats_payload("monthly", "2026-12", waiting) == [
+        "status: expected 'ok', got 'waiting'"
+    ]
+
+    partial = _month_payload("2026-12")
+    partial["status"] = "ok"
+    partial["period"]["covered_days"] = 30
+    partial["period"]["missing_days"] = ["2026-12-31"]
+    partial["weeks"][-1]["covered_days"] = 3
+    reasons = validate_stats_payload("monthly", "2026-12", partial)
+    assert "period.covered_days: 30 != expected_days 31" in reasons
+    assert "period.missing_days: expected [], got ['2026-12-31']" in reasons
+    assert "weeks[4].covered_days: 3 != expected_days 4" in reasons
+    assert not any(reason.startswith("status:") for reason in reasons)
+
+    missing_days_claim = _month_payload("2026-12")
+    missing_days_claim["period"]["missing_days"] = ["2026-12-01"]
+    assert validate_stats_payload("monthly", "2026-12", missing_days_claim) == [
+        "period.missing_days: expected [], got ['2026-12-01']"
+    ]
+
+    weekly_waiting = _load(WEEKLY)
+    weekly_waiting["status"] = "waiting"
+    assert validate_stats_payload("weekly", "2026-W51", weekly_waiting) == [
+        "status: expected 'ok', got 'waiting'"
+    ]
+
+    weekly_partial = _load(WEEKLY)
+    weekly_partial["period"].update(covered_days=6, missing_days=["2026-12-20"])
+    reasons = validate_stats_payload("weekly", "2026-W51", weekly_partial)
+    assert "period.covered_days: 6 != expected_days 7" in reasons
+    assert "period.missing_days: expected [], got ['2026-12-20']" in reasons
+    assert not any(reason.startswith("status:") for reason in reasons)
+
+    weekly_missing_claim = _load(WEEKLY)
+    weekly_missing_claim["period"]["missing_days"] = ["2026-12-14"]
+    assert validate_stats_payload("weekly", "2026-W51", weekly_missing_claim) == [
+        "period.missing_days: expected [], got ['2026-12-14']"
+    ]
+
+
+@pytest.mark.parametrize("field", ["expected_days", "covered_days"])
+def test_gate_rejects_non_integer_period_day_counts(field: str) -> None:
+    monthly = _month_payload("2026-12")
+    monthly["period"][field] = 31.0
+    assert validate_stats_payload("monthly", "2026-12", monthly) == [
+        f"period.{field}: expected integer, got 31.0"
+    ]
+
+    weekly = _load(WEEKLY)
+    weekly["period"][field] = 7.0
+    assert validate_stats_payload("weekly", "2026-W51", weekly) == [
+        f"period.{field}: expected integer, got 7.0"
+    ]
+
+
+def test_monthly_gate_requires_4_to_6_fragments() -> None:
+    three = _month_payload("2026-12")
+    three["weeks"] = _fragments_for(
+        [
+            ("2026-12-01", "2026-12-10"),
+            ("2026-12-11", "2026-12-20"),
+            ("2026-12-21", "2026-12-31"),
+        ]
+    )
+    assert validate_stats_payload("monthly", "2026-12", three) == [
+        "weeks: expected 4..6 fragments, got 3"
+    ]
+
+    seven = _month_payload("2026-12")
+    seven["weeks"] = _fragments_for(
+        [
+            ("2026-12-01", "2026-12-04"),
+            ("2026-12-05", "2026-12-08"),
+            ("2026-12-09", "2026-12-12"),
+            ("2026-12-13", "2026-12-16"),
+            ("2026-12-17", "2026-12-20"),
+            ("2026-12-21", "2026-12-25"),
+            ("2026-12-26", "2026-12-31"),
+        ]
+    )
+    assert validate_stats_payload("monthly", "2026-12", seven) == [
+        "weeks: expected 4..6 fragments, got 7"
+    ]
+
+    assert len(_month_payload("2027-02")["weeks"]) == 4
+    assert len(_month_payload("2026-03")["weeks"]) == 6
+
+
+def test_monthly_gate_rejects_non_contiguous_fragments() -> None:
+    gap = _month_payload("2026-12")
+    gap["weeks"] = _fragments_for(
+        [
+            ("2026-12-01", "2026-12-06"),
+            ("2026-12-08", "2026-12-14"),
+            ("2026-12-15", "2026-12-21"),
+            ("2026-12-22", "2026-12-27"),
+            ("2026-12-28", "2026-12-31"),
+        ]
+    )
+    reasons = validate_stats_payload("monthly", "2026-12", gap)
+    assert "weeks[1].from: 2026-12-08 != expected 2026-12-07" in reasons
+    assert "weeks: sum expected_days 30 != period.expected_days 31" in reasons
+    assert "weeks: sum covered_days 30 != period.covered_days 31" in reasons
+
+    overlap = _month_payload("2026-12")
+    overlap["weeks"] = _fragments_for(
+        [
+            ("2026-12-01", "2026-12-06"),
+            ("2026-12-06", "2026-12-12"),
+            ("2026-12-13", "2026-12-19"),
+            ("2026-12-20", "2026-12-26"),
+            ("2026-12-27", "2026-12-31"),
+        ]
+    )
+    reasons = validate_stats_payload("monthly", "2026-12", overlap)
+    assert "weeks[1].from: 2026-12-06 != expected 2026-12-07" in reasons
+    assert "weeks: sum expected_days 32 != period.expected_days 31" in reasons
+
+    late_start = _month_payload("2026-12")
+    late_start["weeks"] = _fragments_for(
+        [
+            ("2026-12-02", "2026-12-06"),
+            ("2026-12-07", "2026-12-13"),
+            ("2026-12-14", "2026-12-20"),
+            ("2026-12-21", "2026-12-27"),
+            ("2026-12-28", "2026-12-31"),
+        ]
+    )
+    reasons = validate_stats_payload("monthly", "2026-12", late_start)
+    assert "weeks[0].from: 2026-12-02 != expected 2026-12-01" in reasons
+    assert "weeks: sum expected_days 30 != period.expected_days 31" in reasons
+
+    early_end = _month_payload("2026-12")
+    early_end["weeks"] = _fragments_for(
+        [
+            ("2026-12-01", "2026-12-06"),
+            ("2026-12-07", "2026-12-13"),
+            ("2026-12-14", "2026-12-20"),
+            ("2026-12-21", "2026-12-27"),
+            ("2026-12-28", "2026-12-30"),
+        ]
+    )
+    reasons = validate_stats_payload("monthly", "2026-12", early_end)
+    assert "weeks: fragments end at 2026-12-30, not 2026-12-31" in reasons
+    assert "weeks: sum expected_days 30 != period.expected_days 31" in reasons
+
+    beyond = _month_payload("2026-12")
+    beyond["weeks"] = _fragments_for(
+        [
+            ("2026-12-01", "2026-12-06"),
+            ("2026-12-07", "2026-12-13"),
+            ("2026-12-14", "2026-12-20"),
+            ("2026-12-21", "2026-12-27"),
+            ("2026-12-28", "2027-01-02"),
+        ]
+    )
+    reasons = validate_stats_payload("monthly", "2026-12", beyond)
+    assert "weeks[4].to: 2027-01-02 outside period ending 2026-12-31" in reasons
+    assert "weeks: sum expected_days 33 != period.expected_days 31" in reasons
+    assert "weeks: fragments end at 2027-01-02, not 2026-12-31" in reasons
+
+
+def test_monthly_gate_rejects_fragment_expected_covered_and_sum_mismatches() -> None:
+    expected_wrong = _month_payload("2026-12")
+    expected_wrong["weeks"][0]["expected_days"] = 5
+    expected_wrong["weeks"][0]["covered_days"] = 5
+    reasons = validate_stats_payload("monthly", "2026-12", expected_wrong)
+    assert "weeks[0].expected_days: 5 != fragment length 6" in reasons
+    assert "weeks: sum expected_days 30 != period.expected_days 31" in reasons
+    assert "weeks: sum covered_days 30 != period.covered_days 31" in reasons
+
+    covered_wrong = _month_payload("2026-12")
+    covered_wrong["weeks"][1]["covered_days"] = 6
+    reasons = validate_stats_payload("monthly", "2026-12", covered_wrong)
+    assert "weeks[1].covered_days: 6 != expected_days 7" in reasons
+    assert "weeks: sum covered_days 30 != period.covered_days 31" in reasons
+
+    covered_over = _month_payload("2026-12")
+    covered_over["weeks"][1]["covered_days"] = 8
+    reasons = validate_stats_payload("monthly", "2026-12", covered_over)
+    assert "weeks[1].covered_days: 8 != expected_days 7" in reasons
+    assert "weeks: sum covered_days 32 != period.covered_days 31" in reasons
+
+    non_int = _month_payload("2026-12")
+    non_int["weeks"][0]["expected_days"] = "six"
+    reasons = validate_stats_payload("monthly", "2026-12", non_int)
+    assert "weeks[0].expected_days: expected integer, got 'six'" in reasons
+    assert "weeks: sum expected_days 25 != period.expected_days 31" in reasons
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "expected"),
+    [
+        (
+            ("combined", "avg_hours_per_affected_house"),
+            250.0,
+            "combined.avg_hours_per_affected_house: 250.0 inconsistent with 300.0 (tolerance 0.15)",
+        ),
+        (
+            ("combined", "avg_daily_hours_per_affected_house"),
+            8.0,
+            "combined.avg_daily_hours_per_affected_house: 8.0 inconsistent with 9.7 "
+            "(tolerance 0.15)",
+        ),
+        (
+            ("combined", "by_okruh", 0, "avg_hours_per_house"),
+            250.0,
+            "combined.by_okruh[0].avg_hours_per_house: 250.0 inconsistent with 300.0 "
+            "(tolerance 0.15)",
+        ),
+        (
+            ("emergency", "avg_hours_per_affected_house"),
+            250.0,
+            "emergency.avg_hours_per_affected_house: 250.0 inconsistent with 300.0 "
+            "(tolerance 0.15)",
+        ),
+        (
+            ("combined", "affected_addresses_pct"),
+            50.0,
+            "combined.affected_addresses_pct: 50.0 != expected 100.0",
+        ),
+        (
+            ("combined", "by_okruh", 0, "affected_addresses_pct"),
+            50.0,
+            "combined.by_okruh[0].affected_addresses_pct: 50.0 != 100.0",
+        ),
+        (
+            ("combined", "affected_addresses_pct"),
+            None,
+            "combined.affected_addresses_pct: expected number when "
+            "total_registry_houses > 0, got null",
+        ),
+        (
+            ("combined", "by_okruh", 0, "affected_addresses_pct"),
+            None,
+            "combined.by_okruh[0].affected_addresses_pct: expected number when "
+            "total_houses > 0, got null",
+        ),
+    ],
+)
+def test_gate_rejects_inconsistent_monthly_averages_and_percentages(
+    path: tuple[str | int, ...], value: Any, expected: str
+) -> None:
+    payload = _month_payload("2026-12")
+    _set_path(payload, path, value)
+    reasons = validate_stats_payload("monthly", "2026-12", payload)
+    assert expected in reasons
+
+
+def test_gate_rejects_inconsistent_weekly_averages_and_percentages() -> None:
+    pct = _load(WEEKLY)
+    pct["combined"]["affected_addresses_pct"] = 50.0
+    reasons = validate_stats_payload("weekly", "2026-W51", pct)
+    assert "combined.affected_addresses_pct: 50.0 != expected 100.0" in reasons
+
+    row_pct = _load(WEEKLY)
+    row_pct["combined"]["by_okruh"][0]["affected_addresses_pct"] = 50.0
+    reasons = validate_stats_payload("weekly", "2026-W51", row_pct)
+    assert "combined.by_okruh[0].affected_addresses_pct: 50.0 != 100.0" in reasons
+
+    avg = _load(WEEKLY)
+    avg["combined"]["avg_hours_per_affected_house"] = 1.0
+    reasons = validate_stats_payload("weekly", "2026-W51", avg)
+    assert (
+        "combined.avg_hours_per_affected_house: 1.0 inconsistent with 52.5 (tolerance 0.15)"
+    ) in reasons
+
+
+def _zero_registry_month_payload() -> dict[str, Any]:
+    """Full December payload for a community whose registry has no houses."""
+    payload = _month_payload("2026-12")
+    payload["emergency"].update(
+        events_count=0,
+        house_outage_occurrences=0,
+        unique_houses_month=0,
+        affected_addresses_pct=None,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+    )
+    payload["planned"].update(
+        unique_houses_month=0,
+        affected_addresses_pct=None,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+    )
+    payload["gpv"].update(
+        affected_houses_month=0,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+        avg_daily_outage_hours=0.0,
+        total_hours_by_subqueue={key: 0.0 for key in payload["gpv"]["total_hours_by_subqueue"]},
+    )
+    payload["combined"].update(
+        total_registry_houses=0,
+        affected_houses_month=0,
+        affected_addresses_pct=None,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+        avg_daily_hours_per_affected_house=0.0,
+        overlap_house_hours=0.0,
+        unmatched_event_houses=0,
+        by_okruh=[
+            {
+                "okruh_id": "empty",
+                "okruh_name": "Без будинків",
+                "total_houses": 0,
+                "affected_houses": 0,
+                "affected_addresses_pct": None,
+                "total_house_hours": 0.0,
+                "avg_hours_per_house": 0.0,
+            }
+        ],
+    )
+    return payload
+
+
+def test_gate_zero_registry_requires_null_percentages_and_zero_averages() -> None:
+    payload = _zero_registry_month_payload()
+    assert validate_stats_payload("monthly", "2026-12", payload) == []
+
+    combined_pct = copy.deepcopy(payload)
+    combined_pct["combined"]["affected_addresses_pct"] = 0.0
+    assert validate_stats_payload("monthly", "2026-12", combined_pct) == [
+        "combined.affected_addresses_pct: expected null when no registry houses"
+    ]
+
+    row_pct = copy.deepcopy(payload)
+    row_pct["combined"]["by_okruh"][0]["affected_addresses_pct"] = 0.0
+    assert validate_stats_payload("monthly", "2026-12", row_pct) == [
+        "combined.by_okruh[0].affected_addresses_pct: expected null when total_houses = 0"
+    ]
+
+    row_avg = copy.deepcopy(payload)
+    row_avg["combined"]["by_okruh"][0]["avg_hours_per_house"] = 5.0
+    assert validate_stats_payload("monthly", "2026-12", row_avg) == [
+        "combined.by_okruh[0].avg_hours_per_house: expected 0 when affected_houses = 0"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "expected"),
+    [
+        (
+            ("combined", "overlap_house_hours"),
+            -1.0,
+            "combined.overlap_house_hours: negative value -1.0",
+        ),
+        (
+            ("combined", "unmatched_event_houses"),
+            -1,
+            "combined.unmatched_event_houses: negative value -1",
+        ),
+        (
+            ("emergency", "affected_settlements"),
+            -1,
+            "emergency.affected_settlements: negative value -1",
+        ),
+        (
+            ("emergency", "open_ended_events_count"),
+            -1,
+            "emergency.open_ended_events_count: negative value -1",
+        ),
+        (
+            ("emergency", "estimated_open_ended_house_hours"),
+            -1.0,
+            "emergency.estimated_open_ended_house_hours: negative value -1.0",
+        ),
+        (
+            ("emergency", "telemetry_issues_count"),
+            -1,
+            "emergency.telemetry_issues_count: negative value -1",
+        ),
+        (
+            ("gpv", "telemetry_issues_count"),
+            -1,
+            "gpv.telemetry_issues_count: negative value -1",
+        ),
+        (
+            ("gpv", "total_hours_by_subqueue", "1.1"),
+            -1.0,
+            "gpv.total_hours_by_subqueue[1.1]: negative value -1.0",
+        ),
+    ],
+)
+def test_gate_rejects_negative_counters_and_hours(
+    path: tuple[str | int, ...], value: Any, expected: str
+) -> None:
+    payload = _month_payload("2026-12")
+    _set_path(payload, path, value)
+    reasons = validate_stats_payload("monthly", "2026-12", payload)
+    assert expected in reasons
+
+
+def test_waiting_monthly_draft_is_authentic_but_gate_blocks_publication() -> None:
+    payload = _month_payload("2026-12")
+    payload["status"] = "waiting"
+    result = _source_result(
+        payload,
+        kind="monthly",
+        period="2026-12",
+        path="data/archive/stats/monthly/2026-12.json",
+    )
+    assert result.integrity_ok
+
+    decision = evaluate_quality_gate(result, on_date=date(2027, 1, 1))
+
+    assert not decision.passed
+    assert decision.reasons == ("status: expected 'ok', got 'waiting'",)
+    assert decision.as_dict()["reasons"] == ["status: expected 'ok', got 'waiting'"]

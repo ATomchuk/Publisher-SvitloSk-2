@@ -13,19 +13,21 @@ import argparse
 import json
 import os
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from publisher.alerts import ALERT_MODES, notify_alert
 from publisher.errors import PublisherError
-from publisher.facebook_client import DEFAULT_API_VERSION, RealFacebookClient
+from publisher.facebook_client import DEFAULT_API_VERSION, FacebookClient, RealFacebookClient
 from publisher.history import append_report
 from publisher.lock import DEFAULT_TTL_MINUTES, acquire_lock, release_lock
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, RawFetcher, SourceClient
 from publisher.state import FileStateStore
+from publisher.stats_digest_runner import run_stats_digest
+from publisher.stats_source import StatsSource
 from publisher.telegram_client import RealTelegramClient, TelegramTextClient
-from publisher.timectx import RunContext
+from publisher.timectx import KYIV, RunContext
 
 MODES: tuple[str, ...] = (
     "full",
@@ -97,6 +99,60 @@ def _add_run_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_stats_digest_options(parser: argparse.ArgumentParser) -> None:
+    """Register the ``stats-digest`` subcommand flags (REQ-STATS-003)."""
+    parser.add_argument(
+        "--kind",
+        choices=("auto", "weekly", "monthly"),
+        default="auto",
+        help="digest kind to evaluate; auto considers both expected periods (default: auto)",
+    )
+    parser.add_argument(
+        "--period",
+        default=None,
+        help="explicit period YYYY-WNN or YYYY-MM (manual; window-gated unless --force/--dry-run)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="verify/render only: no posts, no alerts, no state writes",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="bypass the Europe/Kyiv publish window (never the quality gate)",
+    )
+    parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="republish a changed, already-published digest as new posts",
+    )
+    parser.add_argument(
+        "--fixtures",
+        type=Path,
+        default=None,
+        help="read stats fixtures from this directory instead of the network",
+    )
+    parser.add_argument(
+        "--state-dir",
+        type=Path,
+        default=Path("state-data"),
+        help="directory containing digest-state.json (default: state-data)",
+    )
+    parser.add_argument(
+        "--report-out",
+        type=Path,
+        default=None,
+        help="write stats-digest-report.json to this path",
+    )
+    parser.add_argument(
+        "--image-out",
+        type=Path,
+        default=None,
+        help="write the rendered PNG here: a .png path is a file, anything else a directory",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="publisher",
@@ -114,6 +170,11 @@ def build_parser() -> argparse.ArgumentParser:
     state_subparsers = state_parser.add_subparsers(dest="state_command", required=True)
     dump_parser = state_subparsers.add_parser("dump", help="print current state (no secrets)")
     dump_parser.add_argument("--state-dir", type=Path, default=Path("state-data"))
+    stats_digest_parser = subparsers.add_parser(
+        "stats-digest",
+        help="publish weekly/monthly statistical digests (stats_digest module)",
+    )
+    _add_stats_digest_options(stats_digest_parser)
     return parser
 
 
@@ -259,6 +320,101 @@ def _run_locked(
     return 1 if run.result == "failed" else 0
 
 
+def _digest_clients() -> tuple[
+    TelegramTextClient | None, FacebookClient | None, TelegramTextClient | None
+]:
+    """Build digest publishing clients from the existing environment variables.
+
+    Dry-run never calls these clients; the runner performs no channel calls and
+    no alert sends when ``dry_run`` is set.
+    """
+    bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+    admin_chat_id = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "")
+    telegram_client: TelegramTextClient | None = None
+    if bot_token and chat_id:
+        telegram_client = RealTelegramClient(bot_token, chat_id)
+    alert_client: TelegramTextClient | None = None
+    if bot_token and admin_chat_id:
+        alert_client = RealTelegramClient(bot_token, admin_chat_id)
+    facebook_enabled = os.environ.get("FACEBOOK_ENABLED", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    fb_page_id = os.environ.get("FACEBOOK_PAGE_ID", "")
+    fb_token = os.environ.get("FACEBOOK_PAGE_ACCESS_TOKEN", "")
+    facebook_client: FacebookClient | None = None
+    if facebook_enabled and fb_page_id and fb_token:
+        facebook_client = RealFacebookClient(
+            fb_page_id,
+            fb_token,
+            api_version=os.environ.get("FACEBOOK_GRAPH_API_VERSION") or DEFAULT_API_VERSION,
+        )
+    return telegram_client, facebook_client, alert_client
+
+
+def _print_stats_digest_summary(report: dict[str, object]) -> None:
+    """Print a concise human summary of a stats-digest run report."""
+    mode_label = "dry-run" if report.get("dry_run") else str(report.get("mode", "auto"))
+    print(
+        f"publisher stats-digest ({mode_label}): "
+        f"result={report.get('result')} run_id={report.get('run_id')}"
+    )
+    items = report.get("items")
+    if isinstance(items, list):
+        for raw_item in items:
+            if not isinstance(raw_item, dict):
+                continue
+            channels = raw_item.get("channels")
+            channel_text = ""
+            if isinstance(channels, dict):
+                channel_text = ",".join(
+                    f"{name}:{info.get('state') if isinstance(info, dict) else info}"
+                    for name, info in sorted(channels.items())
+                )
+            reason = raw_item.get("reason")
+            reason_text = f" reason={str(reason)[:160]}" if reason else ""
+            print(
+                f"  {raw_item.get('kind')} {raw_item.get('period')}: "
+                f"state={raw_item.get('state')} channels=[{channel_text}]{reason_text}"
+            )
+    alerts = report.get("alerts")
+    if isinstance(alerts, list):
+        for alert in alerts:
+            if isinstance(alert, dict) and alert.get("status") in ("sent", "would_send"):
+                print(f"  alert: {alert.get('status')} {alert.get('key')}")
+
+
+def _run_stats_digest(args: argparse.Namespace) -> int:
+    """Run ``publisher stats-digest`` and return its exit code."""
+    if args.fixtures is not None:
+        source = StatsSource(FixtureFetcher(args.fixtures))
+    else:
+        source = StatsSource(RawFetcher(DATA_BASE_URL))
+    telegram_client, facebook_client, alert_client = _digest_clients()
+    result = run_stats_digest(
+        kind=str(args.kind),
+        period=args.period,
+        dry_run=bool(args.dry_run),
+        force=bool(args.force),
+        replace=bool(args.replace),
+        now=datetime.now(KYIV),
+        state_dir=args.state_dir,
+        source=source,
+        telegram_client=telegram_client,
+        facebook_client=facebook_client,
+        alert_client=alert_client,
+        report_out=args.report_out,
+        image_out=args.image_out,
+    )
+    _print_stats_digest_summary(result.report)
+    report_error = result.report.get("report_error")
+    if report_error:
+        print(f"publisher stats-digest: {report_error}", file=sys.stderr)
+    return result.exit_code
+
+
 def _state_dump(args: argparse.Namespace) -> int:
     store = FileStateStore(args.state_dir / "state.json")
     try:
@@ -274,6 +430,12 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "state":
         return _state_dump(args)
+    if args.command == "stats-digest":
+        try:
+            return _run_stats_digest(args)
+        except PublisherError as exc:
+            print(f"publisher stats-digest: {exc}", file=sys.stderr)
+            return 1
     if args.command in CORE_MODES:
         try:
             return _run_core(args)
