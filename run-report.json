@@ -3,61 +3,64 @@
     "alerts": "configured",
     "facebook": "configured",
     "feed": "configured",
+    "history": {
+      "archived_legacy": 0,
+      "journal": "../state_branch/journal/2026-12-23.json",
+      "retention": {
+        "day_log": 0,
+        "journal": 0,
+        "materials": 0,
+        "reports": 0
+      },
+      "retention_days": 35
+    },
     "source": "raw",
     "telegram": "configured"
-  },
-  "data_quality": {
-    "empty_houses_addresses": {
-      "count": 1,
-      "examples": [
-        "pl-UA68040390180015357-20261223T0900-3cc5f3 вул. Лісова"
-      ]
-    }
   },
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "831e3cdfe629375e95ea7b541bc5018bf49422cf8bfbfcb680371954d1417f35",
+      "sha256": "0e4380a134e449ad1f309a860ab0fbbf933df95f3e4ddef56e7cc78c3962aee1",
       "status": "ok"
     },
     "emergency/tomorrow": {
       "error": null,
-      "sha256": "561c91abf6fe89c8a5e16ab50858bb9163df750bbe957afdfee6f3d6abad21b0",
+      "sha256": "363e2e99aa43fb8e67501d42805c3a4f55a78e32de85106e707aa28acfa27b35",
       "status": "ok"
     },
     "gpv/today": {
       "error": null,
-      "sha256": "4b7dd584354d508a80ac853604f190815ee7b7aab13012ac3d8bd3d9e042de8a",
+      "sha256": "f2ea1182fb376e6815fab46b25d9e3b8e433c3b06ec5b797bee238ad8a32e694",
       "status": "initial",
       "unparsed_notice": null
     },
     "gpv/tomorrow": {
       "error": null,
-      "sha256": "cde45f11996cca7230d63b8ca7a7212f79610d34b165d18c4658d3d1320558cb",
-      "status": "initial",
+      "sha256": "3da32825e7e64af838cffdb1b0e06763c7afad9b04326740808fe881c92d5bb6",
+      "status": "waiting",
       "unparsed_notice": null
     },
     "planned/today": {
       "error": null,
-      "sha256": "21b30dbe418a3ee3f49bc0ad360b94729702469d35cc7b0e1f3f4046d3ae5240",
+      "sha256": "8ab85a430342c4e24b783516364327501e7b747844624a51dcc240ea40e2ae3c",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "637c52fce7f322346f3ecabdba022357192dccdc08908f3c34f0926cea34d09b",
+      "sha256": "b6c8ba016e310246c4aac37aedf01999bd46e482b227fc6ebb4aabf30720fe0c",
       "status": "ok"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-23T21:24:04.161756+02:00",
+  "finished_at": "2026-12-24T00:04:03.490487+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
     "facebook": {
-      "created": 1,
-      "deleted": 0,
+      "created": 2,
+      "deleted": 2,
       "edited": 0,
-      "skipped": 3
+      "skipped": 1
     },
     "feed": {
       "created": 0,
@@ -66,15 +69,15 @@
       "skipped": 1
     },
     "telegram": {
-      "created": 19,
-      "deleted": 18,
-      "edited": 1,
-      "skipped": 15
+      "created": 5,
+      "deleted": 5,
+      "edited": 10,
+      "skipped": 0
     }
   },
   "result": "ok",
-  "run_id": "20261223T192404Z-d2084345",
-  "started_at": "2026-12-23T21:24:04.161234+02:00",
+  "run_id": "20261223T220403Z-a830b727",
+  "started_at": "2026-12-24T00:04:03.489913+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
