@@ -104,6 +104,68 @@
         {
           "events": [
             {
+              "end_time": "19:15",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T19:15:00+02:00",
+              "id": "em-UA68040390190072798-20261223T1315-3b6a84",
+              "start_time": "13:15",
+              "starts_at": "2026-12-23T13:15:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Леніна",
+                "вул. Мирна",
+                "вул. Подільська",
+                "вул. Сагайдачного",
+                "вул. Світанкова",
+                "вул. Соколина",
+                "вул. Трудова",
+                "вул. Урожайна",
+                "пров. Кленовий",
+                "пров. Травневий"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390190072798",
+          "name": "с. Демківці",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "19:15",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T19:15:00+02:00",
+              "id": "em-UA68040390230066077-20261223T1315-39d1a9",
+              "start_time": "13:15",
+              "starts_at": "2026-12-23T13:15:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Дружби",
+                "вул. Козацька",
+                "вул. Миру",
+                "вул. Польова",
+                "вул. Садова",
+                "вул. Свободи",
+                "вул. Урожайна",
+                "вул. Шемчука",
+                "вул. Шкільна",
+                "пров. Слави"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390230066077",
+          "name": "с. Жабче",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
               "end_time": "14:54",
               "ends_after_day": false,
               "ends_at": "2026-12-23T14:54:00+02:00",
@@ -319,6 +381,91 @@
           "id": "UA68040390540018842",
           "name": "с. Попівці",
           "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "19:15",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T19:15:00+02:00",
+              "id": "em-UA68040390560094489-20261223T1315-2e72b0",
+              "start_time": "13:15",
+              "starts_at": "2026-12-23T13:15:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Барвінкова",
+                "вул. Квітнева",
+                "вул. Ланковецька",
+                "вул. Перемоги",
+                "вул. Радісна",
+                "вул. Яснозірна",
+                "пров. Весняний"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390560094489",
+          "name": "с. Радківці",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "19:15",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T19:15:00+02:00",
+              "id": "em-UA68040390570015583-20261223T1315-dde6e1",
+              "start_time": "13:15",
+              "starts_at": "2026-12-23T13:15:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Климбівка",
+                "вул. Кобеева",
+                "вул. Культури",
+                "вул. Молодіжна",
+                "вул. Набережна",
+                "вул. Польова",
+                "вул. Центральна",
+                "вул. Шкільна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390570015583",
+          "name": "с. Раштівка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "19:15",
+              "ends_after_day": false,
+              "ends_at": "2026-12-23T19:15:00+02:00",
+              "id": "em-UA68040390650033566-20261223T1315-eade55",
+              "start_time": "13:15",
+              "starts_at": "2026-12-23T13:15:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Колгоспна",
+                "вул. Незалежності",
+                "вул. Польова",
+                "вул. Садова",
+                "вул. Хмельницького"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390650033566",
+          "name": "с. Хутори",
+          "type": "starostynskyi_okrug"
         }
       ],
       "status": "ready"
@@ -386,5 +533,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-23T12:05:40.919685+02:00"
+  "updated_at": "2026-12-23T13:29:51.269530+02:00"
 }
