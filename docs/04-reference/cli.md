@@ -74,10 +74,13 @@ uv run python -m publisher.cli stats-digest --kind weekly --period 2026-W51 \
 | `--fixtures` | — | каталог із `manifest.json` і `archive-stats-<kind>-<period>.json` замість мережі |
 | `--report-out` | — | шлях звіту; у `dry-run` звіт пишеться лише за явно заданим шляхом |
 | `--image-out` | — | `.png` — один файл (кілька елементів → суфікс `-<kind>-<period>`), інше — каталог; працює і в `dry-run` |
+| `--monthly-start-period` | `2026-12` | bootstrap-поріг для `auto`: очікувані місяці до нього пропускаються (`skipped_before_bootstrap`) без fetch/алерту; порожнє значення вимикає фільтр; явний `--period`/`--kind monthly` не фільтрується |
 
 Прапорців `--date`/`--now` чи окремого grace-прапорця в `stats-digest` немає:
 час береться з `Europe/Kyiv` на момент запуску, `monthly_grace_days` у CLI
-типово `7` (перекривається лише Python API). Деталі семантики —
+типово `7` (перекривається лише Python API); `monthly_start_period` типово
+`2026-12` — перший місяць, який очікує `auto` (перекривається
+`--monthly-start-period`). Деталі семантики —
 [modes-and-flags §6](../03-operations/modes-and-flags.md#6-режим-stats-digest).
 
 У GitHub Actions те саме задається входами `mode`, `force`, `rebuild_day`,

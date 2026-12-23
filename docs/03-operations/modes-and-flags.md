@@ -115,7 +115,8 @@ uv run python -m publisher.cli stats-digest \
   [--kind auto|weekly|monthly] [--period YYYY-WNN|YYYY-MM] \
   [--dry-run] [--force] [--replace] \
   [--state-dir state-data] [--fixtures DIR] \
-  [--report-out FILE] [--image-out FILE|DIR]
+  [--report-out FILE] [--image-out FILE|DIR] \
+  [--monthly-start-period YYYY-MM]
 ```
 
 | Прапорець | Типове | Що робить | Ризик / правило |
@@ -129,9 +130,12 @@ uv run python -m publisher.cli stats-digest \
 | `--fixtures` | — | читає `manifest.json` і `archive-stats-<kind>-<period>.json` із каталогу замість мережі | лише локальна перевірка; у живому запуску з реальними клієнтами опублікує дані фікстур |
 | `--report-out` | — | шлях `stats-digest-report.json`; живий запуск типово `<state-dir>/stats-digest-report.json`, `dry-run` — лише якщо задано | без `--report-out` у `dry-run` звіту на диску немає |
 | `--image-out` | — | `.png` — один файл (кілька елементів → `-<kind>-<period>`), інше — каталог із `<kind>-<period>.png`; працює і в `dry-run` | у живому запуску створює файли поруч із гілкою `state`; не комітиться workflow |
+| `--monthly-start-period` | `2026-12` | bootstrap-поріг `auto`: очікуваний місяць, старіший за нього, отримує `skipped_before_bootstrap` без fetch/алерту/запису; порожнє значення вимикає фільтр | застосовується лише до `--kind auto` без явного `--period`; ручний `--kind monthly`/`--period` не фільтрується |
 
 **Результати й коди виходу:** `result` ∈ `ok`, `waiting_for_complete_month`,
-`skipped`, `dry_run`, `blocked`, `failed`. Код `0` — `ok`,
+`skipped`, `dry_run`, `blocked`, `failed`; стан елемента може бути
+`skipped_before_bootstrap` (входить у `skipped`/`ok`/`dry_run`, не блокує).
+Код `0` — `ok`,
 `waiting_for_complete_month`, `skipped`, `dry_run`; `1` — `blocked`, `failed`
 (зокрема пошкоджений журнал, часткова публікація/`unknown_outcome`);
 `2` — помилка argparse. Правила: `--force`/`--dry-run` не обходять гейт;
@@ -142,7 +146,9 @@ deadline — `blocked` + алерт; зміна джерела після пуб
 ніколи не редагується автоматично.
 
 **Час і мова:** усі вікна й deadline — `Europe/Kyiv`; `--date`/`--now` немає
-(час береться на момент запуску); `monthly_grace_days` у CLI типово `7`.
+(час береться на момент запуску); `monthly_grace_days` у CLI типово `7`;
+`monthly_start_period` типово `2026-12` (перший повний місяць, який очікує
+`auto`; `2026-11` не викликає overdue-алерту).
 
 **Налаштовані канали:** `--dry-run` не викликає клієнтів і не шле алертів.
 Живий запуск без жодного налаштованого каналу (немає ні Telegram, ні Facebook)

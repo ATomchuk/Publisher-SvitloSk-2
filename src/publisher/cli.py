@@ -24,7 +24,10 @@ from publisher.lock import DEFAULT_TTL_MINUTES, acquire_lock, release_lock
 from publisher.runner import run_core
 from publisher.source import FixtureFetcher, RawFetcher, SourceClient
 from publisher.state import FileStateStore
-from publisher.stats_digest_runner import run_stats_digest
+from publisher.stats_digest_runner import (
+    DEFAULT_MONTHLY_START_PERIOD,
+    run_stats_digest,
+)
 from publisher.stats_source import StatsSource
 from publisher.telegram_client import RealTelegramClient, TelegramTextClient
 from publisher.timectx import KYIV, RunContext
@@ -150,6 +153,15 @@ def _add_stats_digest_options(parser: argparse.ArgumentParser) -> None:
         type=Path,
         default=None,
         help="write the rendered PNG here: a .png path is a file, anything else a directory",
+    )
+    parser.add_argument(
+        "--monthly-start-period",
+        default=DEFAULT_MONTHLY_START_PERIOD,
+        metavar="YYYY-MM",
+        help=(
+            "auto mode ignores expected monthly periods before this bootstrap cutoff "
+            f"(default: {DEFAULT_MONTHLY_START_PERIOD}); pass an empty value to disable"
+        ),
     )
 
 
@@ -407,6 +419,7 @@ def _run_stats_digest(args: argparse.Namespace) -> int:
         alert_client=alert_client,
         report_out=args.report_out,
         image_out=args.image_out,
+        monthly_start_period=args.monthly_start_period,
     )
     _print_stats_digest_summary(result.report)
     report_error = result.report.get("report_error")

@@ -362,6 +362,8 @@ def test_cli_dry_run_auto_reports_weekly_and_waiting_monthly(
             str(state_dir),
             "--report-out",
             str(report_out),
+            "--monthly-start-period",
+            "2026-11",
         ]
     )
 
@@ -379,6 +381,50 @@ def test_cli_dry_run_auto_reports_weekly_and_waiting_monthly(
     # The partial month never reached rendering and has no alert in dry-run.
     assert items[1]["alerts"] == []
     assert items[1]["gate"]["passed"] is False
+    assert not state_dir.exists()
+
+
+def test_cli_auto_default_skips_month_before_bootstrap_cutoff(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _clear_env(monkeypatch)
+    _freeze(monkeypatch, _kyiv(2026, 12, 2, 10, 0))  # expected: W48 + legacy 2026-11
+    fixture_dir = _write_fixture_dir(
+        tmp_path / "fixtures",
+        {
+            ("weekly", "2026-W48"): _weekly_fixture("2026-W48"),
+            ("monthly", MONTHLY_NOV): _monthly_partial_fixture(),
+        },
+    )
+    state_dir = tmp_path / "state-data"
+    report_out = tmp_path / "auto-bootstrap-report.json"
+
+    code = cli.main(
+        [
+            "stats-digest",
+            "--kind",
+            "auto",
+            "--dry-run",
+            "--fixtures",
+            str(fixture_dir),
+            "--state-dir",
+            str(state_dir),
+            "--report-out",
+            str(report_out),
+        ]
+    )
+
+    assert code == 0
+    capsys.readouterr()
+    report = json.loads(report_out.read_text(encoding="utf-8"))
+    assert report["monthly_start_period"] == "2026-12"
+    assert report["result"] == "dry_run"
+    assert [(item["kind"], item["period"], item["state"]) for item in report["items"]] == [
+        ("weekly", "2026-W48", "dry_run"),
+        ("monthly", MONTHLY_NOV, "skipped_before_bootstrap"),
+    ]
+    assert report["items"][1]["gate"] is None
+    assert report["items"][1]["alerts"] == []
     assert not state_dir.exists()
 
 

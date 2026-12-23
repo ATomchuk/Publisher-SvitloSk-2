@@ -161,6 +161,13 @@ Publisher-SvitloSk-2
   вікном). Місячний очікуваний період перевіряється з 1-го числа 09:30 і далі
   щодня: до deadline це може бути `waiting_for_complete_month`, а повний
   місяць може опублікуватися й пізніше як доганяння.
+- **Bootstrap-поріг місяця:** `monthly_start_period` (типово `2026-12`, CLI
+  `--monthly-start-period`) діє лише в автоматичному `auto`: очікуваний
+  місяць, старіший за поріг, отримує `skipped_before_bootstrap` без fetch,
+  алерту й запису стану. Це прибирає хибний overdue-алерт за перехідний
+  `2026-11` до першого повного місяця. Явний `--period` або
+  `--kind monthly` поріг ігнорує (його можна перевірити вручну); порожнє
+  значення вимикає bootstrap-фільтр.
 - `--period` — **ручний** вибір періоду. Він завжди обмежений власним вікном
   (для тижня — Пн 08:30 — Ср 08:30 після його завершення; для місяця — 1-ше
   09:30 — 3-тє 09:30 наступного місяця), якщо не задано `--force` або
@@ -345,6 +352,7 @@ uv run python -m publisher.cli stats-digest --kind auto --dry-run \
 | `--fixtures` | — | каталог фікстур (`manifest.json` + `archive-stats-<kind>-<period>.json`) замість мережі |
 | `--report-out` | — | шлях звіту; у живому запуску типово `<state-dir>/stats-digest-report.json`, у `dry-run` — лише якщо задано |
 | `--image-out` | — | `.png` — один файл (для кількох елементів — із суфіксом `-<kind>-<period>`); інше — каталог із `<kind>-<period>.png`; працює і в `dry-run` |
+| `--monthly-start-period` | `2026-12` | bootstrap-поріг для `auto`: очікувані місяці до нього пропускаються як `skipped_before_bootstrap`; порожнє значення вимикає фільтр | явний `--period`/`--kind monthly` не фільтрується; поріг не впливає на weekly |
 
 Звіт (`stats-digest-report.json`) містить `schema_version`, `command`
 (`stats-digest`), `run_id`, `started_at`, `finished_at`, `duration_ms`, `mode`

@@ -30,8 +30,10 @@ from publisher.facebook_client import FacebookApiError, FacebookUnknownOutcome
 from publisher.source import MANIFEST_PATH
 from publisher.stats_digest import period_bounds
 from publisher.stats_digest_runner import (
+    DEFAULT_MONTHLY_START_PERIOD,
     DigestRunResult,
     monthly_completion_deadline,
+    normalize_monthly_start_period,
     publish_window,
     run_stats_digest,
 )
@@ -277,6 +279,7 @@ def _run(
     report_out: Path | None = None,
     image_out: Path | None = None,
     monthly_grace_days: int = 7,
+    monthly_start_period: str | None = DEFAULT_MONTHLY_START_PERIOD,
 ) -> DigestRunResult:
     return run_stats_digest(
         kind=kind,
@@ -293,6 +296,7 @@ def _run(
         report_out=report_out,
         image_out=image_out,
         monthly_grace_days=monthly_grace_days,
+        monthly_start_period=monthly_start_period,
     )
 
 
@@ -1116,6 +1120,7 @@ def test_auto_publishes_weekly_and_monthly_when_both_are_ready(tmp_path: Path) -
     result = _run(
         now=DEC1_1000,  # Tuesday Dec 1: W48 catch-up + monthly day-1 window both open
         kind="auto",
+        monthly_start_period=None,  # exercise the pre-cutoff generic auto algorithm
         state_dir=state_dir,
         source=source,
         tg=tg,
@@ -1163,6 +1168,7 @@ def test_auto_publishes_weekly_and_waits_for_partial_month(tmp_path: Path) -> No
     result = _run(
         now=DEC1_1000,
         kind="auto",
+        monthly_start_period=None,
         state_dir=state_dir,
         source=source,
         tg=tg,
@@ -1199,7 +1205,14 @@ def test_auto_skips_weekly_after_window_while_monthly_waits(tmp_path: Path) -> N
     alert = FakeTelegram()
 
     result = _run(
-        now=when, kind="auto", state_dir=state_dir, source=source, tg=tg, fb=fb, alert=alert
+        now=when,
+        kind="auto",
+        monthly_start_period=None,
+        state_dir=state_dir,
+        source=source,
+        tg=tg,
+        fb=fb,
+        alert=alert,
     )
 
     assert result.exit_code == 0
@@ -1229,6 +1242,109 @@ def test_auto_skips_weekly_after_window_while_monthly_waits(tmp_path: Path) -> N
     assert weekly_only.report["result"] == "skipped"
     assert len(weekly_only.report["items"]) == 1
     assert weekly_only.report["items"][0]["state"] == "skipped_outside_window"
+
+
+def test_auto_skips_month_before_bootstrap_cutoff_without_fetch_or_alert(
+    tmp_path: Path,
+) -> None:
+    state_dir = tmp_path / "state"
+    # Deliberately no monthly payload in the source: a fetch would produce a
+    # missing-source alert, while the cutoff must skip before fetching.
+    source = make_source({("weekly", WEEKLY_W48): weekly_payload(WEEKLY_W48)})
+    tg = FakeTelegram()
+    fb = FakeFacebook()
+    alert = FakeTelegram()
+
+    result = _run(
+        now=DEC1_1000,
+        kind="auto",
+        state_dir=state_dir,
+        source=source,
+        tg=tg,
+        fb=fb,
+        alert=alert,
+        monthly_start_period="2026-12",
+    )
+
+    assert result.exit_code == 0
+    assert result.report["result"] == "ok"
+    assert result.report["monthly_start_period"] == "2026-12"
+    assert [(item["kind"], item["period"], item["state"]) for item in result.report["items"]] == [
+        ("weekly", WEEKLY_W48, "published"),
+        ("monthly", MONTHLY_NOV, "skipped_before_bootstrap"),
+    ]
+    assert result.report["items"][1]["gate"] is None
+    assert result.report["items"][1]["alerts"] == []
+    assert alert.messages == []
+    state = load_digest_state(state_dir / "digest-state.json")
+    assert state["last_weekly"] == WEEKLY_W48
+    assert state["last_monthly"] is None
+    assert [record["kind"] for record in state["publications"]] == ["weekly"]
+
+
+def test_auto_month_at_or_after_bootstrap_cutoff_is_evaluated(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state"
+    source = make_source(
+        {
+            ("weekly", WEEKLY_W48): weekly_payload(WEEKLY_W48),
+            ("monthly", MONTHLY_NOV): monthly_payload(complete=True),
+        }
+    )
+    tg = FakeTelegram()
+    fb = FakeFacebook()
+
+    result = _run(
+        now=DEC1_1000,
+        kind="auto",
+        state_dir=state_dir,
+        source=source,
+        tg=tg,
+        fb=fb,
+        monthly_start_period="2026-11",  # cutoff is inclusive: 2026-11 is evaluated
+    )
+
+    assert result.exit_code == 0
+    assert [(item["kind"], item["state"]) for item in result.report["items"]] == [
+        ("weekly", "published"),
+        ("monthly", "published"),
+    ]
+    state = load_digest_state(state_dir / "digest-state.json")
+    assert state["last_monthly"] == MONTHLY_NOV
+
+
+def test_explicit_monthly_period_ignores_bootstrap_cutoff(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state"
+    source = make_source({("monthly", MONTHLY_NOV): monthly_payload(complete=True)})
+    result = _run(
+        now=DEC1_1000,
+        kind="monthly",
+        period=MONTHLY_NOV,
+        state_dir=state_dir,
+        source=source,
+        tg=FakeTelegram(),
+        fb=FakeFacebook(),
+        monthly_start_period="2026-12",
+    )
+    assert result.exit_code == 0
+    assert result.report["items"][0]["state"] == "published"
+
+
+def test_invalid_bootstrap_cutoff_fails_without_touching_state(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state"
+    result = _run(
+        now=DEC1_1000,
+        kind="auto",
+        state_dir=state_dir,
+        source=make_source({}),
+        monthly_start_period="not-a-month",
+    )
+    assert result.exit_code == 1
+    assert result.report["result"] == "failed"
+    assert result.report["items"][0]["state"] == "failed"
+    assert "invalid monthly start period" in result.report["items"][0]["reason"]
+    assert not (state_dir / "digest-state.json").exists()
+    assert normalize_monthly_start_period("") is None
+    assert normalize_monthly_start_period(" 2026-12 ") == "2026-12"
 
 
 # --------------------------------------------------------------------------- #

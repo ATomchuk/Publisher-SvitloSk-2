@@ -29,6 +29,12 @@ Semantics at a glance
   on/after the deadline the item is ``blocked`` with one deduped alert.  A
   complete month may still be published after the window (catch-up) when the
   gate passes.
+* Bootstrap cutoff (``monthly_start_period``, default ``2026-12``): in automatic
+  mode an expected month earlier than the cutoff is reported as
+  ``skipped_before_bootstrap`` and is never fetched, alerted or written.  The
+  cutoff is ignored for explicit ``--period``/``--kind monthly`` runs and can
+  be disabled by passing an empty value/``None``.  This keeps legacy pre-launch
+  months (for example missing 2026-11) from turning weekly ``auto`` runs red.
 * Exit code 0 for result ``ok``/``waiting_for_complete_month``/``skipped``/
   ``dry_run``; 1 for ``blocked``/``failed`` (integrity/gate errors, monthly
   deadline miss, channel failures, unknown outcomes, corrupt/unwritable state).
@@ -83,6 +89,7 @@ from publisher.timectx import KYIV, RunContext, iso
 REPORT_SCHEMA_VERSION = 1
 REPORT_FILENAME = "stats-digest-report.json"
 DEFAULT_MONTHLY_GRACE_DAYS = 7
+DEFAULT_MONTHLY_START_PERIOD = "2026-12"
 DIGEST_KINDS: tuple[str, ...] = ("auto", "weekly", "monthly")
 #: Result strings that map to process exit code 0 (``ok`` covers published,
 #: replaced, already-published, post-publication observation and skipped mixes).
@@ -113,6 +120,20 @@ def normalize_now(now: datetime) -> datetime:
     if now.tzinfo is None:
         return now.replace(tzinfo=KYIV)
     return now.astimezone(KYIV)
+
+
+def normalize_monthly_start_period(value: str | None) -> str | None:
+    """Normalize the automatic-monthly bootstrap cutoff (``YYYY-MM`` or ``None``)."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    if _MONTH_PERIOD_RE.fullmatch(text) is None:
+        raise ValueError(
+            f"invalid monthly start period {value!r}: expected YYYY-MM or an empty value"
+        )
+    return text
 
 
 def publish_window(kind: StatsKind, period: str) -> tuple[datetime, datetime]:
@@ -451,6 +472,7 @@ def _run_item(
     image_out: Path | None,
     multiple_targets: bool,
     monthly_grace_days: int,
+    monthly_start_period: str | None,
 ) -> dict[str, Any]:
     """Evaluate, gate and (unless dry-run) publish one digest period."""
     configured = configured_channels(telegram_client, facebook_client)
@@ -463,6 +485,26 @@ def _run_item(
 
     def record_view() -> dict[str, dict[str, Any]]:
         return channel_view(record, configured=configured, dry_run=dry_run)
+
+    # ---- auto monthly bootstrap cutoff --------------------------------- #
+    if (
+        kind == "monthly"
+        and automatic
+        and record is None
+        and monthly_start_period is not None
+        and period < monthly_start_period
+    ):
+        return _item(
+            kind=kind,
+            period=period,
+            item_state="skipped_before_bootstrap",
+            reason=(
+                f"monthly {period} predates auto bootstrap cutoff {monthly_start_period}; "
+                "skipped without fetch or alert"
+            ),
+            channels=record_view(),
+            window=window,
+        )
 
     # ---- window / catch-up decision ------------------------------------ #
     evaluate = True
@@ -767,6 +809,7 @@ def run_stats_digest(
     report_out: Path | None = None,
     image_out: Path | None = None,
     monthly_grace_days: int = DEFAULT_MONTHLY_GRACE_DAYS,
+    monthly_start_period: str | None = DEFAULT_MONTHLY_START_PERIOD,
 ) -> DigestRunResult:
     """Run the stats-digest pipeline once and return its report and exit code.
 
@@ -783,6 +826,12 @@ def run_stats_digest(
     dry_run = bool(dry_run)
     force = bool(force)
     replace = bool(replace)
+    monthly_start_error: str | None = None
+    try:
+        normalized_start_period = normalize_monthly_start_period(monthly_start_period)
+    except ValueError as exc:
+        monthly_start_error = str(exc)
+        normalized_start_period = None
 
     report: dict[str, Any] = {
         "schema_version": REPORT_SCHEMA_VERSION,
@@ -797,6 +846,7 @@ def run_stats_digest(
         "force": force,
         "replace": replace,
         "monthly_grace_days": int(monthly_grace_days),
+        "monthly_start_period": normalized_start_period,
         "result": "failed",
         "exit_code": 1,
         "last_weekly": None,
@@ -810,6 +860,8 @@ def run_stats_digest(
     state: dict[str, Any] | None = None
 
     try:
+        if monthly_start_error is not None:
+            raise ValueError(monthly_start_error)
         targets, automatic = resolve_targets(kind, period, now_kyiv.date())
     except ValueError as exc:
         items.append(
@@ -848,6 +900,11 @@ def run_stats_digest(
                 )
         else:
             multiple_targets = len(targets) > 1
+            # The bootstrap cutoff is an automatic-selection guard only:
+            # explicit --kind monthly or --period requests are never filtered.
+            bootstrap_cutoff = (
+                normalized_start_period if str(kind) == "auto" and period is None else None
+            )
             for target_kind, target_period in targets:
                 items.append(
                     _run_item(
@@ -869,6 +926,7 @@ def run_stats_digest(
                         image_out=image_out,
                         multiple_targets=multiple_targets,
                         monthly_grace_days=monthly_grace_days,
+                        monthly_start_period=bootstrap_cutoff,
                     )
                 )
 
