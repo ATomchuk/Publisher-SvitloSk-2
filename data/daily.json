@@ -104,14 +104,14 @@
         {
           "events": [
             {
-              "end_time": "21:25",
+              "end_time": "19:15",
               "ends_after_day": false,
-              "ends_at": "2026-12-23T21:25:00+02:00",
-              "id": "em-UA68040390190072798-20261223T1525-3b6a84",
-              "start_time": "15:25",
-              "starts_at": "2026-12-23T15:25:00+02:00",
+              "ends_at": "2026-12-23T19:15:00+02:00",
+              "id": "em-UA68040390190072798-20261223T1315-3b6a84",
+              "start_time": "13:15",
+              "starts_at": "2026-12-23T13:15:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Леніна",
                 "вул. Мирна",
@@ -128,12 +128,12 @@
               "type": "emergency"
             },
             {
-              "end_time": "19:15",
+              "end_time": "21:25",
               "ends_after_day": false,
-              "ends_at": "2026-12-23T19:15:00+02:00",
-              "id": "em-UA68040390190072798-20261223T1315-3b6a84",
-              "start_time": "13:15",
-              "starts_at": "2026-12-23T13:15:00+02:00",
+              "ends_at": "2026-12-23T21:25:00+02:00",
+              "id": "em-UA68040390190072798-20261223T1525-3b6a84",
+              "start_time": "15:25",
+              "starts_at": "2026-12-23T15:25:00+02:00",
               "starts_before_day": false,
               "state": "restored",
               "streets": [
@@ -159,14 +159,14 @@
         {
           "events": [
             {
-              "end_time": "21:25",
+              "end_time": "19:15",
               "ends_after_day": false,
-              "ends_at": "2026-12-23T21:25:00+02:00",
-              "id": "em-UA68040390230066077-20261223T1525-39d1a9",
-              "start_time": "15:25",
-              "starts_at": "2026-12-23T15:25:00+02:00",
+              "ends_at": "2026-12-23T19:15:00+02:00",
+              "id": "em-UA68040390230066077-20261223T1315-39d1a9",
+              "start_time": "13:15",
+              "starts_at": "2026-12-23T13:15:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Дружби",
                 "вул. Козацька",
@@ -183,12 +183,12 @@
               "type": "emergency"
             },
             {
-              "end_time": "19:15",
+              "end_time": "21:25",
               "ends_after_day": false,
-              "ends_at": "2026-12-23T19:15:00+02:00",
-              "id": "em-UA68040390230066077-20261223T1315-39d1a9",
-              "start_time": "13:15",
-              "starts_at": "2026-12-23T13:15:00+02:00",
+              "ends_at": "2026-12-23T21:25:00+02:00",
+              "id": "em-UA68040390230066077-20261223T1525-39d1a9",
+              "start_time": "15:25",
+              "starts_at": "2026-12-23T15:25:00+02:00",
               "starts_before_day": false,
               "state": "restored",
               "streets": [
@@ -433,14 +433,14 @@
         {
           "events": [
             {
-              "end_time": "21:25",
+              "end_time": "19:15",
               "ends_after_day": false,
-              "ends_at": "2026-12-23T21:25:00+02:00",
-              "id": "em-UA68040390560094489-20261223T1525-2e72b0",
-              "start_time": "15:25",
-              "starts_at": "2026-12-23T15:25:00+02:00",
+              "ends_at": "2026-12-23T19:15:00+02:00",
+              "id": "em-UA68040390560094489-20261223T1315-2e72b0",
+              "start_time": "13:15",
+              "starts_at": "2026-12-23T13:15:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Барвінкова",
                 "вул. Квітнева",
@@ -454,12 +454,12 @@
               "type": "emergency"
             },
             {
-              "end_time": "19:15",
+              "end_time": "21:25",
               "ends_after_day": false,
-              "ends_at": "2026-12-23T19:15:00+02:00",
-              "id": "em-UA68040390560094489-20261223T1315-2e72b0",
-              "start_time": "13:15",
-              "starts_at": "2026-12-23T13:15:00+02:00",
+              "ends_at": "2026-12-23T21:25:00+02:00",
+              "id": "em-UA68040390560094489-20261223T1525-2e72b0",
+              "start_time": "15:25",
+              "starts_at": "2026-12-23T15:25:00+02:00",
               "starts_before_day": false,
               "state": "restored",
               "streets": [
@@ -482,14 +482,14 @@
         {
           "events": [
             {
-              "end_time": "21:25",
+              "end_time": "19:15",
               "ends_after_day": false,
-              "ends_at": "2026-12-23T21:25:00+02:00",
-              "id": "em-UA68040390570015583-20261223T1525-dde6e1",
-              "start_time": "15:25",
-              "starts_at": "2026-12-23T15:25:00+02:00",
+              "ends_at": "2026-12-23T19:15:00+02:00",
+              "id": "em-UA68040390570015583-20261223T1315-dde6e1",
+              "start_time": "13:15",
+              "starts_at": "2026-12-23T13:15:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Зарічна",
                 "вул. Климбівка",
@@ -505,12 +505,12 @@
               "type": "emergency"
             },
             {
-              "end_time": "19:15",
+              "end_time": "21:25",
               "ends_after_day": false,
-              "ends_at": "2026-12-23T19:15:00+02:00",
-              "id": "em-UA68040390570015583-20261223T1315-dde6e1",
-              "start_time": "13:15",
-              "starts_at": "2026-12-23T13:15:00+02:00",
+              "ends_at": "2026-12-23T21:25:00+02:00",
+              "id": "em-UA68040390570015583-20261223T1525-dde6e1",
+              "start_time": "15:25",
+              "starts_at": "2026-12-23T15:25:00+02:00",
               "starts_before_day": false,
               "state": "restored",
               "streets": [
@@ -535,14 +535,14 @@
         {
           "events": [
             {
-              "end_time": "21:25",
+              "end_time": "19:15",
               "ends_after_day": false,
-              "ends_at": "2026-12-23T21:25:00+02:00",
-              "id": "em-UA68040390650033566-20261223T1525-eade55",
-              "start_time": "15:25",
-              "starts_at": "2026-12-23T15:25:00+02:00",
+              "ends_at": "2026-12-23T19:15:00+02:00",
+              "id": "em-UA68040390650033566-20261223T1315-eade55",
+              "start_time": "13:15",
+              "starts_at": "2026-12-23T13:15:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Зарічна",
                 "вул. Колгоспна",
@@ -555,12 +555,12 @@
               "type": "emergency"
             },
             {
-              "end_time": "19:15",
+              "end_time": "21:25",
               "ends_after_day": false,
-              "ends_at": "2026-12-23T19:15:00+02:00",
-              "id": "em-UA68040390650033566-20261223T1315-eade55",
-              "start_time": "13:15",
-              "starts_at": "2026-12-23T13:15:00+02:00",
+              "ends_at": "2026-12-23T21:25:00+02:00",
+              "id": "em-UA68040390650033566-20261223T1525-eade55",
+              "start_time": "15:25",
+              "starts_at": "2026-12-23T15:25:00+02:00",
               "starts_before_day": false,
               "state": "restored",
               "streets": [
@@ -623,5 +623,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-23T15:32:55.708291+02:00"
+  "updated_at": "2026-12-23T16:03:06.158637+02:00"
 }
