@@ -592,6 +592,32 @@
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-24T17:00:00+02:00",
+              "id": "pl-UA68040390010084208-20261224T0900-7c8db3",
+              "start_time": "09:00",
+              "starts_at": "2026-12-24T09:00:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Велика Закузьминська",
+                "вул. Свободи",
+                "вул. Ченцових",
+                "пров. Їжакевича",
+                "пров. Свободи"
+              ],
+              "time_status": "scheduled",
+              "type": "planned"
+            }
+          ],
+          "id": "UA68040390010084208",
+          "name": "м. Старокостянтинів",
+          "type": "administrative_center"
+        },
+        {
+          "events": [
+            {
+              "end_time": "17:00",
+              "ends_after_day": false,
+              "ends_at": "2026-12-24T17:00:00+02:00",
               "id": "pl-UA68040390390071245-20261224T0900-556778",
               "start_time": "09:00",
               "starts_at": "2026-12-24T09:00:00+02:00",
@@ -623,5 +649,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-23T16:03:06.158637+02:00"
+  "updated_at": "2026-12-23T16:21:31.311862+02:00"
 }
