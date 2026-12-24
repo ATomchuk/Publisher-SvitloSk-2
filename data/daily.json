@@ -18,7 +18,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-24T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Велика Закузьминська",
                 "вул. Свободи",
@@ -179,7 +179,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-24T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Діброва",
                 "вул. Кооперативна",
@@ -255,5 +255,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-24T08:03:00.493709+02:00"
+  "updated_at": "2026-12-24T11:21:13.521617+02:00"
 }
