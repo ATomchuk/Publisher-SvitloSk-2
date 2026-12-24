@@ -37,14 +37,14 @@
         {
           "events": [
             {
-              "end_time": "17:00",
+              "end_time": "07:59",
               "ends_after_day": false,
-              "ends_at": "2026-12-24T17:00:00+02:00",
-              "id": "em-UA68040390040075077-20261224T0755-c0e323",
-              "start_time": "07:55",
-              "starts_at": "2026-12-24T07:55:00+02:00",
+              "ends_at": "2026-12-24T07:59:00+02:00",
+              "id": "em-UA68040390040075077-20261224T0159-c0e323",
+              "start_time": "01:59",
+              "starts_at": "2026-12-24T01:59:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Зарічна",
                 "вул. Молодіжна",
@@ -55,14 +55,14 @@
               "type": "emergency"
             },
             {
-              "end_time": "07:59",
+              "end_time": "17:00",
               "ends_after_day": false,
-              "ends_at": "2026-12-24T07:59:00+02:00",
-              "id": "em-UA68040390040075077-20261224T0159-c0e323",
-              "start_time": "01:59",
-              "starts_at": "2026-12-24T01:59:00+02:00",
+              "ends_at": "2026-12-24T17:00:00+02:00",
+              "id": "em-UA68040390040075077-20261224T0755-c0e323",
+              "start_time": "07:55",
+              "starts_at": "2026-12-24T07:55:00+02:00",
               "starts_before_day": false,
-              "state": "completed",
+              "state": "restored",
               "streets": [
                 "вул. Зарічна",
                 "вул. Молодіжна",
@@ -80,14 +80,14 @@
         {
           "events": [
             {
-              "end_time": "17:00",
+              "end_time": "07:59",
               "ends_after_day": false,
-              "ends_at": "2026-12-24T17:00:00+02:00",
-              "id": "em-UA68040390050060240-20261224T0755-c0ba58",
-              "start_time": "07:55",
-              "starts_at": "2026-12-24T07:55:00+02:00",
+              "ends_at": "2026-12-24T07:59:00+02:00",
+              "id": "em-UA68040390050060240-20261224T0159-c0ba58",
+              "start_time": "01:59",
+              "starts_at": "2026-12-24T01:59:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Польова",
                 "вул. Садова",
@@ -97,14 +97,14 @@
               "type": "emergency"
             },
             {
-              "end_time": "07:59",
+              "end_time": "17:00",
               "ends_after_day": false,
-              "ends_at": "2026-12-24T07:59:00+02:00",
-              "id": "em-UA68040390050060240-20261224T0159-c0ba58",
-              "start_time": "01:59",
-              "starts_at": "2026-12-24T01:59:00+02:00",
+              "ends_at": "2026-12-24T17:00:00+02:00",
+              "id": "em-UA68040390050060240-20261224T0755-c0ba58",
+              "start_time": "07:55",
+              "starts_at": "2026-12-24T07:55:00+02:00",
               "starts_before_day": false,
-              "state": "completed",
+              "state": "restored",
               "streets": [
                 "вул. Польова",
                 "вул. Садова",
@@ -121,14 +121,14 @@
         {
           "events": [
             {
-              "end_time": "17:00",
+              "end_time": "07:59",
               "ends_after_day": false,
-              "ends_at": "2026-12-24T17:00:00+02:00",
-              "id": "em-UA68040390200058016-20261224T0755-30ab42",
-              "start_time": "07:55",
-              "starts_at": "2026-12-24T07:55:00+02:00",
+              "ends_at": "2026-12-24T07:59:00+02:00",
+              "id": "em-UA68040390200058016-20261224T0159-30ab42",
+              "start_time": "01:59",
+              "starts_at": "2026-12-24T01:59:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Берегова",
                 "вул. Зарічна",
@@ -143,14 +143,14 @@
               "type": "emergency"
             },
             {
-              "end_time": "07:59",
+              "end_time": "17:00",
               "ends_after_day": false,
-              "ends_at": "2026-12-24T07:59:00+02:00",
-              "id": "em-UA68040390200058016-20261224T0159-30ab42",
-              "start_time": "01:59",
-              "starts_at": "2026-12-24T01:59:00+02:00",
+              "ends_at": "2026-12-24T17:00:00+02:00",
+              "id": "em-UA68040390200058016-20261224T0755-30ab42",
+              "start_time": "07:55",
+              "starts_at": "2026-12-24T07:55:00+02:00",
               "starts_before_day": false,
-              "state": "completed",
+              "state": "restored",
               "streets": [
                 "вул. Берегова",
                 "вул. Зарічна",
@@ -201,14 +201,14 @@
         {
           "events": [
             {
-              "end_time": "17:00",
+              "end_time": "07:59",
               "ends_after_day": false,
-              "ends_at": "2026-12-24T17:00:00+02:00",
-              "id": "em-UA68040390520057066-20261224T0755-0ca14b",
-              "start_time": "07:55",
-              "starts_at": "2026-12-24T07:55:00+02:00",
+              "ends_at": "2026-12-24T07:59:00+02:00",
+              "id": "em-UA68040390520057066-20261224T0159-0ca14b",
+              "start_time": "01:59",
+              "starts_at": "2026-12-24T01:59:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Грушевського",
                 "вул. Лесі Українки",
@@ -219,14 +219,14 @@
               "type": "emergency"
             },
             {
-              "end_time": "07:59",
+              "end_time": "17:00",
               "ends_after_day": false,
-              "ends_at": "2026-12-24T07:59:00+02:00",
-              "id": "em-UA68040390520057066-20261224T0159-0ca14b",
-              "start_time": "01:59",
-              "starts_at": "2026-12-24T01:59:00+02:00",
+              "ends_at": "2026-12-24T17:00:00+02:00",
+              "id": "em-UA68040390520057066-20261224T0755-0ca14b",
+              "start_time": "07:55",
+              "starts_at": "2026-12-24T07:55:00+02:00",
               "starts_before_day": false,
-              "state": "completed",
+              "state": "restored",
               "streets": [
                 "вул. Грушевського",
                 "вул. Лесі Українки",
@@ -307,5 +307,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-24T12:03:04.294126+02:00"
+  "updated_at": "2026-12-24T13:29:36.979480+02:00"
 }
