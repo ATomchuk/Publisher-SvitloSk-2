@@ -37,6 +37,84 @@
         {
           "events": [
             {
+              "end_time": "07:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-24T07:59:00+02:00",
+              "id": "em-UA68040390040075077-20261224T0159-c0e323",
+              "start_time": "01:59",
+              "starts_at": "2026-12-24T01:59:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Молодіжна",
+                "вул. Набережна",
+                "вул. Партизанська"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390040075077",
+          "name": "с. Березне",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "07:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-24T07:59:00+02:00",
+              "id": "em-UA68040390050060240-20261224T0159-c0ba58",
+              "start_time": "01:59",
+              "starts_at": "2026-12-24T01:59:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Польова",
+                "вул. Садова",
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390050060240",
+          "name": "с. Бовкуни",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "07:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-24T07:59:00+02:00",
+              "id": "em-UA68040390200058016-20261224T0159-30ab42",
+              "start_time": "01:59",
+              "starts_at": "2026-12-24T01:59:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Берегова",
+                "вул. Зарічна",
+                "вул. Молодіжна",
+                "вул. Травнева",
+                "вул. Хмельницького",
+                "вул. Хмельницького Б.",
+                "вул. Шевченка",
+                "вул. Шевченка Тараса"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390200058016",
+          "name": "с. Драчі",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-24T17:00:00+02:00",
@@ -62,6 +140,31 @@
           "id": "UA68040390390071245",
           "name": "с. Малий Чернятин",
           "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "07:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-24T07:59:00+02:00",
+              "id": "em-UA68040390520057066-20261224T0159-0ca14b",
+              "start_time": "01:59",
+              "starts_at": "2026-12-24T01:59:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Грушевського",
+                "вул. Лесі Українки",
+                "вул. Мазепи",
+                "вул. Франка"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390520057066",
+          "name": "с. Пихтії",
+          "type": "starostynskyi_okrug"
         }
       ],
       "status": "ready"
@@ -77,5 +180,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-24T00:03:58.406631+02:00"
+  "updated_at": "2026-12-24T04:03:05.068564+02:00"
 }
