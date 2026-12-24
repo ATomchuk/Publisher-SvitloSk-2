@@ -363,6 +363,10 @@ def _boundary_weekly() -> dict[str, Any]:
         unmatched_by_street=[],
     )
     payload["gpv"]["affected_houses_week"] = 1
+    if isinstance(payload["gpv"].get("houses_by_subqueue"), dict):
+        payload["gpv"]["houses_by_subqueue"] = {
+            sq: 1 for sq in payload["gpv"]["houses_by_subqueue"]
+        }
     return payload
 
 
@@ -977,3 +981,55 @@ def test_waiting_monthly_draft_is_authentic_but_gate_blocks_publication() -> Non
     assert not decision.passed
     assert decision.reasons == ("status: expected 'ok', got 'waiting'",)
     assert decision.as_dict()["reasons"] == ["status: expected 'ok', got 'waiting'"]
+
+
+def test_gate_validates_optional_houses_and_hours_by_subqueue_v1_3() -> None:
+    payload = _load(WEEKLY)
+    assert validate_stats_payload("weekly", "2026-W51", payload) == []
+
+    # Multi-subqueue overlap (sum > total_registry_houses) is valid.
+    assert (
+        sum(payload["gpv"]["houses_by_subqueue"].values())
+        > payload["combined"]["total_registry_houses"]
+    )
+    assert validate_stats_payload("weekly", "2026-W51", payload) == []
+
+    # Frozen pre-1.3 archive without both optional keys must still pass.
+    frozen = copy.deepcopy(payload)
+    frozen["gpv"].pop("houses_by_subqueue", None)
+    for day_row in frozen["gpv"]["days"]:
+        day_row.pop("hours_by_subqueue", None)
+    assert SchemaValidator().validate_parser("stats-weekly.schema.json", frozen) == []
+    assert validate_stats_payload("weekly", "2026-W51", frozen) == []
+
+    # Single subqueue > total_registry_houses is rejected.
+    too_many = copy.deepcopy(payload)
+    too_many["gpv"]["houses_by_subqueue"]["1.1"] = too_many["combined"]["total_registry_houses"] + 1
+    assert any(
+        "houses_by_subqueue[1.1]" in r
+        for r in validate_stats_payload("weekly", "2026-W51", too_many)
+    )
+
+    # Sum < total_registry_houses is rejected.
+    too_few = copy.deepcopy(payload)
+    too_few["gpv"]["houses_by_subqueue"] = {sq: 100 for sq in too_few["gpv"]["houses_by_subqueue"]}
+    assert any(
+        "houses_by_subqueue: sum" in r
+        for r in validate_stats_payload("weekly", "2026-W51", too_few)
+    )
+
+    # Out-of-range hours_by_subqueue (>24) is rejected.
+    bad_hour = copy.deepcopy(payload)
+    bad_hour["gpv"]["days"][0]["hours_by_subqueue"]["1.1"] = 25.0
+    assert any(
+        "hours_by_subqueue[1.1]: 25.0 exceeds 24.0" in r
+        for r in validate_stats_payload("weekly", "2026-W51", bad_hour)
+    )
+
+    # Daily hours sum mismatch with total_hours_by_subqueue is rejected.
+    bad_sum = copy.deepcopy(payload)
+    bad_sum["gpv"]["days"][0]["hours_by_subqueue"]["1.1"] += 2.0
+    assert any(
+        "gpv.days.hours_by_subqueue[1.1]" in r
+        for r in validate_stats_payload("weekly", "2026-W51", bad_sum)
+    )

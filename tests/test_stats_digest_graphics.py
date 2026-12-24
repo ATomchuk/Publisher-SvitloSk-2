@@ -565,3 +565,115 @@ def test_renderers_reject_invalid_kind_and_period(renderer: Any) -> None:
         renderer("weekly", "2026-W99", weekly)
     with pytest.raises(ValueError, match="object"):
         renderer("weekly", WEEKLY_PERIOD, ["not", "a", "mapping"])
+
+
+# ---------------------------------------------------------------------------
+# Borderless 4-card weekly series (THEME_DARK_TG + THEME_LIGHT_FB)
+# ---------------------------------------------------------------------------
+
+
+def _assert_no_overlaps(boxes: tuple[DigestTextBox, ...]) -> None:
+    for idx, first in enumerate(boxes):
+        assert first.x0 >= 36 and first.x1 <= CARD_WIDTH - 36, first
+        assert first.text.strip(), first
+        for second in boxes[idx + 1 :]:
+            overlap = (
+                first.x0 < second.x1
+                and second.x0 < first.x1
+                and first.y0 < second.y1
+                and second.y0 < first.y1
+            )
+            assert not overlap, (first, second)
+
+
+@pytest.mark.parametrize("theme_name", ["dark_tg", "light_fb"])
+def test_weekly_series_4_cards_render_deterministically_with_no_overlaps(theme_name: str) -> None:
+    theme = gfx.THEME_DARK_TG if theme_name == "dark_tg" else gfx.THEME_LIGHT_FB
+    payload = _weekly_payload()
+    first = gfx.render_weekly_series_pngs(WEEKLY_PERIOD, payload, theme=theme)
+    second = gfx.render_weekly_series_pngs(WEEKLY_PERIOD, payload, theme=theme)
+    assert first == second
+    assert [slot for slot, _png in first] == ["summary", "gpv", "outages", "okrugs"]
+    for slot, png_bytes in first:
+        assert png_bytes[:8] == b"\x89PNG\r\n\x1a\n"
+        with Image.open(io.BytesIO(png_bytes)) as img:
+            assert img.width == CARD_WIDTH
+            assert img.mode == "RGB"
+            # Background matches the chosen theme (no blinding #FFFFFF).
+            assert img.getpixel((4, 4)) == theme.bg
+            assert img.getpixel((4, 4)) != (255, 255, 255)
+        boxes = gfx.layout_weekly_card(slot, WEEKLY_PERIOD, payload, theme=theme)
+        _assert_no_overlaps(boxes)
+
+
+def test_weekly_series_bulb_silhouette_renders_pure_pillow_without_background() -> None:
+    icon = gfx._render_bulb_silhouette(42, gfx.THEME_DARK_TG.brand_orange)
+    assert icon.mode == "RGBA"
+    assert icon.height == 42
+    # Corners must be completely transparent (no square orange background!).
+    assert icon.getpixel((0, 0))[3] == 0
+    assert icon.getpixel((icon.width - 1, 0))[3] == 0
+    assert icon.getpixel((0, icon.height - 1))[3] == 0
+    # Contains opaque orange bulb pixels.
+    alpha_band = list(icon.getchannel("A").get_flattened_data())
+    assert sum(1 for a in alpha_band if a > 200) > 150
+
+
+def test_weekly_gpv_card_handles_frozen_pre13_archive_without_hours_by_subqueue() -> None:
+    frozen = _weekly_payload()
+    frozen["gpv"].pop("houses_by_subqueue", None)
+    for day_row in frozen["gpv"]["days"]:
+        day_row.pop("hours_by_subqueue", None)
+    png = gfx.render_weekly_card_png("gpv", WEEKLY_PERIOD, frozen, theme=gfx.THEME_DARK_TG)
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    boxes = gfx.layout_weekly_card("gpv", WEEKLY_PERIOD, frozen, theme=gfx.THEME_DARK_TG)
+    _assert_no_overlaps(boxes)
+    assert any(box.text == "—" for box in boxes)
+
+
+def test_weekly_cards_handle_zero_week() -> None:
+    payload = _weekly_payload()
+    payload["emergency"].update(
+        events_count=0,
+        affected_settlements=0,
+        unique_houses_week=0,
+        affected_addresses_pct=0.0,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+        peak_day=None,
+        top_settlements=[],
+    )
+    payload["planned"].update(
+        events_count=0,
+        affected_settlements=0,
+        unique_houses_week=0,
+        affected_addresses_pct=0.0,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+        peak_day=None,
+        top_settlements=[],
+    )
+    payload["gpv"]["avg_daily_outage_hours"] = 0.0
+    payload["gpv"]["avg_hours_per_affected_house"] = 0.0
+    payload["gpv"]["total_house_hours"] = 0.0
+    payload["gpv"]["total_hours_by_subqueue"] = {
+        sq: 0.0 for sq in payload["gpv"]["total_hours_by_subqueue"]
+    }
+    for day_row in payload["gpv"]["days"]:
+        day_row["avg_outage_hours"] = 0.0
+        day_row["hours_by_subqueue"] = {sq: 0.0 for sq in day_row["hours_by_subqueue"]}
+    payload["combined"].update(
+        affected_houses_week=0,
+        affected_addresses_pct=0.0,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+    )
+    for row in payload["combined"]["by_okruh"]:
+        row.update(
+            affected_houses=0,
+            affected_addresses_pct=0.0,
+            total_house_hours=0.0,
+            avg_hours_per_house=0.0,
+        )
+    for slot, _png in gfx.render_weekly_series_pngs(WEEKLY_PERIOD, payload):
+        _assert_no_overlaps(gfx.layout_weekly_card(slot, WEEKLY_PERIOD, payload))

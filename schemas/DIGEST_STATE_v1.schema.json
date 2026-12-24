@@ -85,6 +85,78 @@
         { "$ref": "#/$defs/channelUnknown" }
       ]
     },
+    "telegramSeriesPosts": {
+      "description": "Послотові результати тижневої серії Telegram (Варіант С2: 4 пости у порядку 1 -> 2 -> 3 -> 4).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "gpv", "outages", "okrugs"],
+      "properties": {
+        "summary": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/channelResult" }
+          ]
+        },
+        "gpv": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/channelResult" }
+          ]
+        },
+        "outages": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/channelResult" }
+          ]
+        },
+        "okrugs": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/channelResult" }
+          ]
+        }
+      }
+    },
+    "telegramSeriesResult": {
+      "description": "Зведений запис тижневої серії Telegram із 4 постів (зворотно-сумісне розширення DIGEST_STATE_v1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "remote_id", "posts"],
+      "properties": {
+        "status": { "enum": ["published", "partial", "unknown_outcome"] },
+        "remote_id": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1 }
+          ]
+        },
+        "published_at": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/isoDateTime" }
+          ]
+        },
+        "unknown_at": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/isoDateTime" }
+          ]
+        },
+        "posts": { "$ref": "#/$defs/telegramSeriesPosts" }
+      }
+    },
+    "telegramSeriesIds": {
+      "description": "Архівні message_id усіх 4 постів серії Telegram під час --replace.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "gpv", "outages", "okrugs"],
+      "properties": {
+        "summary": { "type": ["string", "null"], "minLength": 1 },
+        "gpv": { "type": ["string", "null"], "minLength": 1 },
+        "outages": { "type": ["string", "null"], "minLength": 1 },
+        "okrugs": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
     "postPublishChange": {
       "description": "Зміна джерела після публікації: пост не редагується, фіксуємо факт і одноразовий алерт.",
       "type": "object",
@@ -104,7 +176,13 @@
       "required": ["revision"],
       "properties": {
         "revision": { "type": "integer", "minimum": 1 },
-        "telegram": { "type": ["string", "null"], "minLength": 1 },
+        "telegram": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1 },
+            { "$ref": "#/$defs/telegramSeriesIds" }
+          ]
+        },
         "facebook": { "type": ["string", "null"], "minLength": 1 }
       }
     },
@@ -136,7 +214,8 @@
         "telegram": {
           "oneOf": [
             { "type": "null" },
-            { "$ref": "#/$defs/channelResult" }
+            { "$ref": "#/$defs/channelResult" },
+            { "$ref": "#/$defs/telegramSeriesResult" }
           ]
         },
         "facebook": {

@@ -768,3 +768,207 @@ def test_corrupt_state_is_never_overwritten_by_apply(tmp_path: Path) -> None:
     with pytest.raises(StateCorrupt):
         load_digest_state(path)
     assert path.read_text(encoding="utf-8") == "not a journal"
+
+
+# --------------------------------------------------------------------------- #
+# 4-post Telegram weekly series (Variant C2): order, notifications, stop-on-error
+# --------------------------------------------------------------------------- #
+class SeriesFakeTelegram:
+    """Tracks ``disable_notification`` and supports per-call failures."""
+
+    def __init__(
+        self,
+        *,
+        photo_ids: list[str] | None = None,
+        fail_on_call: int | None = None,
+        fail_error: Exception | None = None,
+    ) -> None:
+        self._photo_ids = list(photo_ids or [])
+        self.fail_on_call = fail_on_call
+        self.fail_error = fail_error
+        self.calls: list[tuple[bytes, str, bool]] = []
+        self.messages: list[str] = []
+
+    def send_photo(
+        self, photo_bytes: bytes, caption: str, *, disable_notification: bool = False
+    ) -> str:
+        call_num = len(self.calls) + 1
+        if self.fail_on_call == call_num and self.fail_error is not None:
+            self.fail_on_call = None
+            raise self.fail_error
+        self.calls.append((photo_bytes, caption, disable_notification))
+        if self._photo_ids:
+            return self._photo_ids.pop(0)
+        return f"tg-s-{call_num}"
+
+    def send_message(self, text: str) -> str:
+        self.messages.append(text)
+        return f"alert-{len(self.messages)}"
+
+    def edit_message(self, remote_id: str, text: str) -> None:
+        raise AssertionError("never edit")
+
+    def edit_caption(self, remote_id: str, caption: str) -> None:
+        raise AssertionError("never edit")
+
+    def pin_message(self, remote_id: str) -> None:
+        raise AssertionError("never pin")
+
+    def delete_message(self, remote_id: str) -> None:
+        raise AssertionError("never delete")
+
+
+def _series_materials() -> DigestMaterials:
+    from publisher.stats_digest_apply import TelegramPostMaterial
+
+    slots = ("summary", "gpv", "outages", "okrugs")
+    return DigestMaterials(
+        title="title",
+        telegram_caption="legacy caption",
+        facebook_text="facebook text",
+        image_png=PNG,
+        telegram_series=tuple(
+            TelegramPostMaterial(
+                slot=slot,
+                image_png=PNG + slot.encode(),
+                caption=f"caption {slot}",
+                disable_notification=(idx > 0),
+            )
+            for idx, slot in enumerate(slots)
+        ),
+    )
+
+
+def test_series_publishes_4_posts_with_silent_posts_2_to_4_and_replaces_all_ids(
+    tmp_path: Path,
+) -> None:
+    tg = SeriesFakeTelegram(photo_ids=["101", "102", "103", "104"])
+    fb = FakeFacebook(post_ids=["fb-1"])
+    alert = FakeAlert()
+
+    outcome, path = _apply(tmp_path, materials=_series_materials(), tg=tg, fb=fb, alert=alert)
+
+    assert outcome.item_state == "published"
+    assert [c[1] for c in tg.calls] == [
+        "caption summary",
+        "caption gpv",
+        "caption outages",
+        "caption okrugs",
+    ]
+    assert [c[2] for c in tg.calls] == [False, True, True, True]
+    assert fb.posts == [("facebook text", ["photo-1"])]
+    assert alert.messages == []
+
+    record = _record(path)
+    assert record["status"] == "published"
+    assert record["telegram"]["status"] == "published"
+    assert record["telegram"]["remote_id"] == "101"
+    assert {k: v["remote_id"] for k, v in record["telegram"]["posts"].items()} == {
+        "summary": "101",
+        "gpv": "102",
+        "outages": "103",
+        "okrugs": "104",
+    }
+
+    # Explicit --replace archives all 4 Telegram IDs.
+    tg2 = SeriesFakeTelegram(photo_ids=["201", "202", "203", "204"])
+    fb2 = FakeFacebook(post_ids=["fb-2"])
+    outcome2, path = _apply(
+        tmp_path,
+        revision=2,
+        sha=SHA_B,
+        materials=_series_materials(),
+        replace=True,
+        tg=tg2,
+        fb=fb2,
+        alert=FakeAlert(),
+    )
+    assert outcome2.item_state == "replaced"
+    record2 = _record(path)
+    assert record2["previous_remote_ids"] == [
+        {
+            "revision": 1,
+            "telegram": {
+                "summary": "101",
+                "gpv": "102",
+                "outages": "103",
+                "okrugs": "104",
+            },
+            "facebook": "fb-1",
+        }
+    ]
+    assert {k: v["remote_id"] for k, v in record2["telegram"]["posts"].items()} == {
+        "summary": "201",
+        "gpv": "202",
+        "outages": "203",
+        "okrugs": "204",
+    }
+
+
+def test_series_stops_immediately_on_failed_slot_and_catches_up_in_order(
+    tmp_path: Path,
+) -> None:
+    tg = SeriesFakeTelegram(
+        photo_ids=["101"],
+        fail_on_call=2,
+        fail_error=TelegramApiError(500, "boom on gpv"),
+    )
+    fb = FakeFacebook(post_ids=["fb-1"])
+    alert = FakeAlert()
+
+    outcome, path = _apply(tmp_path, materials=_series_materials(), tg=tg, fb=fb, alert=alert)
+
+    assert outcome.item_state == "partial"
+    # Slot 1 sent, slot 2 failed -> slots 3 and 4 MUST NOT be sent out of order!
+    assert [c[1] for c in tg.calls] == ["caption summary"]
+    assert len(alert.messages) == 1
+    assert "telegram:gpv" in alert.messages[0]
+    record = _record(path)
+    assert record["telegram"]["status"] == "partial"
+    assert record["telegram"]["posts"]["summary"]["remote_id"] == "101"
+    assert record["telegram"]["posts"]["gpv"] is None
+    assert record["telegram"]["posts"]["outages"] is None
+    assert record["telegram"]["posts"]["okrugs"] is None
+    assert record["facebook"]["remote_id"] == "fb-1"
+
+    # Next run resumes strictly from slot 2 -> 3 -> 4; slot 1 and FB are NOT resent.
+    tg2 = SeriesFakeTelegram(photo_ids=["102", "103", "104"])
+    fb2 = FakeFacebook()
+    alert2 = FakeAlert()
+    outcome2, path = _apply(tmp_path, materials=_series_materials(), tg=tg2, fb=fb2, alert=alert2)
+
+    assert outcome2.item_state == "published"
+    assert [c[1] for c in tg2.calls] == ["caption gpv", "caption outages", "caption okrugs"]
+    assert [c[2] for c in tg2.calls] == [True, True, True]
+    assert fb2.posts == []
+    assert alert2.messages == []
+    assert _record(path)["status"] == "published"
+
+
+def test_series_stops_on_unknown_outcome_and_never_resends(tmp_path: Path) -> None:
+    tg = SeriesFakeTelegram(
+        photo_ids=["101"],
+        fail_on_call=2,
+        fail_error=TelegramUnknownOutcome("timeout on gpv"),
+    )
+    alert = FakeAlert()
+
+    outcome, path = _apply(tmp_path, materials=_series_materials(), tg=tg, fb=None, alert=alert)
+
+    assert outcome.item_state == "unknown_outcome"
+    assert [c[1] for c in tg.calls] == ["caption summary"]
+    assert len(alert.messages) == 1
+    assert "telegram:gpv" in alert.messages[0]
+    record = _record(path)
+    assert record["telegram"]["status"] == "unknown_outcome"
+    assert record["telegram"]["posts"]["gpv"]["status"] == "unknown_outcome"
+    assert record["telegram"]["posts"]["outages"] is None
+    assert record["telegram"]["posts"]["okrugs"] is None
+
+    # Next run must NOT resend slot 2 or jump to slots 3/4.
+    tg2 = SeriesFakeTelegram()
+    alert2 = FakeAlert()
+    outcome2, _path = _apply(tmp_path, materials=_series_materials(), tg=tg2, fb=None, alert=alert2)
+    assert outcome2.item_state == "unknown_outcome"
+    assert tg2.calls == []
+    assert alert2.messages == []

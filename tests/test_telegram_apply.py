@@ -1085,3 +1085,29 @@ def test_finalize_day_builds_full_history_from_day_log() -> None:
     ]
     assert planned and planned[0]["op_state"] == "archived"
     assert outcome.created >= 1
+
+
+def test_real_telegram_client_send_photo_disable_notification() -> None:
+    captured: list[dict[str, Any]] = []
+
+    class _FakeResp:
+        status_code = 200
+
+        def json(self) -> dict[str, Any]:
+            return {"ok": True, "result": {"message_id": 555}}
+
+    class _FakeSession:
+        def post(self, url: str, **kwargs: Any) -> _FakeResp:
+            captured.append({"url": url, "data": dict(kwargs.get("data") or {})})
+            return _FakeResp()
+
+    client = RealTelegramClient(
+        "tok",
+        "-1001",
+        session=_FakeSession(),  # type: ignore[arg-type]
+        min_interval_s=0.0,
+    )
+    assert client.send_photo(b"png", "cap1") == "555"
+    assert "disable_notification" not in captured[0]["data"]
+    assert client.send_photo(b"png", "cap2", disable_notification=True) == "555"
+    assert captured[1]["data"]["disable_notification"] == "true"

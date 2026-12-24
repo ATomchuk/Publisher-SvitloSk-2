@@ -208,7 +208,33 @@
         "date": { "type": "string", "format": "date" },
         "data_available": { "type": "boolean" },
         "canceled": { "type": "boolean" },
-        "avg_outage_hours": { "type": ["number", "null"], "minimum": 0, "maximum": 24 }
+        "avg_outage_hours": { "type": ["number", "null"], "minimum": 0, "maximum": 24 },
+        "hours_by_subqueue": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "1.1",
+                "1.2",
+                "2.1",
+                "2.2",
+                "3.1",
+                "3.2",
+                "4.1",
+                "4.2",
+                "5.1",
+                "5.2",
+                "6.1",
+                "6.2"
+              ],
+              "patternProperties": {
+                "^[1-6]\\.[12]$": { "type": "number", "minimum": 0, "maximum": 24 }
+              }
+            }
+          ]
+        }
       }
     },
     "gpvMonthlyStats": {
@@ -252,6 +278,32 @@
               ],
               "patternProperties": {
                 "^[1-6]\\.[12]$": { "type": "number", "minimum": 0 }
+              }
+            }
+          ]
+        },
+        "houses_by_subqueue": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "1.1",
+                "1.2",
+                "2.1",
+                "2.2",
+                "3.1",
+                "3.2",
+                "4.1",
+                "4.2",
+                "5.1",
+                "5.2",
+                "6.1",
+                "6.2"
+              ],
+              "patternProperties": {
+                "^[1-6]\\.[12]$": { "type": "integer", "minimum": 0 }
               }
             }
           ]

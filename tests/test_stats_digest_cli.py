@@ -79,10 +79,14 @@ def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
 class FakeTelegramClient:
     def __init__(self) -> None:
         self.photos: list[tuple[bytes, str]] = []
+        self.photo_silent: list[bool] = []
         self.messages: list[str] = []
 
-    def send_photo(self, photo_bytes: bytes, caption: str) -> str:
+    def send_photo(
+        self, photo_bytes: bytes, caption: str, *, disable_notification: bool = False
+    ) -> str:
         self.photos.append((photo_bytes, caption))
+        self.photo_silent.append(disable_notification)
         return f"tg-{len(self.photos)}"
 
     def send_message(self, text: str) -> str:
@@ -291,13 +295,19 @@ def test_cli_dry_run_on_fixtures_writes_report_and_image_but_no_state(
     assert item["channels"]["telegram"]["state"] == "not_configured"
     assert item["channels"]["facebook"]["state"] == "not_configured"
     assert item["alerts"] == []
-    assert item["image_out"] == str(image_out)
-
-    assert image_out.exists()
-    image_bytes = image_out.read_bytes()
-    assert image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
-    with Image.open(io.BytesIO(image_bytes)) as image:
-        assert image.size == (1080, 1350)
+    expected_files = [
+        image_out.with_name(f"card-{idx}-{slot}.png")
+        for idx, slot in enumerate(("summary", "gpv", "outages", "okrugs"), start=1)
+    ]
+    assert item["image_out"] == str(expected_files[0])
+    assert item["image_outs"] == [str(path) for path in expected_files]
+    for path in expected_files:
+        assert path.exists()
+        image_bytes = path.read_bytes()
+        assert image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+        with Image.open(io.BytesIO(image_bytes)) as image:
+            assert image.width == 1080
+            assert image.mode == "RGB"
 
 
 def test_cli_dry_run_without_explicit_outputs_writes_nothing(
@@ -567,7 +577,8 @@ def test_cli_live_run_builds_clients_from_env_and_publishes(
     assert facebook_args == [("page-123", "page-token", "v19.0")]
     post_client, alert_client = telegram_clients
     facebook_client = facebook_clients[0]
-    assert len(post_client.photos) == 1 and post_client.messages == []
+    assert len(post_client.photos) == 4 and post_client.messages == []
+    assert post_client.photo_silent == [False, True, True, True]
     assert len(facebook_client.uploads) == 1 and len(facebook_client.posts) == 1
     assert alert_client.messages == []
 
@@ -576,6 +587,11 @@ def test_cli_live_run_builds_clients_from_env_and_publishes(
     assert state["last_weekly"] == WEEKLY_W51
     assert state["publications"][0]["status"] == "published"
     assert state["publications"][0]["telegram"]["remote_id"] == "tg-1"
+    assert state["publications"][0]["telegram"]["status"] == "published"
+    assert {
+        slot: entry["remote_id"]
+        for slot, entry in state["publications"][0]["telegram"]["posts"].items()
+    } == {"summary": "tg-1", "gpv": "tg-2", "outages": "tg-3", "okrugs": "tg-4"}
     assert state["publications"][0]["facebook"]["remote_id"] == "fb-1"
     report_path = state_dir / "stats-digest-report.json"
     assert report_path.exists()

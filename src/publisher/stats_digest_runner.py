@@ -59,7 +59,11 @@ from publisher.digest_state import (
 )
 from publisher.errors import PublisherError, StateCorrupt
 from publisher.facebook_client import FacebookClient
-from publisher.graphics.stats_digest import render_stats_digest_png
+from publisher.graphics.stats_digest import (
+    THEME_DARK_TG,
+    render_stats_digest_png,
+    render_weekly_series_pngs,
+)
 from publisher.messages import msg
 from publisher.stats_digest import (
     evaluate_quality_gate,
@@ -70,6 +74,7 @@ from publisher.stats_digest import (
 from publisher.stats_digest_apply import (
     UNKNOWN_OUTCOME,
     DigestMaterials,
+    TelegramPostMaterial,
     alert_text,
     apply_digest,
     channel_view,
@@ -81,7 +86,7 @@ from publisher.stats_digest_apply import (
     monthly_overdue_alert_key,
     needs_materials,
 )
-from publisher.stats_digest_materials import build_digest_texts
+from publisher.stats_digest_materials import build_digest_texts, build_weekly_telegram_posts
 from publisher.stats_source import StatsDatasetResult, StatsKind, StatsSource
 from publisher.telegram_client import TelegramTextClient
 from publisher.timectx import KYIV, RunContext, iso
@@ -292,11 +297,25 @@ def _source_revision(payload: dict[str, Any] | None) -> int | None:
 def _build_materials(kind: StatsKind, period: str, payload: dict[str, Any]) -> DigestMaterials:
     texts = build_digest_texts(kind, period, payload)
     image_png = render_stats_digest_png(kind, period, payload)
+    telegram_series: tuple[TelegramPostMaterial, ...] = ()
+    if kind == "weekly":
+        tg_posts = build_weekly_telegram_posts(period, payload)
+        tg_pngs = dict(render_weekly_series_pngs(period, payload, theme=THEME_DARK_TG))
+        telegram_series = tuple(
+            TelegramPostMaterial(
+                slot=post.slot,
+                image_png=tg_pngs[post.slot],
+                caption=post.caption,
+                disable_notification=(index > 0),
+            )
+            for index, post in enumerate(tg_posts)
+        )
     return DigestMaterials(
         title=texts.title,
         telegram_caption=texts.telegram_caption,
         facebook_text=texts.facebook_text,
         image_png=image_png,
+        telegram_series=telegram_series,
     )
 
 
@@ -313,6 +332,27 @@ def image_target(image_out: Path, kind: StatsKind, period: str, *, multiple: boo
             return target.with_name(f"{target.stem}-{kind}-{period}.png")
         return target
     return target / f"{kind}-{period}.png"
+
+
+def series_image_targets(
+    image_out: Path,
+    kind: StatsKind,
+    period: str,
+    slots: tuple[str, ...],
+    *,
+    multiple: bool,
+) -> list[Path]:
+    """Resolve ``--image-out`` to N PNG paths for a multi-post weekly series."""
+    target = Path(image_out)
+    if target.suffix.lower() == ".png" and not target.is_dir():
+        stem = f"{target.stem}-{kind}-{period}" if multiple else target.stem
+        return [
+            target.with_name(f"{stem}-{index}-{slot}.png")
+            for index, slot in enumerate(slots, start=1)
+        ]
+    return [
+        target / f"{kind}-{period}-{index}-{slot}.png" for index, slot in enumerate(slots, start=1)
+    ]
 
 
 def _write_image(target: Path, data: bytes) -> str | None:
@@ -379,6 +419,7 @@ def _item(
     window: dict[str, Any] | None = None,
     state_changed: bool = False,
     image_out: str | None = None,
+    image_outs: list[str] | None = None,
     error: str | None = None,
 ) -> dict[str, Any]:
     return {
@@ -396,6 +437,7 @@ def _item(
         "window": window,
         "state_changed": state_changed,
         "image_out": image_out,
+        "image_outs": image_outs if image_outs is not None else [],
         "error": error,
     }
 
@@ -706,6 +748,7 @@ def _run_item(
     )
     materials: DigestMaterials | None = None
     image_written: str | None = None
+    images_written: list[str] = []
     if materials_needed or image_out is not None:
         try:
             materials = _build_materials(kind, period, payload)
@@ -737,22 +780,46 @@ def _run_item(
                 window=window,
             )
         if image_out is not None:
-            target = image_target(image_out, kind, period, multiple=multiple_targets)
-            image_error = _write_image(target, materials.image_png)
-            if image_error is not None:
-                return _item(
-                    kind=kind,
-                    period=period,
-                    item_state="failed",
-                    reason=image_error,
-                    error=image_error,
-                    gate=gate,
-                    source_sha256=source_sha256,
-                    revision=revision,
-                    channels=record_view(),
-                    window=window,
+            if materials.telegram_series:
+                slots = tuple(post.slot for post in materials.telegram_series)
+                targets = series_image_targets(
+                    image_out, kind, period, slots, multiple=multiple_targets
                 )
-            image_written = str(target)
+                for target_path, post in zip(targets, materials.telegram_series, strict=True):
+                    image_error = _write_image(target_path, post.image_png)
+                    if image_error is not None:
+                        return _item(
+                            kind=kind,
+                            period=period,
+                            item_state="failed",
+                            reason=image_error,
+                            error=image_error,
+                            gate=gate,
+                            source_sha256=source_sha256,
+                            revision=revision,
+                            channels=record_view(),
+                            window=window,
+                        )
+                    images_written.append(str(target_path))
+                image_written = images_written[0] if images_written else None
+            else:
+                target = image_target(image_out, kind, period, multiple=multiple_targets)
+                image_error = _write_image(target, materials.image_png)
+                if image_error is not None:
+                    return _item(
+                        kind=kind,
+                        period=period,
+                        item_state="failed",
+                        reason=image_error,
+                        error=image_error,
+                        gate=gate,
+                        source_sha256=source_sha256,
+                        revision=revision,
+                        channels=record_view(),
+                        window=window,
+                    )
+                image_written = str(target)
+                images_written = [image_written]
 
     # ---- apply (state machine + channel publication) --------------------- #
     outcome = apply_digest(
@@ -787,6 +854,7 @@ def _run_item(
         window=window,
         state_changed=outcome.state_changed,
         image_out=image_written,
+        image_outs=images_written,
     )
 
 

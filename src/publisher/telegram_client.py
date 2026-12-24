@@ -50,7 +50,9 @@ class TelegramTextClient(Protocol):
         """Edit an existing text post."""
         ...
 
-    def send_photo(self, photo_bytes: bytes, caption: str) -> str:
+    def send_photo(
+        self, photo_bytes: bytes, caption: str, *, disable_notification: bool = False
+    ) -> str:
         """Publish a new photo post; return its message id as string."""
         ...
 
@@ -211,14 +213,23 @@ class RealTelegramClient:
             {"chat_id": self._chat_id, "message_id": int(remote_id)},
         )
 
-    def send_photo(self, photo_bytes: bytes, caption: str) -> str:
+    def send_photo(
+        self, photo_bytes: bytes, caption: str, *, disable_notification: bool = False
+    ) -> str:
         attempts = 3
+        data: dict[str, str] = {
+            "chat_id": self._chat_id,
+            "caption": caption,
+            "parse_mode": "HTML",
+        }
+        if disable_notification:
+            data["disable_notification"] = "true"
         for attempt in range(attempts):
             self._pace()
             try:
                 response = self._session.post(
                     self._base + "sendPhoto",
-                    data={"chat_id": self._chat_id, "caption": caption, "parse_mode": "HTML"},
+                    data=data,
                     files={"photo": ("image.png", photo_bytes, "image/png")},
                     timeout=30,
                     headers={"User-Agent": "publisher-svitlosk2"},

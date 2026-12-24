@@ -1,6 +1,6 @@
 # Статистичні дайджести (`stats_digest`)
 
-> **Статус:** `implemented` · **Рішення:** ухвалено власником 2026-12-21 · **Оновлено:** 2026-12-23 · **Стан:** реалізовано 2026-12-22/23; тестовий випуск W51 опубліковано 23.12 (Telegram + Facebook); перший офіційний випуск — W52 28.12 і місячний за 2026-12 після 1.01.2027
+> **Статус:** `implemented` · **Рішення:** ухвалено власником 2026-12-21 · **Оновлено:** 2026-12-24 · **Стан:** реалізовано 2026-12-22/23 + тижнева серія Telegram із 4 безрамкових темних постів (Варіант С2, `THEME_DARK_TG`, `data_contract 1.3`) реалізовано 2026-12-24; Facebook тимчасово лишається на 1-картковій публікації (1-А)
 
 Це нормативна специфікація **модуля статистичних дайджестів** у
 `Publisher-SvitloSk-2`: тижневий і місячний випуски в наявних каналах Telegram і
@@ -108,9 +108,10 @@ Publisher не вгадує готовність за `status` чи кількі
   вітриною; помилка цілісності не дає тихого fallback; `SourceClient.USED_KEYS`
   і щоденні набори не змінюються.
 - Знімок схем — `schemas/parser/` (7 схем, включно зі `stats-weekly.schema.json`
-  і `stats-monthly.schema.json`); `CONTRACT.lock.yml` фіксує `data_contract 1.1`
-  і оновлений на `cdf6ce9` (2026-12-23; зміни 23.12 — лише описи полів, без
-  нових обовʼязкових полів).
+  і `stats-monthly.schema.json`); `CONTRACT.lock.yml` фіксує `data_contract 1.3`
+  і оновлений на `cbe755a` (2026-12-24; додано необовʼязкові
+  `gpv.houses_by_subqueue` і `gpv.days[].hours_by_subqueue`, читання через
+  `.get(...)` для сумісності із замороженими старими архівами).
 
 ## 3. Архітектура Publisher
 
@@ -497,6 +498,20 @@ Facebook-клієнта) дає елемент `failed` з `error: "no_channels"
   `51319966732`) — success, weekly `dry_run`, monthly `2026-11`
   `skipped_before_bootstrap`, exit 0; живий W51 — runs `51320289780` (partial
   Telegram), `51321198726` (catch-up success), `51321854880` (`already_published`).
+
+- **Тижнева серія Telegram (Варіант С2, 2026-12-24):** для `kind="weekly"` у
+  Telegram публікуються 4 окремі безрамкові картки `THEME_DARK_TG` (`#1E293B`,
+  чистий силует лампочки з `design/assets/etalon-bulb-path.svg` без фону,
+  футер `Джерело: аналітика SvitloSk` + `1 / 4`…`4 / 4`) у суворому порядку
+  `summary → gpv → outages → okrugs` (`disable_notification=true` для постів
+  2–4, без `reply_to_message_id`, зупинка при `failed`/`unknown_outcome` на
+  будь-якому слоті). Журнал `DIGEST_STATE_v1` розширено зворотно-сумісним
+  `telegramSeriesResult` (`posts: {summary, gpv, outages, okrugs}`).
+  Підписи живуть у `messages/uk.yml` (`stats_digest.telegram.weekly_series.*`,
+  `<blockquote>`, `2./3./4.`, без слова «фактичні» щодо ГПВ, без посилання у
+  Пості 4). Facebook тимчасово лишається на чинному 1-картковому рендерері
+  (1-А); перехід Facebook на 4-карткову світлу карусель `THEME_LIGHT_FB`
+  (`#F6F2EA`) винесено в окрему фазу. Місячний дайджест не змінювався.
 
 **Що ще не зроблено (не вважати виконаним):**
 

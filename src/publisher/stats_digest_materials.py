@@ -33,6 +33,21 @@ from publisher.telegram_materials import visible_len
 StatsKind = Literal["weekly", "monthly"]
 
 TELEGRAM_CAPTION_LIMIT = 1024
+WEEKLY_TELEGRAM_SLOTS: tuple[str, ...] = ("summary", "gpv", "outages", "okrugs")
+SUBQUEUE_ORDER: tuple[str, ...] = (
+    "1.1",
+    "1.2",
+    "2.1",
+    "2.2",
+    "3.1",
+    "3.2",
+    "4.1",
+    "4.2",
+    "5.1",
+    "5.2",
+    "6.1",
+    "6.2",
+)
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DESIGN_JSON = REPO_ROOT / "design" / "design.json"
 
@@ -44,6 +59,14 @@ class DigestTexts:
     title: str
     telegram_caption: str
     facebook_text: str
+
+
+@dataclass(frozen=True)
+class WeeklyTelegramPostText:
+    """One post caption in the 4-post weekly Telegram series."""
+
+    slot: str
+    caption: str
 
 
 @dataclass(frozen=True)
@@ -66,6 +89,7 @@ class SectionDigestData:
     total_house_hours: float
     peak_day: date | None
     top_settlements: tuple[SettlementDigestData, ...]
+    affected_settlements: int = 0
 
 
 @dataclass(frozen=True)
@@ -74,6 +98,7 @@ class GpvDayDigestData:
 
     day: date
     avg_outage_hours: float | None
+    hours_by_subqueue: Mapping[str, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -96,6 +121,7 @@ class OkrugDigestData:
     affected_houses: int
     total_houses: int
     affected_pct: float
+    okrug_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -125,6 +151,10 @@ class DigestData:
     gpv_peak_day: date | None
     gpv_peak_hours: float | None
     heaviest_week: WeekDigestData | None
+    gpv_total_hours_by_subqueue: Mapping[str, float] | None = None
+    gpv_houses_by_subqueue: Mapping[str, int] | None = None
+    gpv_avg_hours_per_house: float | None = None
+    gpv_affected_houses: int | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -147,6 +177,33 @@ def format_decimal(value: float, places: int = 1) -> str:
 def format_pct(value: float) -> str:
     """Format a percentage value without the sign: 29.4 -> '29,4'."""
     return format_decimal(value)
+
+
+def format_compact_hours(value: float) -> str:
+    """Format hours stripping a trailing ',0': 41.0 -> '41', 47.5 -> '47,5'."""
+    text = format_decimal(value, places=1)
+    if text.endswith(",0"):
+        return text[:-2]
+    return text
+
+
+def duration_parts(hours: float) -> tuple[int, int]:
+    """Round hours to whole minutes and split into ``(whole_hours, minutes)``."""
+    safe_hours = max(0.0, float(hours))
+    total_minutes = int(
+        (Decimal(str(safe_hours)) * Decimal(60)).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    )
+    return divmod(total_minutes, 60)
+
+
+def format_duration_uk(hours: float) -> str:
+    """Format hours as Ukrainian duration: '52 год', '42 хв', '7 год 30 хв'."""
+    whole_hours, minutes = duration_parts(hours)
+    if whole_hours == 0:
+        return msg("stats_digest.duration.minutes_only", minutes=minutes)
+    if minutes == 0:
+        return msg("stats_digest.duration.hours_only", hours=whole_hours)
+    return msg("stats_digest.duration.hours_minutes", hours=whole_hours, minutes=minutes)
 
 
 def _select_plural(key: str, count: int) -> str:
@@ -177,6 +234,16 @@ def plural_houses(count: int) -> str:
 def plural_days(count: int) -> str:
     """Ukrainian plural label for a day count ('1 доба', '2 доби', '5 діб')."""
     return _select_plural("stats_digest.plural.days", count)
+
+
+def plural_settlements(count: int) -> str:
+    """Ukrainian plural label for a settlement count."""
+    return _select_plural("stats_digest.plural.settlements", count)
+
+
+def plural_word(category: Literal["events", "houses", "settlements"], count: int) -> str:
+    """Return just the inflected Ukrainian noun without the number prefix."""
+    return _select_plural(f"stats_digest.plural.{category}_word", count)
 
 
 def _months_nominative() -> tuple[str, ...]:
@@ -411,6 +478,12 @@ def _section(payload: Mapping[str, Any], name: str, kind: StatsKind) -> SectionD
                 events_count=events,
             )
         )
+    raw_affected_settlements = section.get("affected_settlements")
+    affected_settlements = (
+        _integer(raw_affected_settlements, f"{name}.affected_settlements")
+        if raw_affected_settlements is not None
+        else len(settlements)
+    )
     settlements.sort(key=lambda item: item.total_house_hours, reverse=True)
     return SectionDigestData(
         avg_hours_per_house=avg,
@@ -420,6 +493,7 @@ def _section(payload: Mapping[str, Any], name: str, kind: StatsKind) -> SectionD
         total_house_hours=total_hours,
         peak_day=peak,
         top_settlements=tuple(settlements),
+        affected_settlements=affected_settlements,
     )
 
 
@@ -431,6 +505,8 @@ def _okrugs(combined: Mapping[str, Any]) -> tuple[OkrugDigestData, ...]:
         name = row.get("okruh_name")
         if not isinstance(name, str) or not name.strip():
             raise ValueError(f"combined.by_okruh[{index}].okruh_name: expected a name")
+        raw_id = row.get("okruh_id")
+        okrug_id = raw_id.strip() if isinstance(raw_id, str) else ""
         okrugs.append(
             OkrugDigestData(
                 name=name.strip(),
@@ -448,10 +524,33 @@ def _okrugs(combined: Mapping[str, Any]) -> tuple[OkrugDigestData, ...]:
                     row.get("affected_addresses_pct"),
                     f"combined.by_okruh[{index}].affected_addresses_pct",
                 ),
+                okrug_id=okrug_id,
             )
         )
     okrugs.sort(key=lambda item: (-item.avg_hours_per_house, -item.total_houses, item.name))
     return tuple(okrugs)
+
+
+def _extract_subqueue_hours(raw: Any, path: str) -> dict[str, float] | None:
+    if raw is None:
+        return None
+    mapping = _mapping(raw, path)
+    result: dict[str, float] = {}
+    for sq in SUBQUEUE_ORDER:
+        if sq in mapping and mapping[sq] is not None:
+            result[sq] = _number(mapping[sq], f"{path}[{sq}]")
+    return result or None
+
+
+def _extract_subqueue_houses(raw: Any, path: str) -> dict[str, int] | None:
+    if raw is None:
+        return None
+    mapping = _mapping(raw, path)
+    result: dict[str, int] = {}
+    for sq in SUBQUEUE_ORDER:
+        if sq in mapping and mapping[sq] is not None:
+            result[sq] = _integer(mapping[sq], f"{path}[{sq}]")
+    return result or None
 
 
 def _weekly_gpv_days(
@@ -465,9 +564,15 @@ def _weekly_gpv_days(
         value_raw = row.get("avg_outage_hours")
         if value_raw is None or row.get("data_available") is not True:
             value: float | None = None
+            day_matrix: dict[str, float] | None = None
         else:
             value = _number(value_raw, f"gpv.days[{index}].avg_outage_hours")
-        days.append(GpvDayDigestData(day=day, avg_outage_hours=value))
+            # Optional data_contract 1.3 field: always read via .get(...).
+            day_matrix = _extract_subqueue_hours(
+                row.get("hours_by_subqueue"),
+                f"gpv.days[{index}].hours_by_subqueue",
+            )
+        days.append(GpvDayDigestData(day=day, avg_outage_hours=value, hours_by_subqueue=day_matrix))
     expected = [(start + timedelta(days=offset)) for offset in range((end - start).days + 1)]
     if [item.day for item in days] != expected:
         raise ValueError(
@@ -606,6 +711,25 @@ def extract_digest_data(kind: StatsKind, period: str, payload: Mapping[str, Any]
     gpv = _mapping(payload.get("gpv"), "gpv")
     gpv_avg_daily = _number(gpv.get("avg_daily_outage_hours"), "gpv.avg_daily_outage_hours")
     gpv_covered = _integer(gpv.get("covered_days"), "gpv.covered_days")
+    gpv_total_by_sq = _extract_subqueue_hours(
+        gpv.get("total_hours_by_subqueue"), "gpv.total_hours_by_subqueue"
+    )
+    # Optional data_contract 1.3 field: always read via .get(...).
+    gpv_houses_by_sq = _extract_subqueue_houses(
+        gpv.get("houses_by_subqueue"), "gpv.houses_by_subqueue"
+    )
+    raw_gpv_avg_house = gpv.get("avg_hours_per_affected_house")
+    gpv_avg_house = (
+        _number(raw_gpv_avg_house, "gpv.avg_hours_per_affected_house")
+        if raw_gpv_avg_house is not None
+        else None
+    )
+    raw_gpv_affected = gpv.get(f"affected_houses_{suffix}")
+    gpv_affected = (
+        _integer(raw_gpv_affected, f"gpv.affected_houses_{suffix}")
+        if raw_gpv_affected is not None
+        else None
+    )
     okrugs = _okrugs(combined)
 
     if kind == "weekly":
@@ -642,6 +766,10 @@ def extract_digest_data(kind: StatsKind, period: str, payload: Mapping[str, Any]
         gpv_peak_day=peak_day,
         gpv_peak_hours=peak_hours,
         heaviest_week=heaviest_week,
+        gpv_total_hours_by_subqueue=gpv_total_by_sq,
+        gpv_houses_by_subqueue=gpv_houses_by_sq,
+        gpv_avg_hours_per_house=gpv_avg_house,
+        gpv_affected_houses=gpv_affected,
     )
 
 
@@ -920,6 +1048,300 @@ def _facebook_text(data: DigestData) -> str:
     if url:
         lines.append(msg("stats_digest.facebook.link", url=url))
     return "\n".join(lines)
+
+
+def _join_uk(items: list[str]) -> str:
+    if len(items) <= 1:
+        return items[0] if items else ""
+    conj = msg("stats_digest.conjunction")
+    if len(items) == 2:
+        return f"{items[0]}{conj}{items[1]}"
+    return ", ".join(items[:-1]) + f"{conj}{items[-1]}"
+
+
+def _weekly_series_summary_caption(data: DigestData, period: str) -> str:
+    base = "stats_digest.telegram.weekly_series.summary"
+    lines = [msg(f"{base}.headline", period=period), ""]
+    is_zero = (
+        data.avg_hours_per_house == 0
+        and data.emergency.events_count == 0
+        and data.planned.events_count == 0
+        and data.gpv_avg_daily_hours == 0
+    )
+    if is_zero:
+        lines.append(msg(f"{base}.lead_zero", period=period))
+    else:
+        off_pct = min(100, max(0, round(data.avg_daily_hours / 24.0 * 100.0)))
+        light_pct = 100 - off_pct
+        lines.append(
+            msg(
+                f"{base}.lead",
+                avg_daily=format_duration_uk(data.avg_daily_hours),
+                avg_week=format_duration_uk(data.avg_hours_per_house),
+                light_pct=light_pct,
+            )
+        )
+    lines.extend(
+        [
+            "",
+            msg(f"{base}.note"),
+            "",
+            msg(f"{base}.next_intro"),
+            msg(f"{base}.next_2"),
+            msg(f"{base}.next_3"),
+            msg(f"{base}.next_4"),
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
+    base = "stats_digest.telegram.weekly_series.gpv"
+    lines = [msg(f"{base}.headline", period=period), ""]
+    totals = data.gpv_total_hours_by_subqueue or {}
+    is_zero = data.gpv_avg_daily_hours == 0 and all(value == 0 for value in totals.values())
+    if is_zero:
+        lines.append(msg(f"{base}.lead_zero", period=period))
+        lines.extend(["", f"<blockquote>{msg(f'{base}.disclaimer')}</blockquote>"])
+        return "\n".join(lines)
+
+    lines.append(msg(f"{base}.lead"))
+    lines.append("")
+    gpv_houses = data.gpv_affected_houses
+    total_houses = (
+        gpv_houses if gpv_houses is not None and gpv_houses > 0 else data.total_registry_houses
+    )
+    if data.gpv_avg_hours_per_house is not None:
+        gpv_week_hours = data.gpv_avg_hours_per_house
+        gpv_daily_hours = gpv_week_hours / data.expected_days if data.expected_days else 0.0
+    else:
+        gpv_daily_hours = data.gpv_avg_daily_hours
+        gpv_week_hours = gpv_daily_hours * data.expected_days
+    lines.append(
+        msg(
+            f"{base}.addresses",
+            total_houses=plural_houses(total_houses),
+            gpv_daily=format_duration_uk(gpv_daily_hours),
+            gpv_week=format_duration_uk(gpv_week_hours),
+        )
+    )
+
+    houses_by_sq = data.gpv_houses_by_subqueue
+    sq_values = [(sq, totals[sq]) for sq in SUBQUEUE_ORDER if sq in totals]
+    if sq_values:
+        min_hours = min(val for _, val in sq_values)
+        max_hours = max(val for _, val in sq_values)
+        min_sqs = [sq for sq, val in sq_values if val == min_hours]
+        max_sqs = [sq for sq, val in sq_values if val == max_hours]
+
+        def _houses_label(sqs: list[str]) -> str | None:
+            if houses_by_sq is None:
+                return None
+            if not all(sq in houses_by_sq for sq in sqs):
+                return None
+            if len(sqs) == 1:
+                return plural_houses(houses_by_sq[sqs[0]])
+            return (
+                _join_uk([format_int(houses_by_sq[sq]) for sq in sqs])
+                + " "
+                + plural_word("houses", houses_by_sq[sqs[-1]])
+            )
+
+        min_h_label = _houses_label(min_sqs)
+        min_suffix = msg(f"{base}.houses_paren", houses=min_h_label) if min_h_label else ""
+        if len(min_sqs) == 1:
+            lines.append(
+                msg(
+                    f"{base}.min_single",
+                    subqueue=min_sqs[0],
+                    hours=format_duration_uk(min_hours),
+                    houses_suffix=min_suffix,
+                )
+            )
+        else:
+            lines.append(
+                msg(
+                    f"{base}.min_tie",
+                    subqueues=_join_uk(min_sqs),
+                    hours=format_duration_uk(min_hours),
+                    houses_suffix=min_suffix,
+                )
+            )
+
+        max_h_label = _houses_label(max_sqs)
+        diff = max_hours - min_hours
+        if max_h_label and diff > 0:
+            meta_suffix = msg(
+                f"{base}.houses_diff_paren",
+                houses=max_h_label,
+                diff=format_duration_uk(diff),
+            )
+        elif max_h_label:
+            meta_suffix = msg(f"{base}.houses_paren", houses=max_h_label)
+        elif diff > 0:
+            meta_suffix = msg(f"{base}.diff_only_paren", diff=format_duration_uk(diff))
+        else:
+            meta_suffix = ""
+        if len(max_sqs) == 1:
+            lines.append(
+                msg(
+                    f"{base}.max_single",
+                    subqueue=max_sqs[0],
+                    hours=format_duration_uk(max_hours),
+                    meta_suffix=meta_suffix,
+                )
+            )
+        else:
+            lines.append(
+                msg(
+                    f"{base}.max_tie",
+                    subqueues=_join_uk(max_sqs),
+                    hours=format_duration_uk(max_hours),
+                    meta_suffix=meta_suffix,
+                )
+            )
+
+    if data.gpv_peak_day is not None:
+        peak_day_data = next(
+            (item for item in data.gpv_days if item.day == data.gpv_peak_day),
+            None,
+        )
+        peak_label = day_month_label(data.gpv_peak_day)
+        if peak_day_data is not None and peak_day_data.hours_by_subqueue:
+            p_vals = list(peak_day_data.hours_by_subqueue.values())
+            p_min, p_max = min(p_vals), max(p_vals)
+            if p_min == p_max:
+                lines.append(
+                    msg(
+                        f"{base}.peak_equal",
+                        day=peak_label,
+                        hours=format_duration_uk(p_max),
+                    )
+                )
+            else:
+                lines.append(
+                    msg(
+                        f"{base}.peak_range",
+                        day=peak_label,
+                        min_h=format_compact_hours(p_min),
+                        max_h=format_compact_hours(p_max),
+                    )
+                )
+        elif data.gpv_peak_hours is not None:
+            lines.append(
+                msg(
+                    f"{base}.peak_avg",
+                    day=peak_label,
+                    avg=format_duration_uk(data.gpv_peak_hours),
+                )
+            )
+
+    notes = [msg(f"{base}.disclaimer")]
+    if (
+        houses_by_sq is not None
+        and data.total_registry_houses > 0
+        and sum(houses_by_sq.values()) > data.total_registry_houses
+    ):
+        notes.append(
+            msg(
+                f"{base}.multi_subqueue_note",
+                total=format_int(data.total_registry_houses),
+            )
+        )
+    lines.extend(["", f"<blockquote>{' '.join(notes)}</blockquote>"])
+    return "\n".join(lines)
+
+
+def _weekly_series_outages_caption(data: DigestData, period: str) -> str:
+    base = "stats_digest.telegram.weekly_series.outages"
+    lines = [msg(f"{base}.headline", period=period), ""]
+    for section, top_key, zero_key in (
+        (data.emergency, f"{base}.emergency_top", f"{base}.emergency_zero"),
+        (data.planned, f"{base}.planned_top", f"{base}.planned_zero"),
+    ):
+        if section.events_count == 0 or not section.top_settlements:
+            lines.append(msg(zero_key))
+            continue
+        top = section.top_settlements[:4]
+        items = ", ".join(
+            msg(
+                f"{base}.settlement_item",
+                name=item.settlement,
+                events=plural_events(item.events_count),
+            )
+            for item in top
+        )
+        lines.append(msg(top_key, count=len(top), items=items))
+    if data.emergency.events_count > 0 or data.planned.events_count > 0:
+        lines.extend(["", msg(f"{base}.note")])
+    return "\n".join(lines)
+
+
+def _weekly_series_okrugs_caption(data: DigestData, period: str) -> str:
+    base = "stats_digest.telegram.weekly_series.okrugs"
+    lines = [msg(f"{base}.headline", period=period), ""]
+    if not data.okrugs or all(item.avg_hours_per_house == 0 for item in data.okrugs):
+        lines.append(msg(f"{base}.lead_zero", period=period))
+        return "\n".join(lines)
+
+    lines.append(msg(f"{base}.lead"))
+    lines.append("")
+    top_three = data.okrugs[:3]
+    top_ids = {item.okrug_id for item in top_three if item.okrug_id}
+    top_names = {item.name for item in top_three}
+    city = next(
+        (item for item in data.okrugs if item.okrug_id == "city_center"),
+        None,
+    )
+    if city is not None and city.okrug_id not in top_ids and city.name not in top_names:
+        lines.append(
+            msg(
+                f"{base}.city_line",
+                name=city.name,
+                duration=format_duration_uk(city.avg_hours_per_house),
+            )
+        )
+    lightest = min(
+        data.okrugs,
+        key=lambda item: (item.avg_hours_per_house, item.total_houses, item.name),
+    )
+    if len(data.okrugs) > 3 or lightest not in top_three:
+        lines.append(
+            msg(
+                f"{base}.lightest_line",
+                name=lightest.name,
+                duration=format_duration_uk(lightest.avg_hours_per_house),
+            )
+        )
+    return "\n".join(lines)
+
+
+def _build_weekly_telegram_posts(data: DigestData) -> tuple[WeeklyTelegramPostText, ...]:
+    period = period_label(data.kind, data.period)
+    raw = (
+        ("summary", _weekly_series_summary_caption(data, period)),
+        ("gpv", _weekly_series_gpv_caption(data, period)),
+        ("outages", _weekly_series_outages_caption(data, period)),
+        ("okrugs", _weekly_series_okrugs_caption(data, period)),
+    )
+    posts: list[WeeklyTelegramPostText] = []
+    for slot, caption in raw:
+        length = visible_len(caption)
+        if length > TELEGRAM_CAPTION_LIMIT:
+            raise ValueError(
+                f"Telegram caption for weekly {data.period} slot {slot!r} is too long: "
+                f"{length} > {TELEGRAM_CAPTION_LIMIT} visible characters"
+            )
+        posts.append(WeeklyTelegramPostText(slot=slot, caption=caption))
+    return tuple(posts)
+
+
+def build_weekly_telegram_posts(
+    period: str, payload: Mapping[str, Any]
+) -> tuple[WeeklyTelegramPostText, ...]:
+    """Build the 4 Telegram HTML captions for the weekly series (Variant C2)."""
+    data = extract_digest_data("weekly", period, payload)
+    return _build_weekly_telegram_posts(data)
 
 
 def build_digest_texts(kind: StatsKind, period: str, payload: Mapping[str, Any]) -> DigestTexts:

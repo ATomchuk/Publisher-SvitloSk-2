@@ -898,3 +898,168 @@ def test_digest_texts_is_frozen_and_build_is_deterministic() -> None:
     monthly_second = build_digest_texts("monthly", DECEMBER, _december_payload())
     assert monthly_first == monthly_second
     assert monthly_first != first
+
+
+# ---------------------------------------------------------------------------
+# Weekly Telegram 4-post series (Variant C2)
+# ---------------------------------------------------------------------------
+
+
+def test_format_duration_uk_variants() -> None:
+    from publisher.stats_digest_materials import format_duration_uk
+
+    assert format_duration_uk(0.0) == "0 хв"
+    assert format_duration_uk(0.7) == "42 хв"
+    assert format_duration_uk(7.5) == "7 год 30 хв"
+    assert format_duration_uk(52.0) == "52 год"
+    assert format_duration_uk(3.9) == "3 год 54 хв"
+    assert format_duration_uk(66.5) == "66 год 30 хв"
+
+
+def test_weekly_telegram_4post_series_w51_content_and_limits() -> None:
+    from publisher.stats_digest_materials import build_weekly_telegram_posts
+
+    payload = _weekly_payload()
+    posts = build_weekly_telegram_posts(WEEKLY_PERIOD, payload)
+    assert [post.slot for post in posts] == ["summary", "gpv", "outages", "okrugs"]
+    for post in posts:
+        assert visible_len(post.caption) <= TELEGRAM_CAPTION_LIMIT
+        assert "2️⃣" not in post.caption
+        assert "3️⃣" not in post.caption
+        assert "4️⃣" not in post.caption
+        assert "будинко-год" not in post.caption.lower()
+
+    summary, gpv, outages, okrugs = (post.caption for post in posts)
+    # Post 1: summary
+    assert "7 год 30 хв на добу" in summary
+    assert "52 год 30 хв за тиждень" in summary
+    assert "<blockquote>" in summary
+    assert "Хмельницькобленерго" in summary
+    assert "2. графік погодинних відключень" in summary
+    assert "3. аварійні та планові відключення" in summary
+    assert "4. округи з найбільшими відключеннями" in summary
+
+    # Post 2: gpv (real houses_by_subqueue sum=14920 > 14884 -> multi-subqueue note)
+    assert "фактичн" not in gpv.lower()
+    assert "Хмельницькобленерго" in gpv
+    assert "3.2" in gpv and "41 год" in gpv and "1 120 будинків" in gpv
+    assert "6.1" in gpv and "59 год" in gpv and "1 340 будинків" in gpv
+    assert "17 грудня" in gpv and "10" in gpv and "16 год" in gpv
+    assert "двох або більше підчерг" in gpv
+    assert "<blockquote>" in gpv
+
+    # Post 3: outages (top-4 settlements with events count)
+    assert "топ-4 н.п." in outages
+    assert "м. Старокостянтинів (7 подій)" in outages
+    assert "с. Пашківці (4 події)" in outages
+    assert "<blockquote>" in outages
+
+    # Post 4: okrugs (city_center not in top-3 -> included; lightest included; NO app link)
+    assert "м. Старокостянтинів" in okrugs
+    assert "52 год" in okrugs
+    assert "Самчиківський старостинський округ" in okrugs
+    assert "47 год 30 хв" in okrugs
+    assert APP_URL not in okrugs
+    assert "http" not in okrugs
+
+
+def test_weekly_telegram_series_frozen_pre13_archive_without_optional_keys() -> None:
+    from publisher.stats_digest_materials import build_weekly_telegram_posts
+
+    frozen = _weekly_payload()
+    frozen["gpv"].pop("houses_by_subqueue", None)
+    for day_row in frozen["gpv"]["days"]:
+        day_row.pop("hours_by_subqueue", None)
+    posts = build_weekly_telegram_posts(WEEKLY_PERIOD, frozen)
+    gpv = posts[1].caption
+    assert "3.2" in gpv and "6.1" in gpv
+    assert "двох або більше підчерг" not in gpv
+    assert "будинків)" not in gpv
+    assert "у середньому <b>13 год 18 хв</b> на будинок" in gpv
+
+
+def test_weekly_telegram_series_ties_and_no_multi_subqueue_note_when_sum_equals_total() -> None:
+    from publisher.stats_digest_materials import build_weekly_telegram_posts
+
+    payload = _weekly_payload()
+    payload["gpv"]["total_hours_by_subqueue"]["2.2"] = 41.0
+    payload["gpv"]["total_hours_by_subqueue"]["1.2"] = 59.0
+    payload["gpv"]["days"][0]["hours_by_subqueue"]["2.2"] -= 1.0
+    payload["gpv"]["days"][0]["hours_by_subqueue"]["1.2"] += 1.0
+    # Equal sum (no multi-subqueue houses) -> note must NOT appear.
+    base = 14884 // 12
+    rem = 14884 - base * 12
+    payload["gpv"]["houses_by_subqueue"] = {
+        sq: base + (1 if idx < rem else 0)
+        for idx, sq in enumerate(payload["gpv"]["total_hours_by_subqueue"])
+    }
+    posts = build_weekly_telegram_posts(WEEKLY_PERIOD, payload)
+    gpv = posts[1].caption
+    assert "підчерги <b>2.2 і 3.2</b>" in gpv
+    assert "підчерги <b>1.2 і 6.1</b>" in gpv
+    assert "двох або більше підчерг" not in gpv
+
+
+def test_weekly_telegram_series_city_center_in_top3_not_duplicated() -> None:
+    from publisher.stats_digest_materials import build_weekly_telegram_posts
+
+    payload = _weekly_payload()
+    city = next(row for row in payload["combined"]["by_okruh"] if row["okruh_id"] == "city_center")
+    city["avg_hours_per_house"] = 99.0
+    city["total_house_hours"] = round(city["affected_houses"] * 99.0, 1)
+    payload["combined"]["total_house_hours"] = sum(
+        row["total_house_hours"] for row in payload["combined"]["by_okruh"]
+    )
+    total_affected = payload["combined"]["affected_houses_week"]
+    payload["combined"]["avg_hours_per_affected_house"] = round(
+        payload["combined"]["total_house_hours"] / total_affected, 1
+    )
+    okrugs = build_weekly_telegram_posts(WEEKLY_PERIOD, payload)[3].caption
+    assert "м. Старокостянтинів" not in okrugs
+
+
+def test_weekly_telegram_series_zero_week_all_4_posts() -> None:
+    from publisher.stats_digest_materials import build_weekly_telegram_posts
+
+    payload = _weekly_payload()
+    payload["emergency"]["events_count"] = 0
+    payload["emergency"]["affected_settlements"] = 0
+    payload["emergency"]["unique_houses_week"] = 0
+    payload["emergency"]["affected_addresses_pct"] = 0.0
+    payload["emergency"]["total_house_hours"] = 0.0
+    payload["emergency"]["avg_hours_per_affected_house"] = 0.0
+    payload["emergency"]["peak_day"] = None
+    payload["emergency"]["top_settlements"] = []
+    payload["planned"]["events_count"] = 0
+    payload["planned"]["affected_settlements"] = 0
+    payload["planned"]["unique_houses_week"] = 0
+    payload["planned"]["affected_addresses_pct"] = 0.0
+    payload["planned"]["total_house_hours"] = 0.0
+    payload["planned"]["avg_hours_per_affected_house"] = 0.0
+    payload["planned"]["peak_day"] = None
+    payload["planned"]["top_settlements"] = []
+    payload["gpv"]["avg_daily_outage_hours"] = 0.0
+    payload["gpv"]["avg_hours_per_affected_house"] = 0.0
+    payload["gpv"]["total_house_hours"] = 0.0
+    payload["gpv"]["total_hours_by_subqueue"] = {
+        sq: 0.0 for sq in payload["gpv"]["total_hours_by_subqueue"]
+    }
+    for day_row in payload["gpv"]["days"]:
+        day_row["avg_outage_hours"] = 0.0
+        day_row["hours_by_subqueue"] = {sq: 0.0 for sq in day_row["hours_by_subqueue"]}
+    payload["combined"]["affected_houses_week"] = 0
+    payload["combined"]["affected_addresses_pct"] = 0.0
+    payload["combined"]["total_house_hours"] = 0.0
+    payload["combined"]["avg_hours_per_affected_house"] = 0.0
+    for row in payload["combined"]["by_okruh"]:
+        row["affected_houses"] = 0
+        row["affected_addresses_pct"] = 0.0
+        row["total_house_hours"] = 0.0
+        row["avg_hours_per_house"] = 0.0
+
+    posts = build_weekly_telegram_posts(WEEKLY_PERIOD, payload)
+    assert len(posts) == 4
+    assert "відключень електроенергії не зафіксовано" in posts[0].caption
+    assert "не застосовувався" in posts[1].caption
+    assert "за тиждень не зафіксовано" in posts[2].caption
+    assert "у жодному з округів громади" in posts[3].caption

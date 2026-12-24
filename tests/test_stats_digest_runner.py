@@ -68,12 +68,16 @@ class FakeTelegram:
         self.photo_error = photo_error
         self.message_error = message_error
         self.photos: list[tuple[bytes, str]] = []
+        self.photo_silent: list[bool] = []
         self.messages: list[str] = []
 
-    def send_photo(self, photo_bytes: bytes, caption: str) -> str:
+    def send_photo(
+        self, photo_bytes: bytes, caption: str, *, disable_notification: bool = False
+    ) -> str:
         if self.photo_error is not None:
             raise self.photo_error
         self.photos.append((photo_bytes, caption))
+        self.photo_silent.append(disable_notification)
         if self._photo_ids:
             return self._photo_ids.pop(0)
         return f"tg-{len(self.photos)}"
@@ -357,10 +361,14 @@ def test_weekly_publish_inside_window_writes_state_and_default_report(tmp_path: 
     assert item["gate"]["reasons"] == []
     assert item["source_sha256"] == sha256_of_dataset(payload)
     assert item["revision"] == 1
-    assert item["channels"]["telegram"] == {
-        "state": "published",
-        "remote_id": "tg-1",
-        "published_at": iso(MON_0900),
+    assert item["channels"]["telegram"]["state"] == "published"
+    assert item["channels"]["telegram"]["remote_id"] == "tg-1"
+    assert item["channels"]["telegram"]["published_at"] == iso(MON_0900)
+    assert set(item["channels"]["telegram"]["posts"]) == {
+        "summary",
+        "gpv",
+        "outages",
+        "okrugs",
     }
     assert item["channels"]["facebook"] == {
         "state": "published",
@@ -374,13 +382,15 @@ def test_weekly_publish_inside_window_writes_state_and_default_report(tmp_path: 
     assert item["state_changed"] is True
     assert item["image_out"] is None
 
-    # Telegram: one photo + caption; Facebook: one uploaded photo + one post.
-    assert len(tg.photos) == 1
-    image_bytes, caption = tg.photos[0]
-    assert image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
-    assert caption.strip() and len(caption) <= 1024
+    # Telegram: 4 dark-graphite photo posts (posts 2-4 silent); Facebook: 1 transitional card.
+    assert len(tg.photos) == 4
+    assert tg.photo_silent == [False, True, True, True]
+    for image_bytes, caption in tg.photos:
+        assert image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+        assert caption.strip() and len(caption) <= 1024
     assert tg.messages == []
-    assert fb.uploads == [image_bytes]
+    assert len(fb.uploads) == 1
+    assert fb.uploads[0].startswith(b"\x89PNG\r\n\x1a\n")
     assert len(fb.posts) == 1
     assert fb.posts[0][1] == ["photo-1"]
     assert fb.posts[0][0].strip()
@@ -509,7 +519,7 @@ def test_weekly_window_boundaries_and_catch_up(
         assert result.report["result"] == "ok"
         assert item["gate"]["passed"] is True
         assert item["window"]["open"] is True
-        assert len(tg.photos) == 1 and len(fb.posts) == 1 and alert.messages == []
+        assert len(tg.photos) == 4 and len(fb.posts) == 1 and alert.messages == []
         assert (state_dir / "digest-state.json").exists()
     else:
         assert result.report["result"] == "skipped"
@@ -578,12 +588,19 @@ def test_dry_run_bypasses_window_without_side_effects_and_writes_explicit_output
     on_disk = json.loads(report_out.read_text(encoding="utf-8"))
     assert on_disk["result"] == "dry_run"
     assert on_disk["items"][0]["state"] == "dry_run"
-    assert on_disk["items"][0]["image_out"] == str(image_out)
-    assert image_out.exists()
-    image_bytes = image_out.read_bytes()
-    assert image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
-    with Image.open(io.BytesIO(image_bytes)) as image:
-        assert image.size == (1080, 1350)
+    expected_files = [
+        image_out.with_name(f"card-{idx}-{slot}.png")
+        for idx, slot in enumerate(("summary", "gpv", "outages", "okrugs"), start=1)
+    ]
+    assert on_disk["items"][0]["image_out"] == str(expected_files[0])
+    assert on_disk["items"][0]["image_outs"] == [str(path) for path in expected_files]
+    for path in expected_files:
+        assert path.exists()
+        image_bytes = path.read_bytes()
+        assert image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+        with Image.open(io.BytesIO(image_bytes)) as image:
+            assert image.width == 1080
+            assert image.mode == "RGB"
     assert not (state_dir / "digest-state.json").exists()
 
 
@@ -603,10 +620,15 @@ def test_dry_run_with_directory_image_out_uses_kind_period_name(tmp_path: Path) 
         image_out=image_dir,
     )
     assert result.exit_code == 0
-    target = image_dir / f"weekly-{WEEKLY_W51}.png"
-    assert target.exists()
-    assert target.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
-    assert _item(result)["image_out"] == str(target)
+    expected = [
+        image_dir / f"weekly-{WEEKLY_W51}-{idx}-{slot}.png"
+        for idx, slot in enumerate(("summary", "gpv", "outages", "okrugs"), start=1)
+    ]
+    for target in expected:
+        assert target.exists()
+        assert target.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert _item(result)["image_out"] == str(expected[0])
+    assert _item(result)["image_outs"] == [str(path) for path in expected]
 
 
 def test_dry_run_on_already_published_period_reports_and_writes_nothing(tmp_path: Path) -> None:
@@ -668,7 +690,7 @@ def test_force_bypasses_window_but_never_the_gate(tmp_path: Path) -> None:
     assert ok.report["force"] is True
     assert _item(ok)["state"] == "published"
     assert _item(ok)["window"]["open"] is False
-    assert len(tg.photos) == 1
+    assert len(tg.photos) == 4
 
     # Broken invariant: --force and --dry-run never bypass the gate.
     def break_invariant(payload: dict[str, Any]) -> None:
@@ -1113,7 +1135,7 @@ def test_auto_publishes_weekly_and_monthly_when_both_are_ready(tmp_path: Path) -
     weekly = weekly_payload(WEEKLY_W48)
     monthly = monthly_payload(complete=True)
     source = make_source({("weekly", WEEKLY_W48): weekly, ("monthly", MONTHLY_NOV): monthly})
-    tg = FakeTelegram(photo_ids=["tg-w", "tg-m"])
+    tg = FakeTelegram(photo_ids=["tg-w1", "tg-w2", "tg-w3", "tg-w4", "tg-m"])
     fb = FakeFacebook(post_ids=["fb-w", "fb-m"])
     alert = FakeTelegram()
 
@@ -1139,8 +1161,9 @@ def test_auto_publishes_weekly_and_monthly_when_both_are_ready(tmp_path: Path) -
     assert [item["state"] for item in items] == ["published", "published"]
     assert all(item["gate"]["passed"] for item in items)
     assert all(item["window"]["open"] for item in items)
-    assert len(tg.photos) == 2 and len(fb.posts) == 2
-    assert tg.photos[0][1] != tg.photos[1][1]
+    assert len(tg.photos) == 5 and len(fb.posts) == 2
+    assert tg.photo_silent == [False, True, True, True, False]
+    assert tg.photos[0][1] != tg.photos[4][1]
     assert fb.posts[0][0] != fb.posts[1][0]
     assert alert.messages == []
 
@@ -1183,7 +1206,7 @@ def test_auto_publishes_weekly_and_waits_for_partial_month(tmp_path: Path) -> No
         ("weekly", "published"),
         ("monthly", "waiting_for_complete_month"),
     ]
-    assert len(tg.photos) == 1 and len(fb.posts) == 1 and alert.messages == []
+    assert len(tg.photos) == 4 and len(fb.posts) == 1 and alert.messages == []
     state = load_digest_state(state_dir / "digest-state.json")
     assert state["last_weekly"] == WEEKLY_W48
     assert state["last_monthly"] is None
@@ -1398,7 +1421,7 @@ def test_explicit_period_is_window_gated_unless_force_and_infers_kind(tmp_path: 
     assert forced.report["mode"] == "auto"
     assert forced.report["requested_period"] == WEEKLY_W51
     assert _item(forced)["state"] == "published"
-    assert len(tg2.photos) == 1
+    assert len(tg2.photos) == 4
 
     # Explicit period outside the window is skipped even when a published record
     # exists: change observation outside the window is an auto-only behaviour.
@@ -1514,10 +1537,8 @@ def test_post_publish_change_outside_window_then_explicit_replace(tmp_path: Path
     state = load_digest_state(state_file)
     record = state["publications"][0]
     assert record["revision"] == 1 and record["source_sha256"] == sha_v1
-    assert record["telegram"] == {
-        "remote_id": "tg-1",
-        "published_at": iso(kyiv_dt(2026, 12, 22, 10, 0)),
-    }
+    assert record["telegram"]["remote_id"] == "tg-1"
+    assert record["telegram"]["status"] == "published"
     assert record["facebook"] == {
         "remote_id": "fb-1",
         "published_at": iso(kyiv_dt(2026, 12, 22, 10, 0)),
@@ -1547,7 +1568,7 @@ def test_post_publish_change_outside_window_then_explicit_replace(tmp_path: Path
     assert state_file.read_text(encoding="utf-8") == before
 
     # Explicit --replace: NEW posts; old ids preserved; no edit of the old post.
-    tg4 = FakeTelegram(photo_ids=["tg-2"])
+    tg4 = FakeTelegram(photo_ids=["tg-r1", "tg-r2", "tg-r3", "tg-r4"])
     fb4 = FakeFacebook(post_ids=["fb-2"])
     alert4 = FakeTelegram()
     replaced = _run(
@@ -1566,17 +1587,26 @@ def test_post_publish_change_outside_window_then_explicit_replace(tmp_path: Path
     assert item["state"] == "replaced"
     assert item["post_publish_change"] is None
     assert item["revision"] == 2 and item["source_sha256"] == sha_v2
-    assert len(tg4.photos) == 1 and len(fb4.posts) == 1
+    assert len(tg4.photos) == 4 and len(fb4.posts) == 1
     assert alert4.messages == []
     state = load_digest_state(state_file)
     record = state["publications"][0]
     assert record["revision"] == 2
     assert record["source_sha256"] == sha_v2
     assert record["status"] == "published"
-    assert record["telegram"]["remote_id"] == "tg-2"
+    assert record["telegram"]["remote_id"] == "tg-r1"
     assert record["facebook"]["remote_id"] == "fb-2"
     assert record["previous_remote_ids"] == [
-        {"revision": 1, "telegram": "tg-1", "facebook": "fb-1"}
+        {
+            "revision": 1,
+            "telegram": {
+                "summary": "tg-1",
+                "gpv": "tg-2",
+                "outages": "tg-3",
+                "okrugs": "tg-4",
+            },
+            "facebook": "fb-1",
+        }
     ]
     assert record["post_publish_changes"] == []
     assert len(state["alerts_sent"]) == 1  # the change alert stays deduped
@@ -1626,7 +1656,7 @@ def test_partial_channel_failure_catches_up_only_missing_channel(tmp_path: Path)
     assert item["state"] == "partial"
     assert item["channels"]["telegram"]["state"] == "published"
     assert item["channels"]["facebook"]["state"] == "failed"
-    assert len(tg.photos) == 1 and len(fb_bad.uploads) == 1 and fb_bad.posts == []
+    assert len(tg.photos) == 4 and len(fb_bad.uploads) == 1 and fb_bad.posts == []
     assert len(alert.messages) == 1
     assert "facebook" in alert.messages[0]
     state = load_digest_state(state_file)
@@ -1711,7 +1741,10 @@ def test_unknown_outcome_is_recorded_not_resent_and_alerts_once(tmp_path: Path) 
     state = load_digest_state(state_file)
     record = state["publications"][0]
     assert record["status"] == "unknown_outcome"
-    assert record["telegram"] == {
+    assert record["telegram"]["status"] == "unknown_outcome"
+    assert record["telegram"]["remote_id"] is None
+    assert record["telegram"]["unknown_at"] == iso(MON_0900)
+    assert record["telegram"]["posts"]["summary"] == {
         "remote_id": None,
         "status": "unknown_outcome",
         "unknown_at": iso(MON_0900),

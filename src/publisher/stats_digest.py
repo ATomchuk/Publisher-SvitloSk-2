@@ -25,6 +25,20 @@ from publisher.stats_source import StatsDatasetResult, StatsKind
 
 MAX_DAILY_HOURS = 25.0
 MAX_GPV_DAY_HOURS = 24.0
+SUBQUEUE_IDS: tuple[str, ...] = (
+    "1.1",
+    "1.2",
+    "2.1",
+    "2.2",
+    "3.1",
+    "3.2",
+    "4.1",
+    "4.2",
+    "5.1",
+    "5.2",
+    "6.1",
+    "6.2",
+)
 MAX_PERIOD_HOURS: dict[StatsKind, float] = {
     "weekly": 175.0,
     "monthly": 775.0,
@@ -447,6 +461,7 @@ def _validate_sections(
     kind: StatsKind,
     payload: Mapping[str, Any],
     max_hours: float,
+    expected_days: int,
 ) -> None:
     unique_suffix = "week" if kind == "weekly" else "month"
     unique_field = f"unique_houses_{unique_suffix}"
@@ -581,6 +596,87 @@ def _validate_sections(
             f"gpv.{affected_field} {gpv_affected} > combined.total_registry_houses {total_registry}"
         )
 
+    # Optional data_contract 1.3 fields: always read via .get(...) so frozen
+    # pre-1.3 archives without these keys stay valid.
+    houses_by_sq = gpv.get("houses_by_subqueue")
+    if houses_by_sq is not None:
+        if not isinstance(houses_by_sq, Mapping):
+            reasons.append("gpv.houses_by_subqueue: expected object or null")
+        else:
+            sq_counts: list[int] = []
+            for subqueue, count in houses_by_sq.items():
+                _check_non_negative_int(
+                    reasons,
+                    f"gpv.houses_by_subqueue[{subqueue}]",
+                    count,
+                    required=True,
+                )
+                if _is_int(count):
+                    if _is_int(total_registry) and count > total_registry:
+                        reasons.append(
+                            f"gpv.houses_by_subqueue[{subqueue}]: {count} > "
+                            f"combined.total_registry_houses {total_registry}"
+                        )
+                    sq_counts.append(count)
+            # Multi-subqueue houses belong to 2+ subqueues, so sum >= total
+            # (never strict equality).
+            if (
+                _is_int(total_registry)
+                and total_registry > 0
+                and len(sq_counts) == len(SUBQUEUE_IDS)
+                and all(sq in houses_by_sq and _is_int(houses_by_sq.get(sq)) for sq in SUBQUEUE_IDS)
+                and sum(sq_counts) < total_registry
+            ):
+                reasons.append(
+                    f"gpv.houses_by_subqueue: sum {sum(sq_counts)} < "
+                    f"combined.total_registry_houses {total_registry}"
+                )
+
+    gpv_days = gpv.get("days")
+    if isinstance(gpv_days, list):
+        all_available_have_matrix = True
+        saw_any_matrix = False
+        daily_sums: dict[str, float] = {sq: 0.0 for sq in SUBQUEUE_IDS}
+        for index, raw_day in enumerate(gpv_days):
+            if not isinstance(raw_day, Mapping):
+                continue
+            day_matrix = raw_day.get("hours_by_subqueue")
+            if day_matrix is None:
+                if raw_day.get("data_available") is True:
+                    all_available_have_matrix = False
+                continue
+            if not isinstance(day_matrix, Mapping):
+                reasons.append(f"gpv.days[{index}].hours_by_subqueue: expected object or null")
+                all_available_have_matrix = False
+                continue
+            saw_any_matrix = True
+            for subqueue, hours in day_matrix.items():
+                _check_max_hours(
+                    reasons,
+                    f"gpv.days[{index}].hours_by_subqueue[{subqueue}]",
+                    hours,
+                    MAX_GPV_DAY_HOURS,
+                    required=False,
+                )
+                if subqueue in daily_sums and _is_number(hours):
+                    daily_sums[subqueue] += float(hours)
+        if (
+            saw_any_matrix
+            and all_available_have_matrix
+            and len(gpv_days) == expected_days
+            and isinstance(hours_by_subqueue, Mapping)
+        ):
+            for subqueue in SUBQUEUE_IDS:
+                expected_total = hours_by_subqueue.get(subqueue)
+                if _is_number(expected_total):
+                    _check_close(
+                        reasons,
+                        f"gpv.days.hours_by_subqueue[{subqueue}]",
+                        daily_sums[subqueue],
+                        float(expected_total),
+                        tolerance=0.15,
+                    )
+
 
 def validate_stats_payload(
     kind: StatsKind,
@@ -659,6 +755,7 @@ def validate_stats_payload(
         kind=kind,
         payload=payload,
         max_hours=max_hours,
+        expected_days=expected_days,
     )
     return reasons
 

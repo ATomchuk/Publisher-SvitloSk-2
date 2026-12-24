@@ -21,28 +21,35 @@ from __future__ import annotations
 import io
 import json
 import math
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from publisher.graphics.design import DESIGN_DIR, FONT_FILES
 from publisher.messages import msg
 from publisher.stats_digest_materials import (
+    SUBQUEUE_ORDER,
+    WEEKLY_TELEGRAM_SLOTS,
     DigestData,
     SectionDigestData,
     StatsKind,
     day_month_label,
+    duration_parts,
     extract_digest_data,
+    format_compact_hours,
     format_decimal,
+    format_duration_uk,
     format_int,
     format_pct,
     period_label,
     plural_days,
     plural_events,
     plural_houses,
+    plural_word,
     range_label,
     weekday_label,
 )
@@ -943,3 +950,1122 @@ def layout_stats_digest(
     data = extract_digest_data(kind, period, payload)
     _image, boxes = _render_card(data, spec or StatsDigestCardSpec.from_design())
     return boxes
+
+
+# ---------------------------------------------------------------------------
+# Borderless 4-card weekly Telegram series (Variant C2, parameterized themes)
+# ---------------------------------------------------------------------------
+
+WEEKLY_MARGIN_X = 48
+WEEKLY_CONTENT_WIDTH = CARD_WIDTH - WEEKLY_MARGIN_X * 2  # 984 px
+BULB_SVG_PATH = DESIGN_DIR / "assets" / "etalon-bulb-path.svg"
+
+_SVG_TOKEN_RE = re.compile(r"[MLQZ]|-?\d+(?:\.\d+)?")
+_SVG_VIEWBOX_RE = re.compile(r'viewBox="([^"]+)"')
+_SVG_PATH_D_RE = re.compile(r'<path[^>]*\sd="([^"]+)"')
+
+_BULB_PATH_CACHE: dict[
+    Path, tuple[tuple[float, float, float, float], list[list[tuple[float, float]]]]
+] = {}
+
+
+def _parse_bulb_svg(
+    svg_path: Path,
+) -> tuple[tuple[float, float, float, float], list[list[tuple[float, float]]]]:
+    """Parse ``M/L/Q/Z`` subpaths and ``viewBox`` from the etalon bulb SVG."""
+    cached = _BULB_PATH_CACHE.get(svg_path)
+    if cached is not None:
+        return cached
+    raw = svg_path.read_text(encoding="utf-8")
+    vb_match = _SVG_VIEWBOX_RE.search(raw)
+    if vb_match is None:
+        raise ValueError(f"SVG missing viewBox: {svg_path}")
+    vx, vy, vw, vh = (float(part) for part in vb_match.group(1).split())
+    d_match = _SVG_PATH_D_RE.search(raw)
+    if d_match is None:
+        raise ValueError(f"SVG missing path data: {svg_path}")
+    tokens = _SVG_TOKEN_RE.findall(d_match.group(1))
+    subpaths: list[list[tuple[float, float]]] = []
+    current: list[tuple[float, float]] = []
+    cx, cy = 0.0, 0.0
+    idx = 0
+    cmd = ""
+    while idx < len(tokens):
+        tok = tokens[idx]
+        if tok in ("M", "L", "Q", "Z"):
+            cmd = tok
+            idx += 1
+            if cmd == "Z":
+                if len(current) >= 3:
+                    subpaths.append(current)
+                current = []
+            continue
+        if cmd == "M":
+            if len(current) >= 3:
+                subpaths.append(current)
+            x, y = float(tok), float(tokens[idx + 1])
+            current = [(x, y)]
+            cx, cy = x, y
+            idx += 2
+            cmd = "L"
+        elif cmd == "L":
+            x, y = float(tok), float(tokens[idx + 1])
+            if not current or math.hypot(x - cx, y - cy) > 1e-4:
+                current.append((x, y))
+            cx, cy = x, y
+            idx += 2
+        elif cmd == "Q":
+            x1, y1 = float(tok), float(tokens[idx + 1])
+            x2, y2 = float(tokens[idx + 2]), float(tokens[idx + 3])
+            steps = 12
+            for step in range(1, steps + 1):
+                t = step / steps
+                inv = 1.0 - t
+                px = inv * inv * cx + 2.0 * inv * t * x1 + t * t * x2
+                py = inv * inv * cy + 2.0 * inv * t * y1 + t * t * y2
+                current.append((px, py))
+            cx, cy = x2, y2
+            idx += 4
+        else:
+            raise ValueError(f"unsupported SVG path command {cmd!r} in {svg_path}")
+    if len(current) >= 3:
+        subpaths.append(current)
+    parsed = ((vx, vy, vw, vh), subpaths)
+    _BULB_PATH_CACHE[svg_path] = parsed
+    return parsed
+
+
+def _render_bulb_silhouette(
+    height_px: int,
+    color: tuple[int, int, int],
+    *,
+    svg_path: Path = BULB_SVG_PATH,
+) -> Image.Image:
+    """Rasterize the backgroundless bulb silhouette in pure Pillow (4x AA)."""
+    (vx, vy, vw, vh), subpaths = _parse_bulb_svg(svg_path)
+    width_px = max(1, int(round(height_px * vw / vh)))
+    ss = 4
+    sw, sh = width_px * ss, height_px * ss
+    scale_x = sw / vw
+    scale_y = sh / vh
+    # Even-odd fill via XOR across closed subpaths (2 subpaths: bulb + base).
+    mask = Image.new("L", (sw, sh), 0)
+    for points in subpaths:
+        layer = Image.new("L", (sw, sh), 0)
+        scaled = [((px - vx) * scale_x, (py - vy) * scale_y) for px, py in points]
+        ImageDraw.Draw(layer).polygon(scaled, fill=255)
+        mask = ImageChops.logical_xor(mask.convert("1"), layer.convert("1")).convert("L")
+    alpha = mask.resize((width_px, height_px), Image.Resampling.LANCZOS)
+    icon = Image.new("RGBA", (width_px, height_px), (*color, 0))
+    icon.putalpha(alpha)
+    return icon
+
+
+@dataclass(frozen=True)
+class HeatmapCellStyle:
+    """Fill, optional outline and text color for one heatmap tier."""
+
+    fill: tuple[int, int, int]
+    outline: tuple[int, int, int] | None
+    text: tuple[int, int, int]
+
+
+@dataclass(frozen=True)
+class WeeklyCardTheme:
+    """Palette for the borderless 4-card weekly series (dark TG / light FB)."""
+
+    name: str
+    bg: tuple[int, int, int]
+    divider: tuple[int, int, int]
+    text_primary: tuple[int, int, int]
+    text_secondary: tuple[int, int, int]
+    text_muted: tuple[int, int, int]
+    brand_orange: tuple[int, int, int]
+    accent_num: tuple[int, int, int]
+    brand_sk: tuple[int, int, int]
+    bar_off: tuple[int, int, int]
+    bar_off_outline: tuple[int, int, int]
+    bar_on: tuple[int, int, int]
+    planned_accent: tuple[int, int, int]
+    hm_zero: HeatmapCellStyle
+    hm_t1: HeatmapCellStyle  # <= 4h
+    hm_t2: HeatmapCellStyle  # <= 8h
+    hm_t3: HeatmapCellStyle  # <= 12h
+    hm_t4: HeatmapCellStyle  # > 12h
+    hm_missing: HeatmapCellStyle
+
+
+THEME_DARK_TG = WeeklyCardTheme(
+    name="dark_tg",
+    bg=(30, 41, 59),  # #1E293B
+    divider=(51, 65, 85),  # #334155
+    text_primary=(248, 250, 252),  # #F8FAFC
+    text_secondary=(203, 213, 225),  # #CBD5E1
+    text_muted=(148, 163, 184),  # #94A3B8
+    brand_orange=(238, 114, 33),  # #EE7221
+    accent_num=(255, 138, 61),  # #FF8A3D
+    brand_sk=(248, 250, 252),  # #F8FAFC
+    bar_off=(11, 18, 32),  # #0B1220
+    bar_off_outline=(71, 85, 105),  # #475569
+    bar_on=(238, 114, 33),  # #EE7221
+    planned_accent=(148, 163, 184),  # #94A3B8
+    hm_zero=HeatmapCellStyle(fill=(61, 38, 20), outline=(238, 114, 33), text=(255, 179, 123)),
+    hm_t1=HeatmapCellStyle(fill=(58, 73, 96), outline=(79, 98, 125), text=(248, 250, 252)),
+    hm_t2=HeatmapCellStyle(fill=(40, 53, 74), outline=(60, 77, 102), text=(241, 245, 249)),
+    hm_t3=HeatmapCellStyle(fill=(22, 32, 51), outline=(51, 65, 85), text=(248, 250, 252)),
+    hm_t4=HeatmapCellStyle(fill=(9, 15, 28), outline=(100, 116, 139), text=(255, 255, 255)),
+    hm_missing=HeatmapCellStyle(fill=(38, 51, 70), outline=(51, 65, 85), text=(100, 116, 139)),
+)
+
+THEME_LIGHT_FB = WeeklyCardTheme(
+    name="light_fb",
+    bg=(246, 242, 234),  # #F6F2EA
+    divider=(220, 212, 197),  # #DCD4C5
+    text_primary=(30, 41, 59),  # #1E293B
+    text_secondary=(71, 85, 105),  # #475569
+    text_muted=(100, 116, 139),  # #64748B
+    brand_orange=(238, 114, 33),  # #EE7221
+    accent_num=(194, 77, 13),  # #C24D0D
+    brand_sk=(30, 41, 59),  # #1E293B
+    bar_off=(30, 41, 59),  # #1E293B
+    bar_off_outline=(30, 41, 59),  # #1E293B
+    bar_on=(238, 114, 33),  # #EE7221
+    planned_accent=(100, 116, 139),  # #64748B
+    hm_zero=HeatmapCellStyle(fill=(255, 240, 224), outline=(238, 114, 33), text=(194, 77, 13)),
+    hm_t1=HeatmapCellStyle(fill=(226, 232, 240), outline=(203, 213, 225), text=(30, 41, 59)),
+    hm_t2=HeatmapCellStyle(fill=(148, 163, 184), outline=(100, 116, 139), text=(15, 23, 42)),
+    hm_t3=HeatmapCellStyle(fill=(71, 85, 105), outline=(51, 65, 85), text=(248, 250, 252)),
+    hm_t4=HeatmapCellStyle(fill=(30, 41, 59), outline=(15, 23, 42), text=(255, 255, 255)),
+    hm_missing=HeatmapCellStyle(
+        fill=(235, 230, 220), outline=(220, 212, 197), text=(100, 116, 139)
+    ),
+)
+
+
+def _hm_tier(hours: float | None, theme: WeeklyCardTheme) -> HeatmapCellStyle:
+    if hours is None:
+        return theme.hm_missing
+    if hours <= 0.0:
+        return theme.hm_zero
+    if hours <= 4.0:
+        return theme.hm_t1
+    if hours <= 8.0:
+        return theme.hm_t2
+    if hours <= 12.0:
+        return theme.hm_t3
+    return theme.hm_t4
+
+
+def _draw_brand_lockup(
+    p: _Painter,
+    *,
+    right_x: int,
+    center_y: int,
+    theme: WeeklyCardTheme,
+    font_size: int = 36,
+    bulb_height: int = 40,
+) -> int:
+    """Draw ``SvitloSk`` + backgroundless bulb silhouette aligned to ``right_x``."""
+    bulb = _render_bulb_silhouette(bulb_height, theme.brand_orange)
+    bulb_x = right_x - bulb.width
+    bulb_y = center_y - bulb.height // 2
+    p.image.paste(bulb, (bulb_x, bulb_y), bulb)
+    gap = 10
+    sk_w = p.length("Sk", font=p.spec.fonts.black, size=font_size)
+    svitlo_w = p.length("Svitlo", font=p.spec.fonts.black, size=font_size)
+    sk_x = bulb_x - gap - sk_w
+    svitlo_x = sk_x - svitlo_w
+    baseline_y = center_y + font_size // 3
+    p.text(
+        (svitlo_x, baseline_y),
+        "Svitlo",
+        font=p.spec.fonts.black,
+        size=font_size,
+        fill=theme.brand_orange,
+        slot="brand_svitlo",
+    )
+    p.text(
+        (sk_x, baseline_y),
+        "Sk",
+        font=p.spec.fonts.black,
+        size=font_size,
+        fill=theme.brand_sk,
+        slot="brand_sk",
+    )
+    return svitlo_x
+
+
+def _draw_weekly_footer(
+    p: _Painter,
+    *,
+    y: int,
+    index: int,
+    total: int,
+    theme: WeeklyCardTheme,
+) -> None:
+    left = WEEKLY_MARGIN_X
+    right = p.spec.width - WEEKLY_MARGIN_X
+    p.draw.line((left, y, right, y), fill=theme.divider, width=2)
+    baseline = y + 40
+    p.text(
+        (left, baseline),
+        msg("stats_digest.card.weekly_series.footer_source"),
+        font=p.spec.fonts.regular,
+        size=24,
+        fill=theme.text_muted,
+        slot="footer_source",
+    )
+    counter = msg("stats_digest.card.weekly_series.series_counter", index=index, total=total)
+    p.text(
+        (right, baseline),
+        counter,
+        font=p.spec.fonts.bold,
+        size=24,
+        fill=theme.text_muted,
+        slot="series_counter",
+        anchor="rs",
+    )
+
+
+def _draw_compact_header(
+    p: _Painter,
+    *,
+    eyebrow: str,
+    period_text: str,
+    theme: WeeklyCardTheme,
+) -> int:
+    left = WEEKLY_MARGIN_X
+    right = p.spec.width - WEEKLY_MARGIN_X
+    p.text(
+        (left, 72),
+        eyebrow,
+        font=p.spec.fonts.sans_bold,
+        size=26,
+        fill=theme.brand_orange,
+        slot="eyebrow",
+        max_width=690,
+        min_size=22,
+    )
+    _draw_brand_lockup(p, right_x=right, center_y=64, theme=theme, font_size=34, bulb_height=38)
+    p.text(
+        (left, 122),
+        period_text,
+        font=p.spec.fonts.bold,
+        size=34,
+        fill=theme.text_primary,
+        slot="period",
+        max_width=WEEKLY_CONTENT_WIDTH,
+        min_size=24,
+    )
+    p.draw.line((left, 148, right, 148), fill=theme.divider, width=2)
+    return 148
+
+
+def _draw_duration_run(
+    p: _Painter,
+    *,
+    x: int,
+    baseline_y: int,
+    hours: float,
+    num_size: int,
+    unit_size: int,
+    num_color: tuple[int, int, int],
+    unit_color: tuple[int, int, int],
+    slot_prefix: str,
+) -> int:
+    """Draw ``H год M хв`` / ``H год`` / ``M хв`` with large numerals and smaller units."""
+    whole_h, mins = duration_parts(hours)
+    unit_h = msg("stats_digest.duration.unit_hours")
+    unit_m = msg("stats_digest.duration.unit_minutes")
+    parts: list[tuple[str, str, int, tuple[int, int, int]]] = []
+    if whole_h > 0:
+        parts.append((str(whole_h), p.spec.fonts.black, num_size, num_color))
+        parts.append((unit_h, p.spec.fonts.bold, unit_size, unit_color))
+    if mins > 0 or whole_h == 0:
+        parts.append((str(mins), p.spec.fonts.black, num_size, num_color))
+        parts.append((unit_m, p.spec.fonts.bold, unit_size, unit_color))
+    cursor = x
+    gap_num_unit = 8 if num_size >= 70 else 6
+    gap_pair = 16 if num_size >= 70 else 12
+    for idx, (token, font_name, fsize, color) in enumerate(parts):
+        cursor = p.text(
+            (cursor, baseline_y),
+            token,
+            font=font_name,
+            size=fsize,
+            fill=color,
+            slot=f"{slot_prefix}_{idx}",
+        )
+        if idx + 1 < len(parts):
+            cursor += gap_num_unit if idx % 2 == 0 else gap_pair
+    return cursor
+
+
+def _draw_two_color_bar(
+    p: _Painter,
+    *,
+    x0: int,
+    y0: int,
+    x1: int,
+    y1: int,
+    off_fraction: float,
+    radius: int,
+    theme: WeeklyCardTheme,
+    outline_width: int = 2,
+) -> int:
+    """Draw a two-color horizontal bar (dark=off left, orange=on right).
+
+    Returns the pixel x coordinate separating the dark and orange segments.
+    """
+    frac = min(1.0, max(0.0, off_fraction))
+    width = x1 - x0
+    split_x = x0 + int(round(width * frac))
+    # Full bar background in orange ("light on").
+    p.draw.rounded_rectangle((x0, y0, x1, y1), radius=radius, fill=theme.bar_on)
+    if frac >= 0.999:
+        p.draw.rounded_rectangle(
+            (x0, y0, x1, y1),
+            radius=radius,
+            fill=theme.bar_off,
+            outline=theme.bar_off_outline,
+            width=outline_width,
+        )
+        return x1
+    if frac > 0.001:
+        end_x = max(x0 + radius * 2 if width >= radius * 2 else x1, split_x)
+        end_x = min(x1, end_x)
+        # Draw left dark segment with square right seam if orange remains.
+        p.draw.rounded_rectangle(
+            (x0, y0, end_x, y1),
+            radius=radius,
+            fill=theme.bar_off,
+            outline=theme.bar_off_outline,
+            width=outline_width,
+        )
+        if end_x > x0 + radius and x1 - end_x > 2:
+            p.draw.rectangle((end_x - radius, y0, end_x, y1), fill=theme.bar_off)
+            p.draw.line(
+                (end_x - radius, y0, end_x, y0), fill=theme.bar_off_outline, width=outline_width
+            )
+            p.draw.line(
+                (end_x - radius, y1, end_x, y1), fill=theme.bar_off_outline, width=outline_width
+            )
+        # Thin seam divider for crisp separation on dark canvas.
+        p.draw.line((end_x, y0 - 1, end_x, y1 + 1), fill=theme.bg, width=3)
+        return end_x
+    return x0
+
+
+def _render_weekly_summary(
+    data: DigestData, theme: WeeklyCardTheme, spec: StatsDigestCardSpec
+) -> tuple[Image.Image, tuple[DigestTextBox, ...]]:
+    height = 676
+    image = Image.new("RGB", (spec.width, height), theme.bg)
+    p = _Painter(image, spec)
+    left = WEEKLY_MARGIN_X
+    right = spec.width - WEEKLY_MARGIN_X
+    base = "stats_digest.card.weekly_series"
+
+    # Full cover header.
+    p.text(
+        (left, 82),
+        msg(f"{base}.summary_eyebrow"),
+        font=spec.fonts.sans_bold,
+        size=28,
+        fill=theme.brand_orange,
+        slot="eyebrow",
+        max_width=690,
+        min_size=24,
+    )
+    _draw_brand_lockup(p, right_x=right, center_y=72, theme=theme, font_size=38, bulb_height=42)
+    p.text(
+        (left, 162),
+        period_label("weekly", data.period),
+        font=spec.fonts.bold,
+        size=60,
+        fill=theme.text_primary,
+        slot="period",
+        max_width=WEEKLY_CONTENT_WIDTH,
+        min_size=40,
+    )
+    p.text(
+        (left, 212),
+        msg(f"{base}.community_full"),
+        font=spec.fonts.regular,
+        size=28,
+        fill=theme.text_secondary,
+        slot="community",
+        max_width=WEEKLY_CONTENT_WIDTH,
+        min_size=24,
+    )
+    p.draw.line((left, 246, right, 246), fill=theme.divider, width=2)
+
+    # Hero block.
+    p.text(
+        (left, 298),
+        msg(f"{base}.summary_lead"),
+        font=spec.fonts.sans_bold,
+        size=32,
+        fill=theme.text_primary,
+        slot="summary_lead",
+        max_width=WEEKLY_CONTENT_WIDTH,
+        min_size=26,
+    )
+    p.text(
+        (left, 338),
+        msg(f"{base}.summary_footnote"),
+        font=spec.fonts.regular,
+        size=26,
+        fill=theme.text_muted,
+        slot="summary_footnote",
+        max_width=WEEKLY_CONTENT_WIDTH,
+        min_size=24,
+    )
+
+    col_split = left + 530
+    _draw_duration_run(
+        p,
+        x=left,
+        baseline_y=446,
+        hours=data.avg_daily_hours,
+        num_size=90,
+        unit_size=38,
+        num_color=theme.text_primary,
+        unit_color=theme.text_secondary,
+        slot_prefix="hero_daily",
+    )
+    p.text(
+        (left, 492),
+        msg(f"{base}.per_day"),
+        font=spec.fonts.semibold,
+        size=28,
+        fill=theme.text_muted,
+        slot="per_day",
+    )
+    p.draw.line((col_split, 378, col_split, 498), fill=theme.divider, width=2)
+
+    _draw_duration_run(
+        p,
+        x=col_split + 42,
+        baseline_y=446,
+        hours=data.avg_hours_per_house,
+        num_size=62,
+        unit_size=32,
+        num_color=theme.text_primary,
+        unit_color=theme.text_secondary,
+        slot_prefix="hero_week",
+    )
+    p.text(
+        (col_split + 42, 492),
+        msg(f"{base}.per_week"),
+        font=spec.fonts.semibold,
+        size=28,
+        fill=theme.text_muted,
+        slot="per_week",
+    )
+
+    # 24-hour two-color bar.
+    off_frac = min(1.0, max(0.0, data.avg_daily_hours / 24.0))
+    off_pct = min(100, max(0, round(off_frac * 100.0)))
+    on_pct = 100 - off_pct
+    light_hours = max(0.0, 24.0 - data.avg_daily_hours)
+    bar_y0, bar_y1 = 528, 558
+    _draw_two_color_bar(
+        p,
+        x0=left,
+        y0=bar_y0,
+        x1=right,
+        y1=bar_y1,
+        off_fraction=off_frac,
+        radius=15,
+        theme=theme,
+        outline_width=2,
+    )
+    # Legend dots + labels.
+    dot_y = 588
+    p.draw.ellipse(
+        (left, dot_y - 8, left + 16, dot_y + 8),
+        fill=theme.bar_off,
+        outline=theme.bar_off_outline,
+        width=2,
+    )
+    p.text(
+        (left + 26, dot_y + 9),
+        msg(f"{base}.bar_off", pct=off_pct),
+        font=spec.fonts.semibold,
+        size=26,
+        fill=theme.text_secondary,
+        slot="bar_off",
+    )
+    on_label = msg(f"{base}.bar_on", pct=on_pct, duration=format_duration_uk(light_hours))
+    on_w = p.length(on_label, font=spec.fonts.semibold, size=26)
+    on_dot_x = right - on_w - 26
+    p.draw.ellipse((on_dot_x, dot_y - 8, on_dot_x + 16, dot_y + 8), fill=theme.bar_on)
+    p.text(
+        (right, dot_y + 9),
+        on_label,
+        font=spec.fonts.semibold,
+        size=26,
+        fill=theme.accent_num,
+        slot="bar_on",
+        anchor="rs",
+    )
+
+    _draw_weekly_footer(p, y=620, index=1, total=4, theme=theme)
+    return image, tuple(p.boxes)
+
+
+def _render_weekly_gpv(
+    data: DigestData, theme: WeeklyCardTheme, spec: StatsDigestCardSpec
+) -> tuple[Image.Image, tuple[DigestTextBox, ...]]:
+    height = 1136
+    image = Image.new("RGB", (spec.width, height), theme.bg)
+    p = _Painter(image, spec)
+    left = WEEKLY_MARGIN_X
+    right = spec.width - WEEKLY_MARGIN_X
+    base = "stats_digest.card.weekly_series"
+
+    header_bottom = _draw_compact_header(
+        p,
+        eyebrow=msg(f"{base}.gpv_eyebrow"),
+        period_text=period_label("weekly", data.period),
+        theme=theme,
+    )
+
+    # Column geometry within 984 px:
+    # subqueue (112) + gap (8) + 7 days (7*84 + 6*6 = 624) + gap (16) + week (224) = 984
+    sq_w = 112
+    day_w = 84
+    day_gap = 6
+    days_x0 = left + sq_w + 8
+    week_x0 = days_x0 + 7 * day_w + 6 * day_gap + 16
+    week_w = right - week_x0
+
+    hdr_y = header_bottom + 42
+    p.text(
+        (left + sq_w // 2, hdr_y),
+        msg(f"{base}.gpv_col_subqueue"),
+        font=spec.fonts.semibold,
+        size=24,
+        fill=theme.text_muted,
+        slot="gpv_hdr_sq",
+        anchor="ms",
+    )
+    for col_idx, day_item in enumerate(data.gpv_days[:7]):
+        cx = days_x0 + col_idx * (day_w + day_gap) + day_w // 2
+        p.text(
+            (cx, hdr_y - 4),
+            weekday_label(day_item.day),
+            font=spec.fonts.bold,
+            size=24,
+            fill=theme.text_primary,
+            slot=f"gpv_wd_{col_idx}",
+            anchor="ms",
+        )
+        p.text(
+            (cx, hdr_y + 22),
+            day_item.day.strftime("%d.%m"),
+            font=spec.fonts.regular,
+            size=20,
+            fill=theme.text_muted,
+            slot=f"gpv_dt_{col_idx}",
+            anchor="ms",
+        )
+    p.text(
+        (week_x0 + week_w // 2, hdr_y),
+        msg(f"{base}.gpv_col_week"),
+        font=spec.fonts.semibold,
+        size=24,
+        fill=theme.text_muted,
+        slot="gpv_hdr_week",
+        anchor="ms",
+    )
+
+    row_y0 = hdr_y + 38
+    row_h = 54
+    row_gap = 6
+    totals = data.gpv_total_hours_by_subqueue or {}
+    for row_idx, sq in enumerate(SUBQUEUE_ORDER):
+        y0 = row_y0 + row_idx * (row_h + row_gap)
+        y1 = y0 + row_h
+        mid_y = (y0 + y1) // 2
+        p.text(
+            (left + sq_w // 2, mid_y + 9),
+            sq,
+            font=spec.fonts.black,
+            size=26,
+            fill=theme.text_primary,
+            slot=f"gpv_sq_{sq}",
+            anchor="ms",
+        )
+        for col_idx, day_item in enumerate(data.gpv_days[:7]):
+            cx0 = days_x0 + col_idx * (day_w + day_gap)
+            cx1 = cx0 + day_w
+            val: float | None = None
+            if day_item.hours_by_subqueue is not None and sq in day_item.hours_by_subqueue:
+                val = day_item.hours_by_subqueue[sq]
+            cell = _hm_tier(val, theme)
+            p.draw.rounded_rectangle(
+                (cx0, y0, cx1, y1),
+                radius=8,
+                fill=cell.fill,
+                outline=cell.outline,
+                width=2 if val == 0 else 1,
+            )
+            label = msg("stats_digest.day.none") if val is None else format_compact_hours(val)
+            p.text(
+                ((cx0 + cx1) // 2, mid_y + 9),
+                label,
+                font=spec.fonts.bold,
+                size=24,
+                fill=cell.text,
+                slot=f"gpv_cell_{sq}_{col_idx}",
+                anchor="ms",
+            )
+        week_val = totals.get(sq)
+        if week_val is None:
+            week_label = msg("stats_digest.day.none")
+            week_frac = 0.0
+        else:
+            week_label = msg(f"{base}.gpv_week_hours", hours=format_compact_hours(week_val))
+            week_frac = min(1.0, max(0.0, week_val / 168.0))
+        p.text(
+            (right, y0 + 25),
+            week_label,
+            font=spec.fonts.bold,
+            size=24,
+            fill=theme.text_primary,
+            slot=f"gpv_sum_{sq}",
+            anchor="rs",
+        )
+        _draw_two_color_bar(
+            p,
+            x0=week_x0,
+            y0=y0 + 34,
+            x1=right,
+            y1=y0 + 48,
+            off_fraction=week_frac,
+            radius=7,
+            theme=theme,
+            outline_width=1,
+        )
+
+    # Legend below matrix.
+    leg_y = row_y0 + len(SUBQUEUE_ORDER) * (row_h + row_gap) + 18
+    p.draw.line((left, leg_y, right, leg_y), fill=theme.divider, width=2)
+    swatch_y = leg_y + 20
+    swatch_items = (
+        (theme.hm_zero, msg(f"{base}.gpv_legend_0")),
+        (theme.hm_t1, msg(f"{base}.gpv_legend_1")),
+        (theme.hm_t2, msg(f"{base}.gpv_legend_2")),
+        (theme.hm_t3, msg(f"{base}.gpv_legend_3")),
+        (theme.hm_t4, msg(f"{base}.gpv_legend_4")),
+    )
+    cursor = left
+    for idx, (cell, text) in enumerate(swatch_items):
+        p.draw.rounded_rectangle(
+            (cursor, swatch_y, cursor + 28, swatch_y + 24),
+            radius=5,
+            fill=cell.fill,
+            outline=cell.outline,
+            width=2 if idx == 0 else 1,
+        )
+        cursor = p.text(
+            (cursor + 36, swatch_y + 21),
+            text,
+            font=spec.fonts.regular,
+            size=24,
+            fill=theme.text_secondary,
+            slot=f"gpv_leg_{idx}",
+        )
+        cursor += 28
+
+    p.text(
+        (left, swatch_y + 56),
+        msg(f"{base}.gpv_legend_bar"),
+        font=spec.fonts.regular,
+        size=24,
+        fill=theme.text_muted,
+        slot="gpv_leg_bar",
+        max_width=WEEKLY_CONTENT_WIDTH,
+        min_size=22,
+    )
+
+    _draw_weekly_footer(p, y=1080, index=2, total=4, theme=theme)
+    return image, tuple(p.boxes)
+
+
+def _draw_outage_metric_line(
+    p: _Painter,
+    *,
+    x: int,
+    baseline_y: int,
+    number_text: str,
+    word_text: str,
+    num_size: int,
+    word_size: int,
+    theme: WeeklyCardTheme,
+    slot_prefix: str,
+) -> int:
+    cursor = p.text(
+        (x, baseline_y),
+        number_text,
+        font=p.spec.fonts.black,
+        size=num_size,
+        fill=theme.accent_num,
+        slot=f"{slot_prefix}_num",
+    )
+    return p.text(
+        (cursor + 10, baseline_y),
+        word_text,
+        font=p.spec.fonts.semibold,
+        size=word_size,
+        fill=theme.text_primary,
+        slot=f"{slot_prefix}_word",
+    )
+
+
+def _draw_outage_band(
+    p: _Painter,
+    *,
+    y0: int,
+    title: str,
+    accent: tuple[int, int, int],
+    section: SectionDigestData,
+    theme: WeeklyCardTheme,
+    slot_prefix: str,
+) -> None:
+    left = WEEKLY_MARGIN_X
+    right = p.spec.width - WEEKLY_MARGIN_X
+    base = "stats_digest.card.weekly_series"
+    band_h = 224
+    # Frameless left vertical accent bar (no boxes, no dots).
+    p.draw.rounded_rectangle((left, y0, left + 8, y0 + band_h), radius=4, fill=accent)
+    inner_x = left + 30
+
+    p.text(
+        (inner_x, y0 + 28),
+        title,
+        font=p.spec.fonts.sans_bold,
+        size=28,
+        fill=accent,
+        slot=f"{slot_prefix}_title",
+        max_width=520,
+        min_size=24,
+    )
+    peak_text = (
+        msg(f"{base}.peak_day", date=day_month_label(section.peak_day))
+        if section.peak_day is not None
+        else msg(f"{base}.peak_day_none")
+    )
+    p.text(
+        (right, y0 + 28),
+        peak_text,
+        font=p.spec.fonts.regular,
+        size=26,
+        fill=theme.text_secondary,
+        slot=f"{slot_prefix}_peak",
+        anchor="rs",
+    )
+
+    # Left column: events + settlements.
+    _draw_outage_metric_line(
+        p,
+        x=inner_x,
+        baseline_y=y0 + 108,
+        number_text=format_int(section.events_count),
+        word_text=plural_word("events", section.events_count),
+        num_size=62,
+        word_size=34,
+        theme=theme,
+        slot_prefix=f"{slot_prefix}_events",
+    )
+    _draw_outage_metric_line(
+        p,
+        x=inner_x,
+        baseline_y=y0 + 168,
+        number_text=format_int(section.affected_settlements),
+        word_text=plural_word("settlements", section.affected_settlements),
+        num_size=38,
+        word_size=28,
+        theme=theme,
+        slot_prefix=f"{slot_prefix}_settlements",
+    )
+
+    # Right column: houses + community pct, duration + caption.
+    right_col_x = left + 520
+    houses_end = _draw_outage_metric_line(
+        p,
+        x=right_col_x,
+        baseline_y=y0 + 96,
+        number_text=format_int(section.unique_houses),
+        word_text=plural_word("houses", section.unique_houses),
+        num_size=36,
+        word_size=26,
+        theme=theme,
+        slot_prefix=f"{slot_prefix}_houses",
+    )
+    p.text(
+        (houses_end + 8, y0 + 96),
+        f"· {msg(f'{base}.community_pct', pct=format_pct(section.affected_pct))}",
+        font=p.spec.fonts.regular,
+        size=24,
+        fill=theme.text_secondary,
+        slot=f"{slot_prefix}_pct",
+        max_width=max(80, right - (houses_end + 8)),
+        min_size=22,
+    )
+    _draw_duration_run(
+        p,
+        x=right_col_x,
+        baseline_y=y0 + 168,
+        hours=section.avg_hours_per_house,
+        num_size=50,
+        unit_size=28,
+        num_color=theme.text_primary,
+        unit_color=theme.text_secondary,
+        slot_prefix=f"{slot_prefix}_avg",
+    )
+    p.text(
+        (right_col_x, y0 + 210),
+        msg(f"{base}.avg_per_house_week"),
+        font=p.spec.fonts.regular,
+        size=24,
+        fill=theme.text_muted,
+        slot=f"{slot_prefix}_avg_cap",
+        max_width=right - right_col_x,
+        min_size=22,
+    )
+
+
+def _render_weekly_outages(
+    data: DigestData, theme: WeeklyCardTheme, spec: StatsDigestCardSpec
+) -> tuple[Image.Image, tuple[DigestTextBox, ...]]:
+    height = 772
+    image = Image.new("RGB", (spec.width, height), theme.bg)
+    p = _Painter(image, spec)
+    left = WEEKLY_MARGIN_X
+    right = spec.width - WEEKLY_MARGIN_X
+    base = "stats_digest.card.weekly_series"
+
+    header_bottom = _draw_compact_header(
+        p,
+        eyebrow=msg(f"{base}.outages_eyebrow"),
+        period_text=period_label("weekly", data.period),
+        theme=theme,
+    )
+
+    _draw_outage_band(
+        p,
+        y0=header_bottom + 36,
+        title=msg(f"{base}.emergency_title"),
+        accent=theme.brand_orange,
+        section=data.emergency,
+        theme=theme,
+        slot_prefix="em",
+    )
+    mid_div = header_bottom + 292
+    p.draw.line((left, mid_div, right, mid_div), fill=theme.divider, width=2)
+    _draw_outage_band(
+        p,
+        y0=mid_div + 32,
+        title=msg(f"{base}.planned_title"),
+        accent=theme.planned_accent,
+        section=data.planned,
+        theme=theme,
+        slot_prefix="pl",
+    )
+
+    _draw_weekly_footer(p, y=716, index=3, total=4, theme=theme)
+    return image, tuple(p.boxes)
+
+
+def _render_weekly_okrugs(
+    data: DigestData, theme: WeeklyCardTheme, spec: StatsDigestCardSpec
+) -> tuple[Image.Image, tuple[DigestTextBox, ...]]:
+    height = 692
+    image = Image.new("RGB", (spec.width, height), theme.bg)
+    p = _Painter(image, spec)
+    left = WEEKLY_MARGIN_X
+    right = spec.width - WEEKLY_MARGIN_X
+    base = "stats_digest.card.weekly_series"
+
+    header_bottom = _draw_compact_header(
+        p,
+        eyebrow=msg(f"{base}.okrugs_eyebrow"),
+        period_text=period_label("weekly", data.period),
+        theme=theme,
+    )
+
+    p.text(
+        (left, header_bottom + 46),
+        msg(f"{base}.avg_per_house_week"),
+        font=spec.fonts.regular,
+        size=28,
+        fill=theme.text_secondary,
+        slot="okrugs_subtitle",
+        max_width=700,
+        min_size=24,
+    )
+    p.text(
+        (right, header_bottom + 46),
+        msg(f"{base}.okrugs_scale"),
+        font=spec.fonts.regular,
+        size=24,
+        fill=theme.text_muted,
+        slot="okrugs_scale",
+        anchor="rs",
+    )
+
+    row_y0 = header_bottom + 104
+    row_step = 114
+    for idx, okrug in enumerate(data.okrugs[:3]):
+        y = row_y0 + idx * row_step
+        dur_end = _draw_duration_run(
+            p,
+            x=left,
+            baseline_y=y + 26,
+            hours=okrug.avg_hours_per_house,
+            num_size=38,
+            unit_size=26,
+            num_color=theme.text_primary,
+            unit_color=theme.text_secondary,
+            slot_prefix=f"okrug_dur_{idx}",
+        )
+        max_name_w = max(200, right - (dur_end + 24))
+        p.text(
+            (right, y + 26),
+            okrug.name,
+            font=spec.fonts.semibold,
+            size=28,
+            fill=theme.text_primary,
+            slot=f"okrug_name_{idx}",
+            anchor="rs",
+            max_width=max_name_w,
+            min_size=24,
+        )
+        frac = min(1.0, max(0.0, okrug.avg_hours_per_house / 168.0))
+        _draw_two_color_bar(
+            p,
+            x0=left,
+            y0=y + 42,
+            x1=right,
+            y1=y + 70,
+            off_fraction=frac,
+            radius=14,
+            theme=theme,
+            outline_width=2,
+        )
+
+    # Legend below rows.
+    leg_y = 584
+    p.draw.ellipse(
+        (left, leg_y - 8, left + 16, leg_y + 8),
+        fill=theme.bar_off,
+        outline=theme.bar_off_outline,
+        width=2,
+    )
+    end_off = p.text(
+        (left + 26, leg_y + 9),
+        msg(f"{base}.legend_off"),
+        font=spec.fonts.regular,
+        size=24,
+        fill=theme.text_secondary,
+        slot="legend_off",
+    )
+    on_dot_x = end_off + 36
+    p.draw.ellipse((on_dot_x, leg_y - 8, on_dot_x + 16, leg_y + 8), fill=theme.bar_on)
+    p.text(
+        (on_dot_x + 26, leg_y + 9),
+        msg(f"{base}.legend_on"),
+        font=spec.fonts.regular,
+        size=24,
+        fill=theme.accent_num,
+        slot="legend_on",
+    )
+
+    _draw_weekly_footer(p, y=636, index=4, total=4, theme=theme)
+    return image, tuple(p.boxes)
+
+
+def _render_weekly_card_data(
+    slot: str,
+    data: DigestData,
+    theme: WeeklyCardTheme,
+    spec: StatsDigestCardSpec,
+) -> tuple[Image.Image, tuple[DigestTextBox, ...]]:
+    if slot == "summary":
+        return _render_weekly_summary(data, theme, spec)
+    if slot == "gpv":
+        return _render_weekly_gpv(data, theme, spec)
+    if slot == "outages":
+        return _render_weekly_outages(data, theme, spec)
+    if slot == "okrugs":
+        return _render_weekly_okrugs(data, theme, spec)
+    raise ValueError(f"unsupported weekly card slot: {slot!r}")
+
+
+def render_weekly_card(
+    slot: str,
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_DARK_TG,
+    spec: StatsDigestCardSpec | None = None,
+) -> Image.Image:
+    """Render one borderless weekly card (``summary``/``gpv``/``outages``/``okrugs``)."""
+    data = extract_digest_data("weekly", period, payload)
+    image, _boxes = _render_weekly_card_data(
+        slot, data, theme, spec or StatsDigestCardSpec.from_design()
+    )
+    return image
+
+
+def layout_weekly_card(
+    slot: str,
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_DARK_TG,
+    spec: StatsDigestCardSpec | None = None,
+) -> tuple[DigestTextBox, ...]:
+    """Return drawn text bounds for one borderless weekly card (for layout tests)."""
+    data = extract_digest_data("weekly", period, payload)
+    _image, boxes = _render_weekly_card_data(
+        slot, data, theme, spec or StatsDigestCardSpec.from_design()
+    )
+    return boxes
+
+
+def render_weekly_card_png(
+    slot: str,
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_DARK_TG,
+    spec: StatsDigestCardSpec | None = None,
+) -> bytes:
+    """Render one borderless weekly card as deterministic RGB PNG bytes."""
+    image = render_weekly_card(slot, period, payload, theme=theme, spec=spec)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", optimize=False)
+    return buffer.getvalue()
+
+
+def render_weekly_series_pngs(
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_DARK_TG,
+    spec: StatsDigestCardSpec | None = None,
+) -> tuple[tuple[str, bytes], ...]:
+    """Render all 4 weekly series cards in canonical order as ``(slot, png)`` pairs."""
+    data = extract_digest_data("weekly", period, payload)
+    resolved_spec = spec or StatsDigestCardSpec.from_design()
+    result: list[tuple[str, bytes]] = []
+    for slot in WEEKLY_TELEGRAM_SLOTS:
+        image, _boxes = _render_weekly_card_data(slot, data, theme, resolved_spec)
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG", optimize=False)
+        result.append((slot, buffer.getvalue()))
+    return tuple(result)

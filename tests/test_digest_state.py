@@ -875,3 +875,61 @@ def test_alert_key_helpers_are_idempotent_and_persist(journal_dir: Path) -> None
     broken = {"alerts_sent": "not-an-array"}
     with pytest.raises(StateCorrupt):
         add_alert_key(broken, key)
+
+
+def test_telegram_series_state_v1_roundtrip_and_previous_ids(journal_dir: Path) -> None:
+    state = empty_digest_state()
+    record = ensure_publication(
+        state,
+        kind="weekly",
+        period="2026-W51",
+        revision=2,
+        source_sha256=SHA_B,
+        now_iso=NOW,
+    )
+    record.update(
+        status="published",
+        telegram={
+            "status": "published",
+            "remote_id": "201",
+            "published_at": PUBLISHED_AT,
+            "unknown_at": None,
+            "posts": {
+                "summary": {"remote_id": "201", "published_at": PUBLISHED_AT},
+                "gpv": {"remote_id": "202", "published_at": PUBLISHED_AT},
+                "outages": {"remote_id": "203", "published_at": PUBLISHED_AT},
+                "okrugs": {"remote_id": "204", "published_at": PUBLISHED_AT},
+            },
+        },
+        facebook={"remote_id": "fb-1", "published_at": PUBLISHED_AT},
+        first_published_at=PUBLISHED_AT,
+        previous_remote_ids=[
+            {
+                "revision": 1,
+                "telegram": {
+                    "summary": "101",
+                    "gpv": "102",
+                    "outages": "103",
+                    "okrugs": "104",
+                },
+                "facebook": "fb-0",
+            }
+        ],
+    )
+    state["last_weekly"] = "2026-W51"
+    path = journal_dir / DIGEST_STATE_FILENAME
+    write_digest_state(path, state)
+    assert load_digest_state(path) == state
+
+    # Partial series with unknown_outcome slot is also valid.
+    partial = copy.deepcopy(state)
+    partial["publications"][0]["status"] = "unknown_outcome"
+    partial["publications"][0]["telegram"]["status"] = "unknown_outcome"
+    partial["publications"][0]["telegram"]["posts"]["gpv"] = {
+        "remote_id": None,
+        "status": "unknown_outcome",
+        "unknown_at": PUBLISHED_AT,
+    }
+    partial["publications"][0]["telegram"]["posts"]["outages"] = None
+    partial["publications"][0]["telegram"]["posts"]["okrugs"] = None
+    assert SchemaValidator().validate_own(DIGEST_STATE_SCHEMA, partial) == []

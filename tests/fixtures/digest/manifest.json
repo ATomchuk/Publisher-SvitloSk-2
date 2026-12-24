@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "data_contract": {
     "major": 1,
-    "minor": 1
+    "minor": 3
   },
   "generated_at": "2026-12-22T15:00:00+02:00",
   "datasets": {
     "stats/weekly/2026-W51": {
       "path": "data/archive/stats/weekly/2026-W51.json",
       "schema_version": "1.0",
-      "sha256": "f716a2db02d1816f6b58aa993adafdf04415c434dbe2e9f852ac37985a83cfb4",
+      "sha256": "40f71741a02b3b585647b2b7312f53970c5b18d8293a8eaad9faccf7712b31c0",
       "generated_at": "2026-12-22T15:00:00+02:00",
       "date": null,
       "status": "ok"

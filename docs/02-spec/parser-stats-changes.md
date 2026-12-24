@@ -1,6 +1,6 @@
 # Зміни в Parser-SvitloSk-2 для статистичних дайджестів
 
-> **Статус:** `implemented` · **Клас:** вимоги й перевірка змін Parser-SvitloSk-2 · **Оновлено:** 2026-12-23 · **Джерело:** [stats-digest-plan](stats-digest-plan.md) · **Перевірено на:** Parser [`cdf6ce9`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/cdf6ce99ec26a67722746fa0604677a27fc08181) (на основі `ccf7999`/`6d59bbe`) + знімок схем і `CONTRACT.lock.yml` у Publisher; попередні етапи — [`6d59bbe`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/6d59bbe62781346c9b21b56cb33817d37ecbef18), `4c84f41`, `603e115`
+> **Статус:** `implemented` · **Клас:** вимоги й перевірка змін Parser-SvitloSk-2 · **Оновлено:** 2026-12-24 · **Джерело:** [stats-digest-plan](stats-digest-plan.md) · **Перевірено на:** Parser [`cbe755a`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/cbe755a4cc20d81e12b993e10d35ee73bac0d3de) (`data_contract` 1.3) + знімок схем і `CONTRACT.lock.yml` у Publisher; попередні етапи — `cdf6ce9`, [`6d59bbe`](https://github.com/ATomchuk/Parser-SvitloSk-2/commit/6d59bbe62781346c9b21b56cb33817d37ecbef18), `4c84f41`, `603e115`
 
 Цей документ фіксує зміни на стороні `Parser-SvitloSk-2`, потрібні модулю
 паблішера `stats_digest`, і що саме з них реалізовано. Попередній етап
@@ -50,7 +50,7 @@ Facebook. Він не рахує статистику самостійно: дж
 | Архіви в маніфесті | ✅ `stats/weekly/<YYYY-WNN>`, `stats/monthly/<YYYY-MM>` із канонічним SHA-256 | §6 |
 | Retention | ✅ `stats_monthly_months: 14`; `archive_days`/`stats_days`/`subqueues_archive_days` — 35 діб | §7 |
 | Схеми/доки парсера | ✅ `stats-monthly.schema.json`, `docs/21-stats-specification.md`, `CHANGELOG.md`, тести | §10 |
-| Контракт Publisher | ✅ `schemas/parser/CONTRACT.lock.yml` і знімок схем оновлено на `cdf6ce9` (2026-12-23; 7 схем; зміни 23.12 — лише описи полів) | §6 |
+| Контракт Publisher | ✅ `schemas/parser/CONTRACT.lock.yml` і знімок схем оновлено на `cbe755a` (2026-12-24; 7 схем; `data_contract 1.3`: необовʼязкові `gpv.houses_by_subqueue` і `gpv.days[].hours_by_subqueue` для weekly та monthly) | §6 |
 
 Актуальний стан можна перевірити командами:
 
@@ -536,5 +536,11 @@ stats:
   2026-12-23).
 - [x] `refresh_manifest`: `stats/monthly` + архіви `stats/weekly/<week>` і
   `stats/monthly/<month>` із SHA-256.
+- [x] `data_contract 1.3` (`cbe755a`, 2026-12-24): необовʼязкові
+  `gpv.houses_by_subqueue` (12 підчерг, мультипідчергові будинки →
+  `sum >= total_registry_houses`) і `gpv.days[].hours_by_subqueue`
+  (0..24 год, сума по днях = `total_hours_by_subqueue`) симетрично для
+  `stats-weekly` і `stats-monthly`; у Publisher читаються виключно через
+  `.get(...)` для сумісності із замороженими старими архівами.
 - [x] Оновити `docs/21`, `docs/07`, `docs/14`, `schemas/README.md`,
   `CHANGELOG.md`; CI парсера зелений.

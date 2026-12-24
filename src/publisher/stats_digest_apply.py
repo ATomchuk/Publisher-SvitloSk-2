@@ -52,6 +52,7 @@ from publisher.stats_source import StatsKind
 from publisher.telegram_client import TelegramTextClient, TelegramUnknownOutcome
 
 CHANNELS: tuple[str, ...] = ("telegram", "facebook")
+TELEGRAM_SERIES_SLOTS: tuple[str, ...] = ("summary", "gpv", "outages", "okrugs")
 UNKNOWN_OUTCOME = "unknown_outcome"
 ALERT_CATEGORIES: tuple[str, ...] = (
     "gate",
@@ -66,13 +67,24 @@ ALERT_CATEGORIES: tuple[str, ...] = (
 
 
 @dataclass(frozen=True)
+class TelegramPostMaterial:
+    """One photo post inside a multi-post Telegram weekly series."""
+
+    slot: str
+    image_png: bytes
+    caption: str
+    disable_notification: bool = False
+
+
+@dataclass(frozen=True)
 class DigestMaterials:
-    """Texts and rendered card ready for publication."""
+    """Texts and rendered card(s) ready for publication."""
 
     title: str
     telegram_caption: str
     facebook_text: str
     image_png: bytes
+    telegram_series: tuple[TelegramPostMaterial, ...] = ()
 
 
 @dataclass
@@ -106,7 +118,17 @@ def configured_channels(
     return tuple(channels)
 
 
+def _is_series(entry: Any) -> bool:
+    return isinstance(entry, Mapping) and isinstance(entry.get("posts"), Mapping)
+
+
 def _is_unknown(entry: Any) -> bool:
+    if _is_series(entry):
+        assert isinstance(entry, Mapping)
+        if entry.get("status") == UNKNOWN_OUTCOME:
+            return True
+        posts = entry.get("posts")
+        return isinstance(posts, Mapping) and any(_is_unknown(item) for item in posts.values())
     return (
         isinstance(entry, Mapping)
         and entry.get("status") == UNKNOWN_OUTCOME
@@ -124,11 +146,100 @@ def _remote_id(entry: Any) -> str | None:
     return None
 
 
+def _is_channel_complete(entry: Any) -> bool:
+    """True when a channel entry (single post or 4-post series) is fully published."""
+    if _is_series(entry):
+        assert isinstance(entry, Mapping)
+        posts = entry.get("posts")
+        if not isinstance(posts, Mapping):
+            return False
+        return all(_remote_id(posts.get(slot)) is not None for slot in TELEGRAM_SERIES_SLOTS)
+    return _remote_id(entry) is not None
+
+
+def _is_channel_pending(entry: Any) -> bool:
+    """True when a channel still has unattempted posts and no unknown outcome."""
+    return not _is_channel_complete(entry) and not _is_unknown(entry)
+
+
+def _unknown_alert_targets(channel: str, entry: Any) -> list[str]:
+    """Return exact alert target name(s) (e.g. ``telegram:gpv`` for a series slot)."""
+    if _is_series(entry):
+        assert isinstance(entry, Mapping)
+        posts = entry.get("posts")
+        if isinstance(posts, Mapping):
+            targets = [
+                f"{channel}:{slot}"
+                for slot in TELEGRAM_SERIES_SLOTS
+                if _is_unknown(posts.get(slot))
+            ]
+            if targets:
+                return targets
+    return [channel]
+
+
+def _series_posts_view(
+    posts: Mapping[str, Any],
+    *,
+    is_configured: bool,
+    dry_run: bool,
+) -> dict[str, dict[str, Any]]:
+    view: dict[str, dict[str, Any]] = {}
+    for slot in TELEGRAM_SERIES_SLOTS:
+        item = posts.get(slot)
+        if _is_unknown(item):
+            assert isinstance(item, Mapping)
+            view[slot] = {
+                "state": UNKNOWN_OUTCOME,
+                "remote_id": None,
+                "unknown_at": item.get("unknown_at"),
+            }
+        elif (rid := _remote_id(item)) is not None and isinstance(item, Mapping):
+            view[slot] = {
+                "state": "already_published",
+                "remote_id": rid,
+                "published_at": item.get("published_at"),
+            }
+        elif not is_configured:
+            view[slot] = {"state": "not_configured", "remote_id": None}
+        elif dry_run:
+            view[slot] = {"state": "dry_run", "remote_id": None}
+        else:
+            view[slot] = {"state": "pending", "remote_id": None}
+    return view
+
+
+def _archive_telegram_ids(entry: Any) -> str | dict[str, str | None] | None:
+    if _is_series(entry):
+        assert isinstance(entry, Mapping)
+        posts = entry.get("posts")
+        if isinstance(posts, Mapping):
+            return {slot: _remote_id(posts.get(slot)) for slot in TELEGRAM_SERIES_SLOTS}
+    return _remote_id(entry)
+
+
+def _series_summary_status(posts: Mapping[str, Any]) -> str:
+    if any(_is_unknown(posts.get(slot)) for slot in TELEGRAM_SERIES_SLOTS):
+        return UNKNOWN_OUTCOME
+    if all(_remote_id(posts.get(slot)) is not None for slot in TELEGRAM_SERIES_SLOTS):
+        return "published"
+    return "partial"
+
+
 def has_any_post(record: Mapping[str, Any] | None) -> bool:
-    """True when at least one channel may hold a post (confirmed or unknown)."""
+    """True when at least one channel (or series slot) may hold a post."""
     if record is None:
         return False
-    return any(record.get(channel) is not None for channel in CHANNELS)
+    for channel in CHANNELS:
+        entry = record.get(channel)
+        if _is_series(entry):
+            assert isinstance(entry, Mapping)
+            posts = entry.get("posts")
+            if isinstance(posts, Mapping) and any(val is not None for val in posts.values()):
+                return True
+        elif entry is not None:
+            return True
+    return False
 
 
 def needs_materials(
@@ -143,8 +254,9 @@ def needs_materials(
 
     Mirrors the branches of :func:`apply_digest`: a fresh publication, a
     changed source with ``--replace``, a revision refresh before any post
-    existed, or a catch-up of missing configured channels all need materials;
-    a pure post-publication observation or an already published run does not.
+    existed, or a catch-up of missing configured channels/slots all need
+    materials; a pure post-publication observation or an already published run
+    does not.
     """
     if record is None:
         return True
@@ -153,7 +265,7 @@ def needs_materials(
     )
     if not same_source:
         return replace or not has_any_post(record)
-    return any(record.get(channel) is None for channel in configured)
+    return any(_is_channel_pending(record.get(channel)) for channel in configured)
 
 
 def channel_view(
@@ -166,6 +278,31 @@ def channel_view(
     view: dict[str, dict[str, Any]] = {}
     for channel in CHANNELS:
         entry = record.get(channel) if record is not None else None
+        is_configured = channel in configured
+        if _is_series(entry):
+            assert isinstance(entry, Mapping)
+            posts = entry.get("posts")
+            assert isinstance(posts, Mapping)
+            posts_view = _series_posts_view(posts, is_configured=is_configured, dry_run=dry_run)
+            if _is_unknown(entry):
+                channel_state = UNKNOWN_OUTCOME
+            elif _is_channel_complete(entry):
+                channel_state = "already_published"
+            elif not is_configured:
+                channel_state = "not_configured"
+            elif dry_run:
+                channel_state = "dry_run"
+            else:
+                channel_state = "partial"
+            view[channel] = {
+                "state": channel_state,
+                "remote_id": _remote_id(entry),
+                "published_at": entry.get("published_at"),
+                "posts": posts_view,
+            }
+            if entry.get("unknown_at") is not None:
+                view[channel]["unknown_at"] = entry.get("unknown_at")
+            continue
         if _is_unknown(entry):
             assert isinstance(entry, Mapping)
             view[channel] = {
@@ -181,7 +318,7 @@ def channel_view(
                 "remote_id": remote_id,
                 "published_at": entry.get("published_at"),
             }
-        elif channel not in configured:
+        elif not is_configured:
             view[channel] = {"state": "not_configured", "remote_id": None}
         elif dry_run:
             view[channel] = {"state": "dry_run", "remote_id": None}
@@ -323,7 +460,7 @@ def _record_status(record: Mapping[str, Any], configured: tuple[str, ...]) -> st
     """Recompute the journal ``status`` from the per-channel entries."""
     if any(_is_unknown(record.get(channel)) for channel in CHANNELS):
         return UNKNOWN_OUTCOME
-    if all(_remote_id(record.get(channel)) is not None for channel in configured):
+    if all(_is_channel_complete(record.get(channel)) for channel in configured):
         return "published"
     return "partial"
 
@@ -334,6 +471,32 @@ def _advance_last(state: dict[str, Any], kind: StatsKind, period: str) -> None:
     current = state.get(key)
     if not isinstance(current, str) or period > current:
         state[key] = period
+
+
+def _publish_telegram_photo(
+    client: Any,
+    photo_bytes: bytes,
+    caption: str,
+    *,
+    disable_notification: bool = False,
+) -> tuple[str, str | None, str | None]:
+    """Attempt one Telegram photo post; return ``(publish_status, remote_id, error)``."""
+    try:
+        if disable_notification:
+            remote_id: Any = client.send_photo(
+                photo_bytes,
+                caption,
+                disable_notification=True,
+            )
+        else:
+            remote_id = client.send_photo(photo_bytes, caption)
+    except TelegramUnknownOutcome as exc:
+        return UNKNOWN_OUTCOME, None, str(exc) or exc.__class__.__name__
+    except Exception as exc:  # noqa: BLE001 - definitive channel failure is reportable
+        return "failed", None, f"{exc.__class__.__name__}: {_clip(str(exc), 200)}"
+    if not isinstance(remote_id, str) or not remote_id.strip():
+        return UNKNOWN_OUTCOME, None, "client returned no remote id"
+    return "published", remote_id.strip(), None
 
 
 def _publish_to_channel(
@@ -347,14 +510,12 @@ def _publish_to_channel(
     missing remote id after a nominally successful call is treated as an unknown
     outcome (a post may exist), never as a failure to retry blindly.
     """
+    if target == "telegram":
+        return _publish_telegram_photo(client, materials.image_png, materials.telegram_caption)
     try:
-        remote_id: Any
-        if target == "telegram":
-            remote_id = client.send_photo(materials.image_png, materials.telegram_caption)
-        else:
-            photo_id = client.upload_unpublished_photo(materials.image_png)
-            remote_id = client.create_post(materials.facebook_text, [photo_id])
-    except (TelegramUnknownOutcome, FacebookUnknownOutcome) as exc:
+        photo_id = client.upload_unpublished_photo(materials.image_png)
+        remote_id: Any = client.create_post(materials.facebook_text, [photo_id])
+    except FacebookUnknownOutcome as exc:
         return UNKNOWN_OUTCOME, None, str(exc) or exc.__class__.__name__
     except Exception as exc:  # noqa: BLE001 - definitive channel failure is reportable
         return "failed", None, f"{exc.__class__.__name__}: {_clip(str(exc), 200)}"
@@ -546,7 +707,7 @@ def apply_digest(
             previous.append(
                 {
                     "revision": old_revision if isinstance(old_revision, int) else 1,
-                    "telegram": _remote_id(record.get("telegram")),
+                    "telegram": _archive_telegram_ids(record.get("telegram")),
                     "facebook": _remote_id(record.get("facebook")),
                 }
             )
@@ -602,7 +763,7 @@ def apply_digest(
     # ------------------------------------------------------------------ #
     # 3. Decide which configured channels still need a post
     # ------------------------------------------------------------------ #
-    pending = [channel for channel in configured if record.get(channel) is None]
+    pending = [channel for channel in configured if _is_channel_pending(record.get(channel))]
     view = channel_view(record, configured=configured, dry_run=dry_run)
 
     if dry_run:
@@ -617,11 +778,14 @@ def apply_digest(
             outcome.item_state = UNKNOWN_OUTCOME
             outcome.reason = f"channel outcome unknown: {', '.join(unknown)}; would not resend"
             for channel in unknown:
-                alert(
-                    unknown_outcome_alert_key(kind, period, channel, revision, source_sha256),
-                    "unknown_outcome",
-                    msg("stats_digest.alerts.unknown_outcome", channel=channel),
-                )
+                for target_name in _unknown_alert_targets(channel, record.get(channel)):
+                    alert(
+                        unknown_outcome_alert_key(
+                            kind, period, target_name, revision, source_sha256
+                        ),
+                        "unknown_outcome",
+                        msg("stats_digest.alerts.unknown_outcome", channel=target_name),
+                    )
             return outcome
         outcome.item_state = "already_published"
         outcome.reason = "already published; source revision/SHA unchanged"
@@ -637,11 +801,14 @@ def apply_digest(
             )
             before = _record_alerts(state)
             for channel in unknown:
-                alert(
-                    unknown_outcome_alert_key(kind, period, channel, revision, source_sha256),
-                    "unknown_outcome",
-                    msg("stats_digest.alerts.unknown_outcome", channel=channel),
-                )
+                for target_name in _unknown_alert_targets(channel, record.get(channel)):
+                    alert(
+                        unknown_outcome_alert_key(
+                            kind, period, target_name, revision, source_sha256
+                        ),
+                        "unknown_outcome",
+                        msg("stats_digest.alerts.unknown_outcome", channel=target_name),
+                    )
             if _record_alerts(state) != before and not commit():
                 outcome.channels = view
                 return outcome
@@ -667,6 +834,141 @@ def apply_digest(
 
     handled_unknown: set[str] = set()
     for channel in pending:
+        if channel == "telegram" and materials.telegram_series:
+            tg_entry = record.get("telegram")
+            if not _is_series(tg_entry):
+                tg_entry = {
+                    "status": "partial",
+                    "remote_id": None,
+                    "published_at": None,
+                    "unknown_at": None,
+                    "posts": {slot: None for slot in TELEGRAM_SERIES_SLOTS},
+                }
+                record["telegram"] = tg_entry
+            assert isinstance(tg_entry, dict)
+            posts = tg_entry["posts"]
+            assert isinstance(posts, dict)
+            series_error: str | None = None
+            series_failed = False
+            for post in materials.telegram_series:
+                existing_slot = posts.get(post.slot)
+                if _remote_id(existing_slot) is not None:
+                    continue
+                if _is_unknown(existing_slot):
+                    break
+                publish_status, remote_id, error = _publish_telegram_photo(
+                    clients[channel],
+                    post.image_png,
+                    post.caption,
+                    disable_notification=post.disable_notification,
+                )
+                if publish_status == "published":
+                    assert remote_id is not None
+                    posts[post.slot] = {"remote_id": remote_id, "published_at": now_iso}
+                    if tg_entry.get("remote_id") is None:
+                        tg_entry["remote_id"] = remote_id
+                    if record.get("first_published_at") is None:
+                        record["first_published_at"] = now_iso
+                    outcome.published_any = True
+                elif publish_status == UNKNOWN_OUTCOME:
+                    posts[post.slot] = {
+                        "remote_id": None,
+                        "status": UNKNOWN_OUTCOME,
+                        "unknown_at": now_iso,
+                    }
+                    tg_entry["unknown_at"] = now_iso
+                    handled_unknown.add(channel)
+                    alert(
+                        unknown_outcome_alert_key(
+                            kind, period, f"telegram:{post.slot}", revision, source_sha256
+                        ),
+                        "unknown_outcome",
+                        msg("stats_digest.alerts.unknown_outcome", channel=f"telegram:{post.slot}"),
+                    )
+                    tg_entry["status"] = _series_summary_status(posts)
+                    record["status"] = _record_status(record, configured)
+                    if not commit():
+                        view[channel] = {
+                            "state": UNKNOWN_OUTCOME,
+                            "remote_id": tg_entry.get("remote_id"),
+                            "unknown_at": now_iso,
+                            "posts": _series_posts_view(posts, is_configured=True, dry_run=False),
+                        }
+                        outcome.channels = view
+                        return outcome
+                    break
+                else:
+                    series_failed = True
+                    series_error = error
+                    alert(
+                        channel_failure_alert_key(
+                            kind,
+                            period,
+                            f"telegram:{post.slot}",
+                            revision,
+                            source_sha256,
+                            error or "unknown error",
+                        ),
+                        "channel_failed",
+                        msg(
+                            "stats_digest.alerts.channel_failed",
+                            channel=f"telegram:{post.slot}",
+                            error=error or msg("stats_digest.alerts.unknown_error"),
+                        ),
+                    )
+                    tg_entry["status"] = _series_summary_status(posts)
+                    record["status"] = _record_status(record, configured)
+                    if not commit():
+                        view[channel] = {
+                            "state": "failed",
+                            "remote_id": tg_entry.get("remote_id"),
+                            "error": error,
+                            "posts": _series_posts_view(posts, is_configured=True, dry_run=False),
+                        }
+                        outcome.channels = view
+                        return outcome
+                    break
+                tg_entry["status"] = _series_summary_status(posts)
+                if tg_entry["status"] == "published":
+                    tg_entry["published_at"] = now_iso
+                record["status"] = _record_status(record, configured)
+                if record["status"] == "published":
+                    _advance_last(state, kind, period)
+                if not commit():
+                    outcome.channels = view
+                    return outcome
+            series_status = _series_summary_status(posts)
+            tg_entry["status"] = series_status
+            if series_status == "published":
+                if tg_entry.get("published_at") is None:
+                    tg_entry["published_at"] = now_iso
+                view_state = "published"
+            elif series_status == UNKNOWN_OUTCOME:
+                view_state = UNKNOWN_OUTCOME
+            elif series_failed:
+                view_state = "failed"
+            else:
+                view_state = "partial"
+            posts_view = _series_posts_view(posts, is_configured=True, dry_run=False)
+            for post_slot, pv in posts_view.items():
+                if (
+                    pv["state"] == "already_published"
+                    and posts.get(post_slot) is not None
+                    and pv["published_at"] == now_iso
+                ):
+                    pv["state"] = "published"
+            view[channel] = {
+                "state": view_state,
+                "remote_id": tg_entry.get("remote_id"),
+                "published_at": tg_entry.get("published_at"),
+                "posts": posts_view,
+            }
+            if series_error is not None:
+                view[channel]["error"] = series_error
+            if tg_entry.get("unknown_at") is not None:
+                view[channel]["unknown_at"] = tg_entry.get("unknown_at")
+            continue
+
         publish_status, remote_id, error = _publish_to_channel(channel, clients[channel], materials)
         if publish_status == "published":
             assert remote_id is not None
@@ -722,11 +1024,12 @@ def apply_digest(
         if channel in handled_unknown or not _is_unknown(record.get(channel)):
             continue
         before = _record_alerts(state)
-        alert(
-            unknown_outcome_alert_key(kind, period, channel, revision, source_sha256),
-            "unknown_outcome",
-            msg("stats_digest.alerts.unknown_outcome", channel=channel),
-        )
+        for target_name in _unknown_alert_targets(channel, record.get(channel)):
+            alert(
+                unknown_outcome_alert_key(kind, period, target_name, revision, source_sha256),
+                "unknown_outcome",
+                msg("stats_digest.alerts.unknown_outcome", channel=target_name),
+            )
         if _record_alerts(state) != before and not commit():
             outcome.channels = view
             return outcome
@@ -746,7 +1049,7 @@ def apply_digest(
             else "published to all configured channels"
         )
     else:
-        missing = [channel for channel in configured if record.get(channel) is None]
+        missing = [channel for channel in configured if _is_channel_pending(record.get(channel))]
         outcome.item_state = "partial"
         outcome.reason = "channel(s) not published: " + ", ".join(missing or configured)
     return outcome
