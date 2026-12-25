@@ -780,14 +780,20 @@ class SeriesFakeTelegram:
         self,
         *,
         photo_ids: list[str] | None = None,
+        text_ids: list[str] | None = None,
         fail_on_call: int | None = None,
+        fail_on_text_call: int | None = None,
         fail_error: Exception | None = None,
     ) -> None:
         self._photo_ids = list(photo_ids or [])
+        self._text_ids = list(text_ids or [])
         self.fail_on_call = fail_on_call
+        self.fail_on_text_call = fail_on_text_call
         self.fail_error = fail_error
         self.calls: list[tuple[bytes, str, bool]] = []
+        self.text_calls: list[tuple[str, bool]] = []
         self.messages: list[str] = []
+        self.events: list[tuple[str, str, bool]] = []
 
     def send_photo(
         self, photo_bytes: bytes, caption: str, *, disable_notification: bool = False
@@ -797,13 +803,22 @@ class SeriesFakeTelegram:
             self.fail_on_call = None
             raise self.fail_error
         self.calls.append((photo_bytes, caption, disable_notification))
+        self.events.append(("photo", caption, disable_notification))
         if self._photo_ids:
             return self._photo_ids.pop(0)
         return f"tg-s-{call_num}"
 
-    def send_message(self, text: str) -> str:
+    def send_message(self, text: str, *, disable_notification: bool = False) -> str:
+        call_num = len(self.text_calls) + 1
+        if self.fail_on_text_call == call_num and self.fail_error is not None:
+            self.fail_on_text_call = None
+            raise self.fail_error
+        self.text_calls.append((text, disable_notification))
         self.messages.append(text)
-        return f"alert-{len(self.messages)}"
+        self.events.append(("text", text, disable_notification))
+        if self._text_ids:
+            return self._text_ids.pop(0)
+        return f"tg-t-{call_num}"
 
     def edit_message(self, remote_id: str, text: str) -> None:
         raise AssertionError("never edit")
@@ -1020,11 +1035,117 @@ def test_facebook_carousel_upload_failure_and_unknown_outcome(tmp_path: Path) ->
     assert outcome.channels["facebook"]["state"] == "failed"
     assert fb_fail.posts == []
 
-    fb_unk = FailOnThirdFacebook(FacebookUnknownOutcome("upload timeout"))
+    fb_unk_upload = FailOnThirdFacebook(FacebookUnknownOutcome("upload timeout"))
+    outcome_up, path_up = _apply(
+        tmp_path / "unk_upload", materials=mat, tg=None, fb=fb_unk_upload, alert=FakeAlert()
+    )
+    # Timeout during unpublished photo upload NEVER creates a feed post -> retryable failed.
+    assert outcome_up.item_state == "partial"
+    assert outcome_up.channels["facebook"]["state"] == "failed"
+    assert fb_unk_upload.posts == []
+    assert _record(path_up)["facebook"] is None
+
+    class FailCreateFacebook(FakeFacebook):
+        def create_post(self, message: str, photo_ids: list[str]) -> str:
+            raise FacebookUnknownOutcome("create_post timeout")
+
+    fb_unk_post = FailCreateFacebook()
     outcome_unk, path_unk = _apply(
-        tmp_path / "unk", materials=mat, tg=None, fb=fb_unk, alert=FakeAlert()
+        tmp_path / "unk_post", materials=mat, tg=None, fb=fb_unk_post, alert=FakeAlert()
     )
     assert outcome_unk.item_state == "unknown_outcome"
     assert outcome_unk.channels["facebook"]["state"] == "unknown_outcome"
-    assert fb_unk.posts == []
+    assert len(fb_unk_post.uploads) == 4
     assert _record(path_unk)["facebook"]["status"] == "unknown_outcome"
+
+
+def _series_materials_with_followup() -> DigestMaterials:
+    from publisher.stats_digest_apply import TelegramPostMaterial
+
+    slots = ("summary", "gpv", "outages", "okrugs")
+    return DigestMaterials(
+        title="title",
+        telegram_caption="legacy caption",
+        facebook_text="facebook text",
+        image_png=PNG,
+        telegram_series=tuple(
+            TelegramPostMaterial(
+                slot=slot,
+                image_png=PNG + slot.encode(),
+                caption=f"caption {slot}",
+                disable_notification=(idx > 0),
+                followup_text=("gpv detail followup" if slot == "gpv" else None),
+            )
+            for idx, slot in enumerate(slots)
+        ),
+    )
+
+
+def test_series_with_gpv_followup_order_catchup_unknown_and_replace(tmp_path: Path) -> None:
+    mat = _series_materials_with_followup()
+    # First run fails on gpv_followup text post -> stops before outages/okrugs.
+    tg_fail = SeriesFakeTelegram(
+        photo_ids=["101", "102"],
+        fail_on_text_call=1,
+        fail_error=TelegramApiError(500, "followup boom"),
+    )
+    alert1 = FakeAlert()
+    out1, path = _apply(tmp_path / "ok", materials=mat, tg=tg_fail, fb=None, alert=alert1)
+    assert out1.item_state == "partial"
+    assert [(kind, txt) for kind, txt, _s in tg_fail.events] == [
+        ("photo", "caption summary"),
+        ("photo", "caption gpv"),
+    ]
+    assert "telegram:gpv_followup" in alert1.messages[0]
+    rec1 = _record(path)
+    assert rec1["telegram"]["posts"]["gpv"]["remote_id"] == "102"
+    assert rec1["telegram"]["posts"]["gpv_followup"] is None
+    assert rec1["telegram"]["posts"]["outages"] is None
+
+    # Second run resumes strictly from gpv_followup (silent) -> outages -> okrugs.
+    tg2 = SeriesFakeTelegram(photo_ids=["103", "104"], text_ids=["102b"])
+    out2, path = _apply(tmp_path / "ok", materials=mat, tg=tg2, fb=None, alert=FakeAlert())
+    assert out2.item_state == "published"
+    assert tg2.events == [
+        ("text", "gpv detail followup", True),
+        ("photo", "caption outages", True),
+        ("photo", "caption okrugs", True),
+    ]
+    rec2 = _record(path)
+    assert rec2["telegram"]["posts"]["gpv_followup"]["remote_id"] == "102b"
+
+    # Explicit --replace archives gpv_followup ID too.
+    tg3 = SeriesFakeTelegram(photo_ids=["201", "202", "203", "204"], text_ids=["202b"])
+    out3, path = _apply(
+        tmp_path / "ok",
+        revision=2,
+        sha=SHA_B,
+        materials=mat,
+        replace=True,
+        tg=tg3,
+        fb=None,
+        alert=FakeAlert(),
+    )
+    assert out3.item_state == "replaced"
+    assert _record(path)["previous_remote_ids"][0]["telegram"] == {
+        "summary": "101",
+        "gpv": "102",
+        "gpv_followup": "102b",
+        "outages": "103",
+        "okrugs": "104",
+    }
+
+    # Unknown outcome on gpv_followup halts the series and never resends.
+    tg_unk = SeriesFakeTelegram(
+        photo_ids=["301", "302"],
+        fail_on_text_call=1,
+        fail_error=TelegramUnknownOutcome("timeout on followup"),
+    )
+    alert_unk = FakeAlert()
+    out_unk, path_unk = _apply(
+        tmp_path / "unk_fu", materials=mat, tg=tg_unk, fb=None, alert=alert_unk
+    )
+    assert out_unk.item_state == "unknown_outcome"
+    assert "telegram:gpv_followup" in alert_unk.messages[0]
+    assert _record(path_unk)["telegram"]["posts"]["gpv_followup"]["status"] == "unknown_outcome"
+    assert _record(path_unk)["telegram"]["posts"]["outages"] is None

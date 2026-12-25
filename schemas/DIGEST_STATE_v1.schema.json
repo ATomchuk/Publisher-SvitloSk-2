@@ -103,6 +103,13 @@
             { "$ref": "#/$defs/channelResult" }
           ]
         },
+        "gpv_followup": {
+          "description": "Необовʼязковий текстовий пост-продовження для графіка погодинних відключень, коли повний підпис перевищує ліміт 1024 видимі символи.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/channelResult" }
+          ]
+        },
         "outages": {
           "oneOf": [
             { "type": "null" },
@@ -153,6 +160,7 @@
       "properties": {
         "summary": { "type": ["string", "null"], "minLength": 1 },
         "gpv": { "type": ["string", "null"], "minLength": 1 },
+        "gpv_followup": { "type": ["string", "null"], "minLength": 1 },
         "outages": { "type": ["string", "null"], "minLength": 1 },
         "okrugs": { "type": ["string", "null"], "minLength": 1 }
       }

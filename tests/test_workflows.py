@@ -125,7 +125,7 @@ def test_stats_digest_workflow_runs_auto_with_state_only_commit() -> None:
     """REQ-STATS-003/004: one digest workflow, auto kind, state branch only."""
     wf = _workflow(STATS_DIGEST)
     assert wf["permissions"] == {"contents": "write"}
-    assert wf["concurrency"] == {"group": "stats-digest", "cancel-in-progress": False}
+    assert wf["concurrency"] == {"group": "publisher-main", "cancel-in-progress": False}
 
     triggers = _triggers(wf)
     manual = triggers["workflow_dispatch"]["inputs"]

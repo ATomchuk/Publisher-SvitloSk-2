@@ -400,8 +400,11 @@ Facebook-клієнта) дає елемент `failed` з `error: "no_channels"
   `schedule` — `30 5 * * *`, `30 6 * * *`, `30 7 * * *` UTC (пари для зимового
   й літнього часу; зайво ранній запуск — безпечний no-op, бо вікно перевіряє
   код).
-- **Серіалізація:** `concurrency: {group: stats-digest, cancel-in-progress:
-  false}`. **Права:** `contents: write` (на рівні workflow).
+- **Серіалізація:** спільна з щоденним паблішером група
+  `concurrency: {group: publisher-main, cancel-in-progress: false}` — щоденний
+  і тижневий/місячний запуски виконуються строго по черзі, що унеможливлює
+  вклинювання щоденних постів посеред 4-постової серії Telegram та гонки запису
+  в гілку `state`. **Права:** `contents: write` (на рівні workflow).
 - **Кроки:** checkout `main` (код), checkout гілки `state` у `state_branch`;
   `uv sync --frozen`; `uv run python -m publisher.cli stats-digest` із
   `--state-dir ../state_branch`; коміт гілки `state`.
@@ -529,6 +532,22 @@ Facebook-клієнта) дає елемент `failed` з `error: "no_channels"
     (`#FF8A3D` у Telegram, `#C24D0D` у Facebook). Посилання на застосунок
     залишено у Facebook і прибрано в Telegram Пості 4. Місячний дайджест не
     змінювався.
+  - **Надійність публікації (2026-12-25):**
+    - `stats-digest.yml` використовує спільну чергу `concurrency.group:
+      publisher-main` із `publisher.yml`;
+    - Telegram Пост 2 (`gpv`) без стиснення: коли повний підпис перевищує
+      `1024` видимі символи, під фото лишається заголовок і лід, а повна
+      деталізація публікується тихим текстовим постом-продовженням
+      (`sendMessage`, `disable_notification=true`, ліміт `4096`), що
+      ідемпотентно фіксується в необовʼязковому слоті `gpv_followup` схеми
+      `DIGEST_STATE_v1`;
+    - `RealFacebookClient.upload_unpublished_photo` / `create_post` повторюють
+      виключно визначені rate-limit помилки Graph (`4, 17, 32, 613`); помилка
+      або таймаут на етапі `upload_unpublished_photo` тепер трактується як
+      retryable `failed` (не `unknown_outcome`), бо пост на `/feed` ще не
+      створювався;
+    - для `kind="weekly"` прибрано зайвий рендер старої `1080×1350` картки;
+      `_run_stats_digest` у CLI тепер враховує `PUBLISHER_SOURCE_DATA_URL`.
 
 **Що ще не зроблено (не вважати виконаним):**
 

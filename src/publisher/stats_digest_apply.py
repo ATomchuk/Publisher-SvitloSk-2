@@ -68,12 +68,13 @@ ALERT_CATEGORIES: tuple[str, ...] = (
 
 @dataclass(frozen=True)
 class TelegramPostMaterial:
-    """One photo post inside a multi-post Telegram weekly series."""
+    """One photo post (plus optional silent overflow text post) in a weekly series."""
 
     slot: str
     image_png: bytes
     caption: str
     disable_notification: bool = False
+    followup_text: str | None = None
 
 
 @dataclass(frozen=True)
@@ -147,14 +148,21 @@ def _remote_id(entry: Any) -> str | None:
     return None
 
 
+def _active_series_slots(posts: Mapping[str, Any]) -> tuple[str, ...]:
+    """Return canonical slot order, including optional ``gpv_followup`` when present."""
+    if "gpv_followup" in posts:
+        return ("summary", "gpv", "gpv_followup", "outages", "okrugs")
+    return TELEGRAM_SERIES_SLOTS
+
+
 def _is_channel_complete(entry: Any) -> bool:
-    """True when a channel entry (single post or 4-post series) is fully published."""
+    """True when a channel entry (single post or weekly series) is fully published."""
     if _is_series(entry):
         assert isinstance(entry, Mapping)
         posts = entry.get("posts")
         if not isinstance(posts, Mapping):
             return False
-        return all(_remote_id(posts.get(slot)) is not None for slot in TELEGRAM_SERIES_SLOTS)
+        return all(_remote_id(posts.get(slot)) is not None for slot in _active_series_slots(posts))
     return _remote_id(entry) is not None
 
 
@@ -171,7 +179,7 @@ def _unknown_alert_targets(channel: str, entry: Any) -> list[str]:
         if isinstance(posts, Mapping):
             targets = [
                 f"{channel}:{slot}"
-                for slot in TELEGRAM_SERIES_SLOTS
+                for slot in _active_series_slots(posts)
                 if _is_unknown(posts.get(slot))
             ]
             if targets:
@@ -186,7 +194,7 @@ def _series_posts_view(
     dry_run: bool,
 ) -> dict[str, dict[str, Any]]:
     view: dict[str, dict[str, Any]] = {}
-    for slot in TELEGRAM_SERIES_SLOTS:
+    for slot in _active_series_slots(posts):
         item = posts.get(slot)
         if _is_unknown(item):
             assert isinstance(item, Mapping)
@@ -215,14 +223,15 @@ def _archive_telegram_ids(entry: Any) -> str | dict[str, str | None] | None:
         assert isinstance(entry, Mapping)
         posts = entry.get("posts")
         if isinstance(posts, Mapping):
-            return {slot: _remote_id(posts.get(slot)) for slot in TELEGRAM_SERIES_SLOTS}
+            return {slot: _remote_id(posts.get(slot)) for slot in _active_series_slots(posts)}
     return _remote_id(entry)
 
 
 def _series_summary_status(posts: Mapping[str, Any]) -> str:
-    if any(_is_unknown(posts.get(slot)) for slot in TELEGRAM_SERIES_SLOTS):
+    slots = _active_series_slots(posts)
+    if any(_is_unknown(posts.get(slot)) for slot in slots):
         return UNKNOWN_OUTCOME
-    if all(_remote_id(posts.get(slot)) is not None for slot in TELEGRAM_SERIES_SLOTS):
+    if all(_remote_id(posts.get(slot)) is not None for slot in slots):
         return "published"
     return "partial"
 
@@ -500,6 +509,27 @@ def _publish_telegram_photo(
     return "published", remote_id.strip(), None
 
 
+def _publish_telegram_text(
+    client: Any,
+    text: str,
+    *,
+    disable_notification: bool = False,
+) -> tuple[str, str | None, str | None]:
+    """Attempt one Telegram text post; return ``(publish_status, remote_id, error)``."""
+    try:
+        if disable_notification:
+            remote_id: Any = client.send_message(text, disable_notification=True)
+        else:
+            remote_id = client.send_message(text)
+    except TelegramUnknownOutcome as exc:
+        return UNKNOWN_OUTCOME, None, str(exc) or exc.__class__.__name__
+    except Exception as exc:  # noqa: BLE001 - definitive channel failure is reportable
+        return "failed", None, f"{exc.__class__.__name__}: {_clip(str(exc), 200)}"
+    if not isinstance(remote_id, str) or not remote_id.strip():
+        return UNKNOWN_OUTCOME, None, "client returned no remote id"
+    return "published", remote_id.strip(), None
+
+
 def _publish_to_channel(
     target: str,
     client: Any,
@@ -507,15 +537,25 @@ def _publish_to_channel(
 ) -> tuple[str, str | None, str | None]:
     """Attempt one channel; return ``(publish_status, remote_id, error)``.
 
-    ``publish_status`` is ``published``, ``unknown_outcome`` or ``failed``.  A
-    missing remote id after a nominally successful call is treated as an unknown
-    outcome (a post may exist), never as a failure to retry blindly.
+    ``publish_status`` is ``published``, ``unknown_outcome`` or ``failed``.  For
+    Facebook, uploading unpublished photos happens before ``create_post``, so an
+    error or timeout during upload cannot create a visible post and is treated
+    as retryable ``failed``.  A missing remote id or transport loss during
+    ``create_post`` is treated as ``unknown_outcome``.
     """
     if target == "telegram":
         return _publish_telegram_photo(client, materials.image_png, materials.telegram_caption)
     fb_images = materials.facebook_images if materials.facebook_images else (materials.image_png,)
+    photo_ids: list[str] = []
     try:
-        photo_ids = [client.upload_unpublished_photo(img) for img in fb_images]
+        for img in fb_images:
+            uploaded_id = client.upload_unpublished_photo(img)
+            if not isinstance(uploaded_id, str) or not uploaded_id.strip():
+                return "failed", None, "upload returned no photo id"
+            photo_ids.append(uploaded_id.strip())
+    except Exception as exc:  # noqa: BLE001 - unpublished photo upload never creates a feed post
+        return "failed", None, f"{exc.__class__.__name__}: {_clip(str(exc), 200)}"
+    try:
         remote_id: Any = client.create_post(materials.facebook_text, photo_ids)
     except FacebookUnknownOutcome as exc:
         return UNKNOWN_OUTCOME, None, str(exc) or exc.__class__.__name__
@@ -850,95 +890,133 @@ def apply_digest(
             assert isinstance(tg_entry, dict)
             posts = tg_entry["posts"]
             assert isinstance(posts, dict)
+            for post in materials.telegram_series:
+                if post.followup_text is not None:
+                    posts.setdefault(f"{post.slot}_followup", None)
             series_error: str | None = None
             series_failed = False
-            for post in materials.telegram_series:
-                existing_slot = posts.get(post.slot)
-                if _remote_id(existing_slot) is not None:
-                    continue
-                if _is_unknown(existing_slot):
-                    break
-                publish_status, remote_id, error = _publish_telegram_photo(
-                    clients[channel],
-                    post.image_png,
-                    post.caption,
-                    disable_notification=post.disable_notification,
-                )
-                if publish_status == "published":
-                    assert remote_id is not None
-                    posts[post.slot] = {"remote_id": remote_id, "published_at": now_iso}
-                    if tg_entry.get("remote_id") is None:
-                        tg_entry["remote_id"] = remote_id
+
+            def _commit_series_step(
+                step_slot: str,
+                step_status: str,
+                step_rid: str | None,
+                step_err: str | None,
+                *,
+                entry_ref: dict[str, Any] = tg_entry,
+                posts_ref: dict[str, Any] = posts,
+                channel_name: str = channel,
+            ) -> bool:
+                """Persist one Telegram series slot outcome; return True to continue."""
+                nonlocal series_error, series_failed
+                if step_status == "published":
+                    assert step_rid is not None
+                    posts_ref[step_slot] = {"remote_id": step_rid, "published_at": now_iso}
+                    if entry_ref.get("remote_id") is None:
+                        entry_ref["remote_id"] = step_rid
                     if record.get("first_published_at") is None:
                         record["first_published_at"] = now_iso
                     outcome.published_any = True
-                elif publish_status == UNKNOWN_OUTCOME:
-                    posts[post.slot] = {
+                elif step_status == UNKNOWN_OUTCOME:
+                    posts_ref[step_slot] = {
                         "remote_id": None,
                         "status": UNKNOWN_OUTCOME,
                         "unknown_at": now_iso,
                     }
-                    tg_entry["unknown_at"] = now_iso
-                    handled_unknown.add(channel)
+                    entry_ref["unknown_at"] = now_iso
+                    handled_unknown.add(channel_name)
                     alert(
                         unknown_outcome_alert_key(
-                            kind, period, f"telegram:{post.slot}", revision, source_sha256
+                            kind, period, f"telegram:{step_slot}", revision, source_sha256
                         ),
                         "unknown_outcome",
-                        msg("stats_digest.alerts.unknown_outcome", channel=f"telegram:{post.slot}"),
+                        msg("stats_digest.alerts.unknown_outcome", channel=f"telegram:{step_slot}"),
                     )
-                    tg_entry["status"] = _series_summary_status(posts)
+                    entry_ref["status"] = _series_summary_status(posts_ref)
                     record["status"] = _record_status(record, configured)
                     if not commit():
-                        view[channel] = {
+                        view[channel_name] = {
                             "state": UNKNOWN_OUTCOME,
-                            "remote_id": tg_entry.get("remote_id"),
+                            "remote_id": entry_ref.get("remote_id"),
                             "unknown_at": now_iso,
-                            "posts": _series_posts_view(posts, is_configured=True, dry_run=False),
+                            "posts": _series_posts_view(
+                                posts_ref, is_configured=True, dry_run=False
+                            ),
                         }
                         outcome.channels = view
-                        return outcome
-                    break
+                    return False
                 else:
                     series_failed = True
-                    series_error = error
+                    series_error = step_err
                     alert(
                         channel_failure_alert_key(
                             kind,
                             period,
-                            f"telegram:{post.slot}",
+                            f"telegram:{step_slot}",
                             revision,
                             source_sha256,
-                            error or "unknown error",
+                            step_err or "unknown error",
                         ),
                         "channel_failed",
                         msg(
                             "stats_digest.alerts.channel_failed",
-                            channel=f"telegram:{post.slot}",
-                            error=error or msg("stats_digest.alerts.unknown_error"),
+                            channel=f"telegram:{step_slot}",
+                            error=step_err or msg("stats_digest.alerts.unknown_error"),
                         ),
                     )
-                    tg_entry["status"] = _series_summary_status(posts)
+                    entry_ref["status"] = _series_summary_status(posts_ref)
                     record["status"] = _record_status(record, configured)
                     if not commit():
-                        view[channel] = {
+                        view[channel_name] = {
                             "state": "failed",
-                            "remote_id": tg_entry.get("remote_id"),
-                            "error": error,
-                            "posts": _series_posts_view(posts, is_configured=True, dry_run=False),
+                            "remote_id": entry_ref.get("remote_id"),
+                            "error": step_err,
+                            "posts": _series_posts_view(
+                                posts_ref, is_configured=True, dry_run=False
+                            ),
                         }
                         outcome.channels = view
-                        return outcome
-                    break
-                tg_entry["status"] = _series_summary_status(posts)
-                if tg_entry["status"] == "published":
-                    tg_entry["published_at"] = now_iso
+                    return False
+                entry_ref["status"] = _series_summary_status(posts_ref)
+                if entry_ref["status"] == "published":
+                    entry_ref["published_at"] = now_iso
                 record["status"] = _record_status(record, configured)
                 if record["status"] == "published":
                     _advance_last(state, kind, period)
                 if not commit():
                     outcome.channels = view
-                    return outcome
+                    return False
+                return True
+
+            for post in materials.telegram_series:
+                existing_slot = posts.get(post.slot)
+                if _is_unknown(existing_slot):
+                    break
+                if _remote_id(existing_slot) is None:
+                    publish_status, remote_id, error = _publish_telegram_photo(
+                        clients[channel],
+                        post.image_png,
+                        post.caption,
+                        disable_notification=post.disable_notification,
+                    )
+                    if not _commit_series_step(post.slot, publish_status, remote_id, error):
+                        if outcome.error is not None:
+                            return outcome
+                        break
+                if post.followup_text is not None:
+                    followup_slot = f"{post.slot}_followup"
+                    existing_followup = posts.get(followup_slot)
+                    if _is_unknown(existing_followup):
+                        break
+                    if _remote_id(existing_followup) is None:
+                        f_status, f_rid, f_error = _publish_telegram_text(
+                            clients[channel],
+                            post.followup_text,
+                            disable_notification=True,
+                        )
+                        if not _commit_series_step(followup_slot, f_status, f_rid, f_error):
+                            if outcome.error is not None:
+                                return outcome
+                            break
             series_status = _series_summary_status(posts)
             tg_entry["status"] = series_status
             if series_status == "published":

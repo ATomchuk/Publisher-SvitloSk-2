@@ -14,7 +14,7 @@ pages:
   02-spec/parser-stats-changes.md: 90ef1530db078c9789e8d428b1f8e89bdc463bafad88bbb9f96f6eb680a9ebc7
   02-spec/source-contract.md: 6d89a5354ea3a44ebc717865240f8afa93e6e6f2137541d45baa125b35ab3c04
   02-spec/state.md: 4d62d21cd8c31a04a7eec299bb8acb7a79ff487d4efddabe27b6987ebadab1dd
-  02-spec/stats-digest-plan.md: e02f7839b2d4e39dbd18f1a99a1f3842220f6edc77d55690beeb052d3b08db85
+  02-spec/stats-digest-plan.md: dcc9609aa18e9fe8cee724f4fac786b92913c87eec6b99039835426dadba6743
   02-spec/telegram.md: 6ef0672fb83920e372bd4d41d5fb385bc8bee6e476e9422b98b58a78d95b195d
   02-spec/territories.md: 15e3f6abfa42f4476b749fbe182e9ffba341bf4ba469c5057234ae7c4ad327e3
   02-spec/verification.md: 0f5f82be70138b04b112bbaf730c783b38a3fd7b290d68dec2bbc691e1fe73f2

@@ -90,6 +90,20 @@ def test_creation_timeout_is_unknown_outcome() -> None:
     assert len(session.calls) == 1  # never blindly resent
 
 
+def test_upload_unpublished_photo_retries_rate_limit() -> None:
+    sleeps: list[float] = []
+    session = FakeSession(
+        [
+            FakeResponse({"error": {"code": 4, "message": "rate limit"}}, 400),
+            FakeResponse({"id": "photo-2"}),
+        ]
+    )
+    photo_id = _client(session, sleeps).upload_unpublished_photo(b"png-bytes")
+    assert photo_id == "photo-2"
+    assert len(session.calls) == 2
+    assert sleeps == [1.0]
+
+
 def test_edit_retries_after_rate_limit() -> None:
     sleeps: list[float] = []
     session = FakeSession(

@@ -42,7 +42,7 @@ class TelegramUnknownOutcome(PublisherError):
 class TelegramTextClient(Protocol):
     """Minimal post surface used by the planner (texts and photos)."""
 
-    def send_message(self, text: str) -> str:
+    def send_message(self, text: str, *, disable_notification: bool = False) -> str:
         """Publish a new text post; return its message id as string."""
         ...
 
@@ -181,16 +181,16 @@ class RealTelegramClient:
                 raise
         raise TelegramApiError(None, "creation retries exhausted")
 
-    def send_message(self, text: str) -> str:
-        result = self._call_creation(
-            "sendMessage",
-            {
-                "chat_id": self._chat_id,
-                "text": text,
-                "parse_mode": "HTML",
-                "disable_web_page_preview": True,
-            },
-        )
+    def send_message(self, text: str, *, disable_notification: bool = False) -> str:
+        payload: dict[str, Any] = {
+            "chat_id": self._chat_id,
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+        if disable_notification:
+            payload["disable_notification"] = True
+        result = self._call_creation("sendMessage", payload)
         if not isinstance(result, dict) or "message_id" not in result:
             raise TelegramUnknownOutcome("send outcome unknown: no message_id in response")
         return str(result["message_id"])

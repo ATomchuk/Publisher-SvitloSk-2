@@ -1182,3 +1182,68 @@ def test_facebook_weekly_text_frozen_archive_ties_and_zero_week() -> None:
     assert "Аварійні: за тиждень не зафіксовано." in zero_text
     assert "Планові: за тиждень не зафіксовано." in zero_text
     assert "у жодному з округів громади" in zero_text
+
+
+def test_weekly_telegram_gpv_overflow_splits_into_silent_followup_without_compression() -> None:
+    from publisher.stats_digest_materials import TELEGRAM_TEXT_LIMIT, build_weekly_telegram_posts
+
+    payload = _weekly_payload()
+    # Force a 6-way tie for min (41 h) and 6-way tie for max (59 h) with large
+    # distinct house counts so the combined single caption exceeds 1024 visible chars.
+    keys = list(payload["gpv"]["total_hours_by_subqueue"].keys())
+    min_keys, max_keys = keys[:6], keys[6:]
+    for sq in min_keys:
+        payload["gpv"]["total_hours_by_subqueue"][sq] = 41.0
+    for sq in max_keys:
+        payload["gpv"]["total_hours_by_subqueue"][sq] = 59.0
+    for idx, day_row in enumerate(payload["gpv"]["days"]):
+        for sq in min_keys:
+            day_row["hours_by_subqueue"][sq] = 6.0 if idx < 6 else 5.0
+        for sq in max_keys:
+            day_row["hours_by_subqueue"][sq] = 9.0 if idx < 6 else 5.0
+    payload["gpv"]["houses_by_subqueue"] = {sq: 1200 + idx * 17 for idx, sq in enumerate(keys)}
+    # Keep avg_outage_hours aligned with day_row subqueue sums for quality gate.
+    for day_row in payload["gpv"]["days"]:
+        vals = list(day_row["hours_by_subqueue"].values())
+        day_row["avg_outage_hours"] = round(sum(vals) / len(vals), 1)
+    payload["gpv"]["avg_daily_outage_hours"] = round(
+        sum(d["avg_outage_hours"] for d in payload["gpv"]["days"]) / 7, 1
+    )
+
+    posts = build_weekly_telegram_posts("2026-W47", _shift_for_november(payload))
+    gpv_post = posts[1]
+    assert visible_len(gpv_post.caption) <= TELEGRAM_CAPTION_LIMIT
+    assert gpv_post.followup_text is not None
+    assert visible_len(gpv_post.followup_text) <= TELEGRAM_TEXT_LIMIT
+    # Photo caption has headline + lead only; follow-up carries EVERY detail verbatim.
+    assert "Графік погодинних відключень · 16–22 листопада 2026" in gpv_post.caption
+    assert "1.1" not in gpv_post.caption
+    assert "<blockquote>" not in gpv_post.caption
+    for sq in keys:
+        assert sq in gpv_post.followup_text
+    assert "1 200" in gpv_post.followup_text
+    assert "сума по 12 підчергах" in gpv_post.followup_text
+    assert "<blockquote>" in gpv_post.followup_text
+    assert "гпв" not in gpv_post.caption.lower()
+    assert "гпв" not in gpv_post.followup_text.lower()
+
+
+def _shift_for_november(payload: dict[str, Any]) -> dict[str, Any]:
+    from publisher.stats_digest import period_bounds
+
+    base_start, _ = period_bounds("weekly", WEEKLY_PERIOD)
+    target_start, _ = period_bounds("weekly", "2026-W47")
+    delta = target_start - base_start
+
+    def _shift(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {k: _shift(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [_shift(v) for v in value]
+        if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            return (date.fromisoformat(value) + delta).isoformat()
+        return value
+
+    shifted: dict[str, Any] = _shift(payload)
+    shifted["iso_week"] = "2026-W47"
+    return shifted

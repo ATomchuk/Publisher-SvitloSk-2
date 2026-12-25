@@ -164,10 +164,33 @@ class RealFacebookClient:
             ) from last_error
         raise last_error
 
+    def _call_creation_with_rate_limit(
+        self,
+        path: str,
+        *,
+        data: dict[str, Any] | None = None,
+        files: dict[str, Any] | None = None,
+        attempts: int = 3,
+    ) -> dict[str, Any]:
+        """Execute a creation call, retrying only definitive Graph rate limits.
+
+        Transport errors still raise :class:`FacebookUnknownOutcome` immediately
+        without retrying (same semantics as ``RealTelegramClient._call_creation``).
+        """
+        delays = (1.0, 2.0)
+        for attempt in range(attempts):
+            try:
+                return self._call_once(path, creation=True, data=data, files=files)
+            except FacebookApiError as exc:
+                if exc.error_code in RATE_LIMIT_CODES and attempt + 1 < attempts:
+                    self._sleep(delays[attempt] if attempt < len(delays) else delays[-1])
+                    continue
+                raise
+        raise FacebookApiError(None, "creation retries exhausted")
+
     def upload_unpublished_photo(self, image_bytes: bytes) -> str:
-        result = self._call_once(
+        result = self._call_creation_with_rate_limit(
             f"{self._page_id}/photos",
-            creation=True,
             data={"published": "false"},
             files={"source": ("image.png", image_bytes, "image/png")},
         )
@@ -182,9 +205,8 @@ class RealFacebookClient:
             data["attached_media"] = json.dumps(
                 [{"media_fbid": photo_id} for photo_id in photo_ids]
             )
-        result = self._call_once(
+        result = self._call_creation_with_rate_limit(
             f"{self._page_id}/feed",
-            creation=True,
             data=data,
         )
         post_id = result.get("id")

@@ -933,3 +933,14 @@ def test_telegram_series_state_v1_roundtrip_and_previous_ids(journal_dir: Path) 
     partial["publications"][0]["telegram"]["posts"]["outages"] = None
     partial["publications"][0]["telegram"]["posts"]["okrugs"] = None
     assert SchemaValidator().validate_own(DIGEST_STATE_SCHEMA, partial) == []
+
+    # Optional gpv_followup slot (Post 2 overflow text post) roundtrips and archives.
+    with_followup = copy.deepcopy(state)
+    with_followup["publications"][0]["telegram"]["posts"]["gpv_followup"] = {
+        "remote_id": "202b",
+        "published_at": PUBLISHED_AT,
+    }
+    with_followup["publications"][0]["previous_remote_ids"][0]["telegram"]["gpv_followup"] = "102b"
+    assert SchemaValidator().validate_own(DIGEST_STATE_SCHEMA, with_followup) == []
+    write_digest_state(path, with_followup)
+    assert load_digest_state(path) == with_followup

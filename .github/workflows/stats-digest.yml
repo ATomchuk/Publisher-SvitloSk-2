@@ -45,7 +45,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: stats-digest
+  group: publisher-main
   cancel-in-progress: false
 
 jobs:

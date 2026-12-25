@@ -1779,11 +1779,37 @@ def test_unknown_outcome_is_recorded_not_resent_and_alerts_once(tmp_path: Path) 
     assert load_digest_state(state_file)["last_weekly"] is None
 
 
-def test_unknown_facebook_upload_outcome_is_not_resent(tmp_path: Path) -> None:
-    state_dir = tmp_path / "state"
+def test_facebook_upload_timeout_retries_and_create_post_timeout_is_unknown(tmp_path: Path) -> None:
     source = make_source({("weekly", WEEKLY_W51): weekly_payload(WEEKLY_W51)})
+
+    # 1. Timeout on unpublished photo upload: no feed post created -> retryable failed/partial.
+    up_dir = tmp_path / "state-upload"
+    tg_up = FakeTelegram(photo_ids=["tg-1"])
+    fb_up_bad = FakeFacebook(upload_error=FacebookUnknownOutcome("upload timeout"))
+    alert_up = FakeTelegram()
+    res_up = _run(
+        now=MON_0900,
+        kind="weekly",
+        state_dir=up_dir,
+        source=source,
+        tg=tg_up,
+        fb=fb_up_bad,
+        alert=alert_up,
+    )
+    assert res_up.exit_code == 1
+    item_up = _item(res_up)
+    assert item_up["state"] == "partial"
+    assert item_up["channels"]["telegram"]["state"] == "published"
+    assert item_up["channels"]["facebook"]["state"] == "failed"
+    record_up = load_digest_state(up_dir / "digest-state.json")["publications"][0]
+    assert record_up["status"] == "partial"
+    assert record_up["facebook"] is None
+    assert len(alert_up.messages) == 1
+
+    # 2. Timeout on create_post: post may already exist -> unknown_outcome, never resent.
+    state_dir = tmp_path / "state-post"
     tg = FakeTelegram(photo_ids=["tg-1"])
-    fb_bad = FakeFacebook(upload_error=FacebookUnknownOutcome("upload timeout"))
+    fb_bad = FakeFacebook(post_error=FacebookUnknownOutcome("create_post timeout"))
     alert = FakeTelegram()
 
     result = _run(

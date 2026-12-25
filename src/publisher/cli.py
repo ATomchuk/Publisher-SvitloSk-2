@@ -403,7 +403,7 @@ def _run_stats_digest(args: argparse.Namespace) -> int:
     if args.fixtures is not None:
         source = StatsSource(FixtureFetcher(args.fixtures))
     else:
-        source = StatsSource(RawFetcher(DATA_BASE_URL))
+        source = StatsSource(RawFetcher(os.environ.get("PUBLISHER_SOURCE_DATA_URL", DATA_BASE_URL)))
     telegram_client, facebook_client, alert_client = _digest_clients()
     result = run_stats_digest(
         kind=str(args.kind),

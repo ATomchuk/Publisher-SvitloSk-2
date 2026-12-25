@@ -33,6 +33,7 @@ from publisher.telegram_materials import visible_len
 StatsKind = Literal["weekly", "monthly"]
 
 TELEGRAM_CAPTION_LIMIT = 1024
+TELEGRAM_TEXT_LIMIT = 4096
 WEEKLY_TELEGRAM_SLOTS: tuple[str, ...] = ("summary", "gpv", "outages", "okrugs")
 SUBQUEUE_ORDER: tuple[str, ...] = (
     "1.1",
@@ -63,10 +64,11 @@ class DigestTexts:
 
 @dataclass(frozen=True)
 class WeeklyTelegramPostText:
-    """One post caption in the 4-post weekly Telegram series."""
+    """One post caption (and optional overflow text post) in the weekly Telegram series."""
 
     slot: str
     caption: str
+    followup_text: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1095,18 +1097,18 @@ def _weekly_series_summary_caption(data: DigestData, period: str) -> str:
     return "\n".join(lines)
 
 
-def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
+def _weekly_series_gpv_parts(data: DigestData, period: str) -> tuple[str, str | None]:
     base = "stats_digest.telegram.weekly_series.gpv"
-    lines = [msg(f"{base}.headline", period=period), ""]
+    headline = msg(f"{base}.headline", period=period)
     totals = data.gpv_total_hours_by_subqueue or {}
     is_zero = data.gpv_avg_daily_hours == 0 and all(value == 0 for value in totals.values())
     if is_zero:
-        lines.append(msg(f"{base}.lead_zero", period=period))
-        lines.extend(["", f"<blockquote>{msg(f'{base}.disclaimer')}</blockquote>"])
-        return "\n".join(lines)
+        zero_lead = msg(f"{base}.lead_zero", period=period)
+        zero_quote = f"<blockquote>{msg(f'{base}.disclaimer')}</blockquote>"
+        return "\n".join([headline, "", zero_lead, "", zero_quote]), None
 
-    lines.append(msg(f"{base}.lead"))
-    lines.append("")
+    lead = msg(f"{base}.lead")
+    detail_lines: list[str] = []
     gpv_houses = data.gpv_affected_houses
     total_houses = (
         gpv_houses if gpv_houses is not None and gpv_houses > 0 else data.total_registry_houses
@@ -1117,7 +1119,7 @@ def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
     else:
         gpv_daily_hours = data.gpv_avg_daily_hours
         gpv_week_hours = gpv_daily_hours * data.expected_days
-    lines.append(
+    detail_lines.append(
         msg(
             f"{base}.addresses",
             total_houses=plural_houses(total_houses),
@@ -1150,7 +1152,7 @@ def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
         min_h_label = _houses_label(min_sqs)
         min_suffix = msg(f"{base}.houses_paren", houses=min_h_label) if min_h_label else ""
         if len(min_sqs) == 1:
-            lines.append(
+            detail_lines.append(
                 msg(
                     f"{base}.min_single",
                     subqueue=min_sqs[0],
@@ -1159,7 +1161,7 @@ def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
                 )
             )
         else:
-            lines.append(
+            detail_lines.append(
                 msg(
                     f"{base}.min_tie",
                     subqueues=_join_uk(min_sqs),
@@ -1183,7 +1185,7 @@ def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
         else:
             meta_suffix = ""
         if len(max_sqs) == 1:
-            lines.append(
+            detail_lines.append(
                 msg(
                     f"{base}.max_single",
                     subqueue=max_sqs[0],
@@ -1192,7 +1194,7 @@ def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
                 )
             )
         else:
-            lines.append(
+            detail_lines.append(
                 msg(
                     f"{base}.max_tie",
                     subqueues=_join_uk(max_sqs),
@@ -1211,7 +1213,7 @@ def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
             p_vals = list(peak_day_data.hours_by_subqueue.values())
             p_min, p_max = min(p_vals), max(p_vals)
             if p_min == p_max:
-                lines.append(
+                detail_lines.append(
                     msg(
                         f"{base}.peak_equal",
                         day=peak_label,
@@ -1219,7 +1221,7 @@ def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
                     )
                 )
             else:
-                lines.append(
+                detail_lines.append(
                     msg(
                         f"{base}.peak_range",
                         day=peak_label,
@@ -1228,7 +1230,7 @@ def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
                     )
                 )
         elif data.gpv_peak_hours is not None:
-            lines.append(
+            detail_lines.append(
                 msg(
                     f"{base}.peak_avg",
                     day=peak_label,
@@ -1249,8 +1251,14 @@ def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
                 total=format_int(data.total_registry_houses),
             )
         )
-    lines.extend(["", f"<blockquote>{' '.join(notes)}</blockquote>"])
-    return "\n".join(lines)
+    quote_line = f"<blockquote>{' '.join(notes)}</blockquote>"
+    full_caption = "\n".join([headline, "", lead, "", *detail_lines, "", quote_line])
+    if visible_len(full_caption) <= TELEGRAM_CAPTION_LIMIT:
+        return full_caption, None
+    # Overflow: keep the full details verbatim in a silent follow-up text post.
+    short_caption = "\n".join([headline, "", lead])
+    followup_text = "\n".join([*detail_lines, "", quote_line])
+    return short_caption, followup_text
 
 
 def _weekly_series_outages_caption(data: DigestData, period: str) -> str:
@@ -1353,21 +1361,29 @@ def _weekly_series_okrugs_caption(data: DigestData, period: str) -> str:
 
 def _build_weekly_telegram_posts(data: DigestData) -> tuple[WeeklyTelegramPostText, ...]:
     period = period_label(data.kind, data.period)
-    raw = (
-        ("summary", _weekly_series_summary_caption(data, period)),
-        ("gpv", _weekly_series_gpv_caption(data, period)),
-        ("outages", _weekly_series_outages_caption(data, period)),
-        ("okrugs", _weekly_series_okrugs_caption(data, period)),
+    gpv_caption, gpv_followup = _weekly_series_gpv_parts(data, period)
+    raw: tuple[tuple[str, str, str | None], ...] = (
+        ("summary", _weekly_series_summary_caption(data, period), None),
+        ("gpv", gpv_caption, gpv_followup),
+        ("outages", _weekly_series_outages_caption(data, period), None),
+        ("okrugs", _weekly_series_okrugs_caption(data, period), None),
     )
     posts: list[WeeklyTelegramPostText] = []
-    for slot, caption in raw:
+    for slot, caption, followup in raw:
         length = visible_len(caption)
         if length > TELEGRAM_CAPTION_LIMIT:
             raise ValueError(
                 f"Telegram caption for weekly {data.period} slot {slot!r} is too long: "
                 f"{length} > {TELEGRAM_CAPTION_LIMIT} visible characters"
             )
-        posts.append(WeeklyTelegramPostText(slot=slot, caption=caption))
+        if followup is not None:
+            followup_len = visible_len(followup)
+            if followup_len > TELEGRAM_TEXT_LIMIT:
+                raise ValueError(
+                    f"Telegram follow-up for weekly {data.period} slot {slot!r} is too long: "
+                    f"{followup_len} > {TELEGRAM_TEXT_LIMIT} visible characters"
+                )
+        posts.append(WeeklyTelegramPostText(slot=slot, caption=caption, followup_text=followup))
     return tuple(posts)
 
 
@@ -1663,6 +1679,14 @@ def build_facebook_weekly_text(period: str, payload: Mapping[str, Any]) -> str:
     """Build the unified plain-text Facebook post for the 4-square weekly carousel."""
     data = extract_digest_data("weekly", period, payload)
     return _facebook_weekly_text(data)
+
+
+def build_digest_title(kind: StatsKind, period: str) -> str:
+    """Return the localized digest title without building legacy card texts."""
+    label = period_label(kind, period)
+    if kind == "weekly":
+        return msg("stats_digest.title.weekly", period=label)
+    return msg("stats_digest.title.monthly", period=label)
 
 
 def build_weekly_telegram_posts(

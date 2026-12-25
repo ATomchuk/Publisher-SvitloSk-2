@@ -89,6 +89,7 @@ from publisher.stats_digest_apply import (
 )
 from publisher.stats_digest_materials import (
     build_digest_texts,
+    build_digest_title,
     build_facebook_weekly_text,
     build_weekly_telegram_posts,
 )
@@ -300,11 +301,6 @@ def _source_revision(payload: dict[str, Any] | None) -> int | None:
 # Materials / files
 # --------------------------------------------------------------------------- #
 def _build_materials(kind: StatsKind, period: str, payload: dict[str, Any]) -> DigestMaterials:
-    texts = build_digest_texts(kind, period, payload)
-    image_png = render_stats_digest_png(kind, period, payload)
-    telegram_series: tuple[TelegramPostMaterial, ...] = ()
-    facebook_images: tuple[bytes, ...] = ()
-    facebook_text = texts.facebook_text
     if kind == "weekly":
         tg_posts = build_weekly_telegram_posts(period, payload)
         tg_pngs = dict(render_weekly_series_pngs(period, payload, theme=THEME_DARK_TG))
@@ -314,19 +310,28 @@ def _build_materials(kind: StatsKind, period: str, payload: dict[str, Any]) -> D
                 image_png=tg_pngs[post.slot],
                 caption=post.caption,
                 disable_notification=(index > 0),
+                followup_text=post.followup_text,
             )
             for index, post in enumerate(tg_posts)
         )
         facebook_text = build_facebook_weekly_text(period, payload)
         fb_pngs = render_facebook_weekly_carousel_pngs(period, payload)
         facebook_images = tuple(png for _slot, png in fb_pngs)
+        return DigestMaterials(
+            title=build_digest_title(kind, period),
+            telegram_caption=tg_posts[0].caption,
+            facebook_text=facebook_text,
+            image_png=tg_pngs[tg_posts[0].slot],
+            telegram_series=telegram_series,
+            facebook_images=facebook_images,
+        )
+    texts = build_digest_texts(kind, period, payload)
+    image_png = render_stats_digest_png(kind, period, payload)
     return DigestMaterials(
         title=texts.title,
         telegram_caption=texts.telegram_caption,
-        facebook_text=facebook_text,
+        facebook_text=texts.facebook_text,
         image_png=image_png,
-        telegram_series=telegram_series,
-        facebook_images=facebook_images,
     )
 
 
