@@ -20027,7 +20027,7 @@
       },
       "event_uid": "em-UA68040390240069418-20261225T2117-02ecdf",
       "first_seen_at": "2026-12-25T21:33:10.500137+02:00",
-      "last_seen_at": "2026-12-26T01:03:07.629469+02:00"
+      "last_seen_at": "2026-12-26T01:05:39.416012+02:00"
     },
     {
       "category": "emergency",
@@ -20193,17 +20193,17 @@
       },
       "event_uid": "em-UA68040390240069418-20261225T1915-02ecdf",
       "first_seen_at": "2026-12-25T22:02:54.650813+02:00",
-      "last_seen_at": "2026-12-26T01:03:07.629469+02:00"
+      "last_seen_at": "2026-12-26T01:05:39.416012+02:00"
     }
   ],
   "day_log_started_at": "2026-12-16T10:48:31.782107+02:00",
   "last_rotation_date": "2026-12-26",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-26T01:03:07.629469+02:00",
-    "source:emergency/tomorrow": "2026-12-26T01:03:07.629469+02:00",
-    "source:gpv/today": "2026-12-26T01:03:07.629469+02:00",
+    "source:emergency/today": "2026-12-26T01:05:39.416012+02:00",
+    "source:emergency/tomorrow": "2026-12-26T01:05:39.416012+02:00",
+    "source:gpv/today": "2026-12-26T01:05:39.416012+02:00",
     "source:gpv/tomorrow": "2026-12-25T23:33:05.605058+02:00",
-    "source:planned/today": "2026-12-26T01:03:07.629469+02:00",
+    "source:planned/today": "2026-12-26T01:05:39.416012+02:00",
     "source:planned/tomorrow": "2026-12-25T23:33:05.605058+02:00"
   },
   "materials": [
