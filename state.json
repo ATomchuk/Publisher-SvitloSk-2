@@ -18855,7 +18855,7 @@
       },
       "event_uid": "pl-UA68040390390071245-20261225T0900-556778",
       "first_seen_at": "2026-12-24T00:03:58.406631+02:00",
-      "last_seen_at": "2026-12-25T21:24:04.037179+02:00"
+      "last_seen_at": "2026-12-25T21:33:14.378767+02:00"
     },
     {
       "category": "emergency",
@@ -19862,28 +19862,196 @@
       "event_uid": "em-UA68040390200058016-20261224T0755-30ab42",
       "first_seen_at": "2026-12-24T08:03:00.493709+02:00",
       "last_seen_at": "2026-12-24T23:05:51.811737+02:00"
+    },
+    {
+      "category": "emergency",
+      "date": "2026-12-25",
+      "event": {
+        "addresses": [
+          {
+            "address_status": "verified",
+            "houses": [
+              "4",
+              "7",
+              "8",
+              "16",
+              "18",
+              "19",
+              "21",
+              "32",
+              "36",
+              "45"
+            ],
+            "houses_display": "4, 7, 8, 16, 18, 19, 21, 32, 36, 45",
+            "street": "вул. Європейська"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "1/1",
+              "17",
+              "19",
+              "23",
+              "25",
+              "28",
+              "36",
+              "37",
+              "69",
+              "78",
+              "79",
+              "83",
+              "85"
+            ],
+            "houses_display": "1, 1/1, 17, 19, 23, 25, 28, 36, 37, 69, 78, 79, 83, 85",
+            "street": "вул. Дружби"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "3",
+              "5",
+              "17"
+            ],
+            "houses_display": "3, 5, 17",
+            "street": "вул. Загірнянська"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1"
+            ],
+            "houses_display": "1",
+            "street": "пров. Праці"
+          }
+        ],
+        "ends_at": "2026-12-26T03:17:00+02:00",
+        "event_id": "em-UA68040390240069418-20261225T2117-02ecdf",
+        "event_uid": "em-UA68040390240069418-20261225T2117-02ecdf",
+        "is_overdue": false,
+        "kind": "emergency",
+        "resolved_at": null,
+        "starts_at": "2026-12-25T21:17:00+02:00",
+        "state": "active",
+        "territory": {
+          "community_id": "UA68040390000011141",
+          "okrug_id": "baglaivskyi",
+          "okrug_name": "Баглаївський старостинський округ",
+          "settlement": "с. Загірне",
+          "settlement_id": "UA68040390240069418",
+          "unit_type": "starostynskyi_okrug"
+        }
+      },
+      "event_uid": "em-UA68040390240069418-20261225T2117-02ecdf",
+      "first_seen_at": "2026-12-25T21:33:10.500137+02:00",
+      "last_seen_at": "2026-12-25T21:33:14.378767+02:00"
+    },
+    {
+      "category": "emergency",
+      "date": "2026-12-26",
+      "event": {
+        "addresses": [
+          {
+            "address_status": "verified",
+            "houses": [
+              "4",
+              "7",
+              "8",
+              "16",
+              "18",
+              "19",
+              "21",
+              "32",
+              "36",
+              "45"
+            ],
+            "houses_display": "4, 7, 8, 16, 18, 19, 21, 32, 36, 45",
+            "street": "вул. Європейська"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "1/1",
+              "17",
+              "19",
+              "23",
+              "25",
+              "28",
+              "36",
+              "37",
+              "69",
+              "78",
+              "79",
+              "83",
+              "85"
+            ],
+            "houses_display": "1, 1/1, 17, 19, 23, 25, 28, 36, 37, 69, 78, 79, 83, 85",
+            "street": "вул. Дружби"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "3",
+              "5",
+              "17"
+            ],
+            "houses_display": "3, 5, 17",
+            "street": "вул. Загірнянська"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1"
+            ],
+            "houses_display": "1",
+            "street": "пров. Праці"
+          }
+        ],
+        "ends_at": "2026-12-26T03:17:00+02:00",
+        "event_id": "em-UA68040390240069418-20261225T2117-02ecdf",
+        "event_uid": "em-UA68040390240069418-20261225T2117-02ecdf",
+        "is_overdue": false,
+        "kind": "emergency",
+        "resolved_at": null,
+        "starts_at": "2026-12-25T21:17:00+02:00",
+        "state": "active",
+        "territory": {
+          "community_id": "UA68040390000011141",
+          "okrug_id": "baglaivskyi",
+          "okrug_name": "Баглаївський старостинський округ",
+          "settlement": "с. Загірне",
+          "settlement_id": "UA68040390240069418",
+          "unit_type": "starostynskyi_okrug"
+        }
+      },
+      "event_uid": "em-UA68040390240069418-20261225T2117-02ecdf",
+      "first_seen_at": "2026-12-25T21:33:10.500137+02:00",
+      "last_seen_at": "2026-12-25T21:33:14.378767+02:00"
     }
   ],
   "day_log_started_at": "2026-12-16T10:48:31.782107+02:00",
   "last_rotation_date": "2026-12-25",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-25T21:24:04.037179+02:00",
-    "source:emergency/tomorrow": "2026-12-25T21:24:04.037179+02:00",
+    "source:emergency/today": "2026-12-25T21:33:14.378767+02:00",
+    "source:emergency/tomorrow": "2026-12-25T21:33:14.378767+02:00",
     "source:gpv/today": "2026-12-24T23:05:51.811737+02:00",
-    "source:gpv/tomorrow": "2026-12-25T21:24:04.037179+02:00",
-    "source:planned/today": "2026-12-25T21:24:04.037179+02:00",
-    "source:planned/tomorrow": "2026-12-25T21:24:04.037179+02:00"
+    "source:gpv/tomorrow": "2026-12-25T21:33:14.378767+02:00",
+    "source:planned/today": "2026-12-25T21:33:14.378767+02:00",
+    "source:planned/tomorrow": "2026-12-25T21:33:14.378767+02:00"
   },
   "materials": [
     {
       "channel": "feed",
       "cleanup_attempts": 0,
-      "content_hash": "2014d4aeadf36aac6085ac2d1caa33ce172840d934f0ca7abe8bf41addad02c5",
+      "content_hash": "9627d8199486ed88b9e286b84a3143612bacfdbb956aea7a0d22ea3e74ef97fd",
       "event_uids": [
+        "em-UA68040390240069418-20261225T2117-02ecdf",
+        "em-UA68040390240069418-20261225T2117-02ecdf",
         "pl-UA68040390390071245-20261225T0900-556778"
       ],
       "first_published_at": "2026-12-13T15:51:11.324943+02:00",
-      "last_edited_at": "2026-12-25T16:21:10.795462+02:00",
+      "last_edited_at": "2026-12-25T21:33:10.500137+02:00",
       "last_error": null,
       "material_key": "feed:daily_contract",
       "op_state": "active",
@@ -21788,76 +21956,17 @@
       "target_date": "2026-12-24"
     },
     {
-      "caption_hash": "e4f02839f557af8b8aa179d79e8792f2cb2bcd77130789146282de8b52fc15e0",
-      "channel": "telegram",
-      "cleanup_attempts": 0,
-      "content_hash": "35b444f3061c2e51b5a3d795e0b96b298ec6b5c400efb658979cf8ad260545de",
-      "design_version": "1.8",
-      "event_uids": [],
-      "first_published_at": "2026-12-25T00:04:04.147001+02:00",
-      "last_edited_at": "2026-12-25T00:04:04.147001+02:00",
-      "last_error": null,
-      "material_key": "telegram:cover:2026-12-25",
-      "op_state": "active",
-      "part": null,
-      "remote_id": "2171",
-      "render_created_at": "25.12.2026, 00:04",
-      "role": "cover",
-      "source_datasets": [],
-      "target_date": "2026-12-25"
-    },
-    {
-      "channel": "telegram",
-      "cleanup_attempts": 0,
-      "content_hash": "b3f01a4dfa48be6eadf7872db4daa07abadd6bc3769e09ff0a893e57e2656cd5",
-      "event_uids": [
-        "pl-UA68040390390071245-20261225T0900-556778"
-      ],
-      "first_published_at": "2026-12-25T00:04:04.147001+02:00",
-      "last_edited_at": "2026-12-25T00:04:04.147001+02:00",
-      "last_error": null,
-      "last_text": "<b>Великочернятинський старостинський округ</b>\n<b>с. Малий Чернятин</b>\n<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–16:00)</b>\n- вул. Діброва, буд. 1, 3, 4, 6, 7А, 9, 11, 12, 16, 18\n- вул. Кооперативна, буд. 1/1, 3, 4, 5, 6, 8, 10\n- вул. Лісова, буд. 1, 1/1, 2, 4, 6, 9, 12, 13, 14, 16, 18, 19, 21, 23, 24, 25, 27, 28, 29, 30, 32, 36, 42, 44\n- вул. Молодіжна, буд. 4, 5, 8, 9, 12, 13, 14, 15, 16, 17, 18, 18А, 19, 20, 22, 25, 30, 32, 36, 37, 38, 43, 46\n- вул. Перемоги, буд. 1, 2, 3, 4, 5, 7, 9, 12, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28\n- вул. Сковороди, буд. 14\n- вул. Ясельна, буд. 1, 2, 5, 7, 9А, 15\n- пров. Свободи, буд. 2, 3, 5",
-      "material_key": "telegram:okrug:2026-12-25:planned:velykocherniatynskyi:part1",
-      "op_state": "active",
-      "part": 1,
-      "remote_id": "2172",
-      "role": "okrug",
-      "source_datasets": [
-        "planned/today"
-      ],
-      "target_date": "2026-12-25"
-    },
-    {
-      "caption_hash": "5561d7439710e77ba0b89bf2e79153bc09ab4ea2232253ef7528d2d4ba5ae40d",
-      "channel": "telegram",
-      "cleanup_attempts": 0,
-      "content_hash": "1b1ad9dc21cc99d469d16e36aa91929fe51f4fd24a35bacd395d0ab8294d1de9",
-      "design_version": "1.8",
-      "event_uids": [],
-      "first_published_at": "2026-12-25T00:04:04.147001+02:00",
-      "last_edited_at": "2026-12-25T21:24:04.037179+02:00",
-      "last_error": null,
-      "material_key": "telegram:monitor_status:2026-12-25",
-      "op_state": "active",
-      "part": null,
-      "remote_id": "2177",
-      "render_created_at": "25.12.2026, 00:04",
-      "role": "monitor_status",
-      "source_datasets": [],
-      "target_date": "2026-12-25"
-    },
-    {
       "caption_hash": "8036cf0a97569b1a734923669720d74f310fd842b469c5cee6eaa581609db0f6",
       "channel": "facebook",
       "channel_id": null,
       "cleanup_attempts": 0,
-      "content_hash": "e5d9bb951fd2802d877bc9d14ab0540e7d33c4bb2b047514572c6cadd7c7ba80",
+      "content_hash": "df6da18e3395afafbc27d57e3ada25b213ef330bb4053f625c2a3de3c887ab6c",
       "design_version": "1.8",
       "event_uids": [],
       "first_published_at": "2026-12-25T00:04:04.147001+02:00",
-      "last_edited_at": "2026-12-25T00:04:04.147001+02:00",
+      "last_edited_at": "2026-12-25T21:33:14.378767+02:00",
       "last_error": null,
-      "last_text": "Журнал знеструмлень на 25.12.2026 п’ятниця.\nПланові: с. Малий Чернятин\nАварійні: відсутні\n\nВеликочернятинський старостинський округ\n\nс. Малий Чернятин\n\nПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–16:00)\n- вул. Діброва, буд. 1, 3, 4, 6, 7А, 9, 11, 12, 16, 18\n- вул. Кооперативна, буд. 1/1, 3, 4, 5, 6, 8, 10\n- вул. Лісова, буд. 1, 1/1, 2, 4, 6, 9, 12, 13, 14, 16, 18, 19, 21, 23, 24, 25, 27, 28, 29, 30, 32, 36, 42, 44\n- вул. Молодіжна, буд. 4, 5, 8, 9, 12, 13, 14, 15, 16, 17, 18, 18А, 19, 20, 22, 25, 30, 32, 36, 37, 38, 43, 46\n- вул. Перемоги, буд. 1, 2, 3, 4, 5, 7, 9, 12, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28\n- вул. Сковороди, буд. 14\n- вул. Ясельна, буд. 1, 2, 5, 7, 9А, 15\n- пров. Свободи, буд. 2, 3, 5",
+      "last_text": "Журнал знеструмлень на 25.12.2026 п’ятниця.\nПланові: с. Малий Чернятин\nАварійні: с. Загірне\n\nБаглаївський старостинський округ\n\nс. Загірне\n\n▎ АВАРІЙНІ ЗНЕСТРУМЛЕННЯ (21:17 до 26 грудня 03:17)\n▎ - вул. Європейська, буд. 4, 7, 8, 16, 18, 19, 21, 32, 36, 45\n▎ - вул. Дружби, буд. 1, 1/1, 17, 19, 23, 25, 28, 36, 37, 69, 78, 79, 83, 85\n▎ - вул. Загірнянська, буд. 3, 5, 17\n▎ - пров. Праці, буд. 1\n\nВеликочернятинський старостинський округ\n\nс. Малий Чернятин\n\nПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–16:00)\n- вул. Діброва, буд. 1, 3, 4, 6, 7А, 9, 11, 12, 16, 18\n- вул. Кооперативна, буд. 1/1, 3, 4, 5, 6, 8, 10\n- вул. Лісова, буд. 1, 1/1, 2, 4, 6, 9, 12, 13, 14, 16, 18, 19, 21, 23, 24, 25, 27, 28, 29, 30, 32, 36, 42, 44\n- вул. Молодіжна, буд. 4, 5, 8, 9, 12, 13, 14, 15, 16, 17, 18, 18А, 19, 20, 22, 25, 30, 32, 36, 37, 38, 43, 46\n- вул. Перемоги, буд. 1, 2, 3, 4, 5, 7, 9, 12, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28\n- вул. Сковороди, буд. 14\n- вул. Ясельна, буд. 1, 2, 5, 7, 9А, 15\n- пров. Свободи, буд. 2, 3, 5",
       "material_key": "facebook:cover_post:2026-12-25",
       "op_reason": null,
       "op_state": "active",
@@ -21877,36 +21986,17 @@
       "target_date": "2026-12-25"
     },
     {
-      "caption_hash": "d25b83b57adc1406357313bbdd53e349e80ff8eae58ca3713bb387394a4b21c2",
-      "channel": "telegram",
-      "cleanup_attempts": 0,
-      "content_hash": "efca905f8858e944648415fb662a45b2aeaedb66aff899b7e1d67565c8b67ee4",
-      "design_version": "1.8",
-      "event_uids": [],
-      "first_published_at": "2026-12-25T12:05:47.057790+02:00",
-      "last_edited_at": "2026-12-25T12:05:47.057790+02:00",
-      "last_error": null,
-      "material_key": "telegram:forecast:cover:2026-12-26",
-      "op_state": "active",
-      "part": null,
-      "remote_id": "2174",
-      "render_created_at": "25.12.2026, 12:05",
-      "role": "cover",
-      "source_datasets": [],
-      "target_date": "2026-12-26"
-    },
-    {
       "caption_hash": "d238d7ad002ae7cc67a930d8c39faf1203782093f98481069ded8b206be640cf",
       "channel": "facebook",
       "channel_id": null,
       "cleanup_attempts": 0,
-      "content_hash": "619d05e3f84f3c6ee6e1e541c8d945bc4ea12e792b412d25157273818ec8f035",
+      "content_hash": "3d872d0450c419550c75074e35f546037e1382cb6a0480def1adc674e1d4f8fa",
       "design_version": "1.8",
       "event_uids": [],
       "first_published_at": "2026-12-25T12:05:47.057790+02:00",
-      "last_edited_at": "2026-12-25T12:05:47.057790+02:00",
+      "last_edited_at": "2026-12-25T21:33:14.378767+02:00",
       "last_error": null,
-      "last_text": "Журнал знеструмлень на 26.12.2026 субота ПРОГНОЗ.\nПланові: відсутні\nАварійні: відсутні\n\nПопередні дані, можливі зміни.",
+      "last_text": "Журнал знеструмлень на 26.12.2026 субота ПРОГНОЗ.\nПланові: відсутні\nАварійні: с. Загірне\n\nБаглаївський старостинський округ\n\nс. Загірне\n\n▎ АВАРІЙНІ ЗНЕСТРУМЛЕННЯ (з 25 грудня 21:17 до 26 грудня 03:17)\n▎ - вул. Європейська, буд. 4, 7, 8, 16, 18, 19, 21, 32, 36, 45\n▎ - вул. Дружби, буд. 1, 1/1, 17, 19, 23, 25, 28, 36, 37, 69, 78, 79, 83, 85\n▎ - вул. Загірнянська, буд. 3, 5, 17\n▎ - пров. Праці, буд. 1\n\nПопередні дані, можливі зміни.",
       "material_key": "facebook:forecast_post:2026-12-26",
       "op_reason": null,
       "op_state": "active",
@@ -21923,27 +22013,6 @@
         "planned/tomorrow"
       ],
       "successor_id": null,
-      "target_date": "2026-12-26"
-    },
-    {
-      "caption_hash": "e73064a78554078f2df916fbc1bc118aad4132e5de806aa321ecdea08efa3270",
-      "channel": "telegram",
-      "cleanup_attempts": 0,
-      "content_hash": "0b651726d639a0b6a8351ab350eb871407d6e7df24393bb92c5e4ac0a98ae8c8",
-      "design_version": "1.8",
-      "event_uids": [],
-      "first_published_at": "2026-12-25T21:24:04.037179+02:00",
-      "last_edited_at": "2026-12-25T21:24:04.037179+02:00",
-      "last_error": null,
-      "material_key": "telegram:forecast:gpv:2026-12-26",
-      "op_state": "active",
-      "part": null,
-      "remote_id": "2176",
-      "render_created_at": "25.12.2026, 21:24",
-      "role": "gpv",
-      "source_datasets": [
-        "gpv/tomorrow"
-      ],
       "target_date": "2026-12-26"
     },
     {
@@ -21977,6 +22046,147 @@
       ],
       "successor_id": null,
       "target_date": "2026-12-26"
+    },
+    {
+      "caption_hash": "46ea90497e421282bad1286128cf0c6752a97819852fbd03b28ea4574ee6ff69",
+      "channel": "telegram",
+      "cleanup_attempts": 0,
+      "content_hash": "35b444f3061c2e51b5a3d795e0b96b298ec6b5c400efb658979cf8ad260545de",
+      "design_version": "1.8",
+      "event_uids": [],
+      "first_published_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_edited_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_error": null,
+      "material_key": "telegram:cover:2026-12-25",
+      "op_state": "active",
+      "part": null,
+      "remote_id": "2181",
+      "render_created_at": "25.12.2026, 21:33",
+      "role": "cover",
+      "source_datasets": [],
+      "target_date": "2026-12-25"
+    },
+    {
+      "channel": "telegram",
+      "cleanup_attempts": 0,
+      "content_hash": "84d6ff4ba657b50f327fde0d881f7ea66cb0fe193c754d5ba5522e55ef7dfa74",
+      "event_uids": [
+        "em-UA68040390240069418-20261225T2117-02ecdf"
+      ],
+      "first_published_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_edited_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_error": null,
+      "last_text": "<b>Баглаївський старостинський округ</b>\n<b>с. Загірне</b>\n<blockquote><b>АВАРІЙНІ ЗНЕСТРУМЛЕННЯ (21:17 до 26 грудня 03:17)</b>\n- вул. Європейська, буд. 4, 7, 8, 16, 18, 19, 21, 32, 36, 45\n- вул. Дружби, буд. 1, 1/1, 17, 19, 23, 25, 28, 36, 37, 69, 78, 79, 83, 85\n- вул. Загірнянська, буд. 3, 5, 17\n- пров. Праці, буд. 1\n</blockquote>",
+      "material_key": "telegram:okrug:2026-12-25:emergency:baglaivskyi:part1",
+      "op_state": "active",
+      "part": 1,
+      "remote_id": "2182",
+      "role": "okrug",
+      "source_datasets": [
+        "emergency/today"
+      ],
+      "target_date": "2026-12-25"
+    },
+    {
+      "channel": "telegram",
+      "cleanup_attempts": 0,
+      "content_hash": "b3f01a4dfa48be6eadf7872db4daa07abadd6bc3769e09ff0a893e57e2656cd5",
+      "event_uids": [
+        "pl-UA68040390390071245-20261225T0900-556778"
+      ],
+      "first_published_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_edited_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_error": null,
+      "last_text": "<b>Великочернятинський старостинський округ</b>\n<b>с. Малий Чернятин</b>\n<b>ПЛАНОВІ ЗНЕСТРУМЛЕННЯ (09:00–16:00)</b>\n- вул. Діброва, буд. 1, 3, 4, 6, 7А, 9, 11, 12, 16, 18\n- вул. Кооперативна, буд. 1/1, 3, 4, 5, 6, 8, 10\n- вул. Лісова, буд. 1, 1/1, 2, 4, 6, 9, 12, 13, 14, 16, 18, 19, 21, 23, 24, 25, 27, 28, 29, 30, 32, 36, 42, 44\n- вул. Молодіжна, буд. 4, 5, 8, 9, 12, 13, 14, 15, 16, 17, 18, 18А, 19, 20, 22, 25, 30, 32, 36, 37, 38, 43, 46\n- вул. Перемоги, буд. 1, 2, 3, 4, 5, 7, 9, 12, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28\n- вул. Сковороди, буд. 14\n- вул. Ясельна, буд. 1, 2, 5, 7, 9А, 15\n- пров. Свободи, буд. 2, 3, 5",
+      "material_key": "telegram:okrug:2026-12-25:planned:velykocherniatynskyi:part1",
+      "op_state": "active",
+      "part": 1,
+      "remote_id": "2183",
+      "role": "okrug",
+      "source_datasets": [
+        "planned/today"
+      ],
+      "target_date": "2026-12-25"
+    },
+    {
+      "caption_hash": "395949957a1b79c68dda231532a53624fe60a4730df2e510bbbdb05f4d359f5a",
+      "channel": "telegram",
+      "cleanup_attempts": 0,
+      "content_hash": "efca905f8858e944648415fb662a45b2aeaedb66aff899b7e1d67565c8b67ee4",
+      "design_version": "1.8",
+      "event_uids": [],
+      "first_published_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_edited_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_error": null,
+      "material_key": "telegram:forecast:cover:2026-12-26",
+      "op_state": "active",
+      "part": null,
+      "remote_id": "2184",
+      "render_created_at": "25.12.2026, 21:33",
+      "role": "cover",
+      "source_datasets": [],
+      "target_date": "2026-12-26"
+    },
+    {
+      "caption_hash": "e73064a78554078f2df916fbc1bc118aad4132e5de806aa321ecdea08efa3270",
+      "channel": "telegram",
+      "cleanup_attempts": 0,
+      "content_hash": "0b651726d639a0b6a8351ab350eb871407d6e7df24393bb92c5e4ac0a98ae8c8",
+      "design_version": "1.8",
+      "event_uids": [],
+      "first_published_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_edited_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_error": null,
+      "material_key": "telegram:forecast:gpv:2026-12-26",
+      "op_state": "active",
+      "part": null,
+      "remote_id": "2185",
+      "render_created_at": "25.12.2026, 21:33",
+      "role": "gpv",
+      "source_datasets": [
+        "gpv/tomorrow"
+      ],
+      "target_date": "2026-12-26"
+    },
+    {
+      "channel": "telegram",
+      "cleanup_attempts": 0,
+      "content_hash": "93e39c32314e5edebda65a7455d9e83fe314a61c47c45579bee1bebbf3ce9989",
+      "event_uids": [
+        "em-UA68040390240069418-20261225T2117-02ecdf"
+      ],
+      "first_published_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_edited_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_error": null,
+      "last_text": "<b>Баглаївський старостинський округ</b>\n<b>с. Загірне</b>\n<blockquote><b>АВАРІЙНІ ЗНЕСТРУМЛЕННЯ (з 25 грудня 21:17 до 26 грудня 03:17)</b>\n- вул. Європейська, буд. 4, 7, 8, 16, 18, 19, 21, 32, 36, 45\n- вул. Дружби, буд. 1, 1/1, 17, 19, 23, 25, 28, 36, 37, 69, 78, 79, 83, 85\n- вул. Загірнянська, буд. 3, 5, 17\n- пров. Праці, буд. 1\n</blockquote>\nПопередні дані, можливі зміни.",
+      "material_key": "telegram:forecast:okrug:2026-12-26:emergency:baglaivskyi:part1",
+      "op_state": "active",
+      "part": 1,
+      "remote_id": "2186",
+      "role": "okrug",
+      "source_datasets": [
+        "emergency/tomorrow"
+      ],
+      "target_date": "2026-12-26"
+    },
+    {
+      "caption_hash": "20cccda1a72296e28bb2ee4ffd6af27636bbf249df3f31ca634e14ce72d82c21",
+      "channel": "telegram",
+      "cleanup_attempts": 0,
+      "content_hash": "e6f6870b222331e68fda2a677b2827f4e5c4a412d56c5577c0370c294b9586b6",
+      "design_version": "1.8",
+      "event_uids": [],
+      "first_published_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_edited_at": "2026-12-25T21:33:14.378767+02:00",
+      "last_error": null,
+      "material_key": "telegram:monitor_status:2026-12-25",
+      "op_state": "active",
+      "part": null,
+      "remote_id": "2187",
+      "render_created_at": "25.12.2026, 21:33",
+      "role": "monitor_status",
+      "source_datasets": [],
+      "target_date": "2026-12-25"
     }
   ],
   "schema_version": 2
