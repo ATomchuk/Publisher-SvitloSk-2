@@ -3,15 +3,15 @@
     {
       "category": "post_publish_change",
       "key": "digest:post-publish-change:weekly:2026-W51:r2:6f5ced947d30e4f0",
-      "status": "sent",
-      "text": "⚠️ Статистичний дайджест — потрібна увага\n• джерело змінилося після публікації: weekly 2026-W51\n• джерело змінилося після публікації (rev 1 -&gt; 2); пост не редагуємо; для нового поста потрібен явний --replace\n• run_id: 20261225T063058Z-f7e80257"
+      "status": "deduped",
+      "text": "⚠️ Статистичний дайджест — потрібна увага\n• джерело змінилося після публікації: weekly 2026-W51\n• джерело змінилося після публікації (rev 1 -&gt; 2); пост не редагуємо; для нового поста потрібен явний --replace\n• run_id: 20261225T073100Z-bde06f6d"
     }
   ],
   "command": "stats-digest",
   "dry_run": false,
-  "duration_ms": 607,
+  "duration_ms": 278,
   "exit_code": 0,
-  "finished_at": "2026-12-25T08:30:59.038083+02:00",
+  "finished_at": "2026-12-25T09:31:00.698691+02:00",
   "force": false,
   "items": [
     {
@@ -19,8 +19,8 @@
         {
           "category": "post_publish_change",
           "key": "digest:post-publish-change:weekly:2026-W51:r2:6f5ced947d30e4f0",
-          "status": "sent",
-          "text": "⚠️ Статистичний дайджест — потрібна увага\n• джерело змінилося після публікації: weekly 2026-W51\n• джерело змінилося після публікації (rev 1 -&gt; 2); пост не редагуємо; для нового поста потрібен явний --replace\n• run_id: 20261225T063058Z-f7e80257"
+          "status": "deduped",
+          "text": "⚠️ Статистичний дайджест — потрібна увага\n• джерело змінилося після публікації: weekly 2026-W51\n• джерело змінилося після публікації (rev 1 -&gt; 2); пост не редагуємо; для нового поста потрібен явний --replace\n• run_id: 20261225T073100Z-bde06f6d"
         }
       ],
       "channels": {
@@ -57,7 +57,7 @@
       "revision": 2,
       "source_sha256": "6f5ced947d30e4f02b019e0145496f4eaa34a829dcf1ee5256dbe9cecbdeae51",
       "state": "post_publish_change",
-      "state_changed": true,
+      "state_changed": false,
       "window": {
         "end": "2026-12-23T08:30:00+02:00",
         "open": false,
@@ -106,7 +106,7 @@
   "replace": false,
   "requested_period": null,
   "result": "ok",
-  "run_id": "20261225T063058Z-f7e80257",
+  "run_id": "20261225T073100Z-bde06f6d",
   "schema_version": 1,
-  "started_at": "2026-12-25T08:30:58.430222+02:00"
+  "started_at": "2026-12-25T09:31:00.420368+02:00"
 }
