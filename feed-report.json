@@ -41,7 +41,7 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-25T21:05:41.805877+02:00",
+  "finished_at": "2026-12-25T21:21:17.355103+02:00",
   "frozen_materials": [],
   "mode": "feed-only",
   "outputs": {
@@ -65,8 +65,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20261225T190541Z-c1dda8b8",
-  "started_at": "2026-12-25T21:05:41.805360+02:00",
+  "run_id": "20261225T192117Z-e9993d31",
+  "started_at": "2026-12-25T21:21:17.354535+02:00",
   "unknown_datasets": [
     "planned/upcoming",
     "stats/daily",
