@@ -127,7 +127,7 @@
 | `gate` / `blocked` у дайджесті | дивитися `items[].gate.reasons` у `stats-digest-report.json`; виправити парсер/дані; `--force` не допоможе | повторний `stats-digest --dry-run` проходить гейт |
 | `monthly_overdue` | перевірити `status/stats.json.details.monthly_digest` і сирі архіви; ручний `--month YYYY-MM` у парсері | місяць повний/заморожений; гейт проходить |
 | `post_publish_change` | пост не редагувався; вирішити, чи потрібен новий пост | без `--replace` випуск лишається старим; із `--replace` — новий пост, старі id в `previous_remote_ids` |
-| `unknown_outcome` каналу | перевірити канал вручну; внести `remote_id` або скинути канал у `null` в `digest-state.json` | запис у журналі узгоджений із каналом |
+| `unknown_outcome` каналу | перевірити канал вручну; внести `remote_id` або скинути канал у `null` в `digest-state.json`. Для тижневої Telegram-серії правити лише `telegram.posts.<slot>` — наступний запуск сам нормалізує `status`/`remote_id`/`published_at`/`unknown_at` і `publications[].status`; не скидати весь `telegram` | запис у журналі узгоджений із каналом; `stats-digest --dry-run` показує виведений зі слотів стан (`already_published`, `partial` або `unknown_outcome`) |
 | пошкоджений `digest-state.json` | відкат журналу з попереднього коміту гілки `state`; порівняти з каналом, щоб не створити дублі | `stats-digest --dry-run` показує очікувані `already_published`, а не `published` |
 | `skipped_outside_window` | це не збій: період поза вікном; для ручного запуску — `--period` + `--force` | елемент `published`/`blocked`/`waiting_for_complete_month` за станом даних |
 

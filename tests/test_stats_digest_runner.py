@@ -24,7 +24,12 @@ import pytest
 from PIL import Image
 
 from publisher.canonical import sha256_of_dataset
-from publisher.digest_state import load_digest_state
+from publisher.digest_state import (
+    empty_digest_state,
+    ensure_publication,
+    load_digest_state,
+    write_digest_state,
+)
 from publisher.errors import SourceUnavailable
 from publisher.facebook_client import FacebookApiError, FacebookUnknownOutcome
 from publisher.source import MANIFEST_PATH
@@ -484,6 +489,122 @@ def test_weekly_rerun_is_idempotent_inside_and_outside_window(tmp_path: Path) ->
     assert item["window"]["open"] is False
     assert tg3.photos == [] and fb3.posts == [] and alert3.messages == []
     assert state_file.read_text(encoding="utf-8") == before
+
+
+def _write_stale_weekly_series_state(state_dir: Path, payload: dict[str, Any]) -> Path:
+    """Journal with confirmed Telegram slots but a stale stored series summary."""
+    state_dir.mkdir(parents=True, exist_ok=True)
+    path = state_dir / "digest-state.json"
+    state = empty_digest_state()
+    record = ensure_publication(
+        state,
+        kind="weekly",
+        period=WEEKLY_W51,
+        revision=1,
+        source_sha256=sha256_of_dataset(payload),
+        now_iso=iso(MON_0900),
+    )
+    posts = {
+        slot: {"remote_id": str(101 + index), "published_at": iso(MON_0900)}
+        for index, slot in enumerate(("summary", "gpv", "outages", "okrugs"))
+    }
+    record.update(
+        {
+            "status": "unknown_outcome",
+            "telegram": {
+                "status": "unknown_outcome",
+                "remote_id": "stale-999",
+                "published_at": None,
+                "unknown_at": iso(MON_0900),
+                "posts": posts,
+            },
+            "facebook": None,
+            "first_published_at": iso(MON_0900),
+        }
+    )
+    write_digest_state(path, state)
+    return path
+
+
+def test_dry_run_stale_series_status_reports_slots_without_writing(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state"
+    payload = weekly_payload(WEEKLY_W51)
+    state_file = _write_stale_weekly_series_state(state_dir, payload)
+    before = state_file.read_bytes()
+    tg = FakeTelegram()
+    alert = FakeTelegram()
+
+    result = _run(
+        now=MON_0900,
+        kind="weekly",
+        dry_run=True,
+        state_dir=state_dir,
+        source=make_source({("weekly", WEEKLY_W51): payload}),
+        tg=tg,
+        fb=None,
+        alert=alert,
+    )
+
+    assert result.exit_code == 0
+    assert result.report["result"] == "dry_run"
+    assert result.report["last_weekly"] is None
+    item = _item(result)
+    assert item["state"] == "already_published"
+    assert item["would_publish"] is False
+    assert item["state_changed"] is False
+    assert item["alerts"] == []
+    telegram = item["channels"]["telegram"]
+    assert telegram["state"] == "already_published"
+    assert telegram["remote_id"] == "101"
+    assert telegram["published_at"] == iso(MON_0900)
+    assert "unknown_at" not in telegram
+    assert all(slot["state"] == "already_published" for slot in telegram["posts"].values())
+    assert tg.photos == [] and tg.messages == [] and alert.messages == []
+    assert state_file.read_bytes() == before
+
+
+def test_live_stale_series_status_normalizes_and_advances_last_weekly(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state"
+    payload = weekly_payload(WEEKLY_W51)
+    state_file = _write_stale_weekly_series_state(state_dir, payload)
+    tg = FakeTelegram()
+    alert = FakeTelegram()
+
+    result = _run(
+        now=MON_0900,
+        kind="weekly",
+        state_dir=state_dir,
+        source=make_source({("weekly", WEEKLY_W51): payload}),
+        tg=tg,
+        fb=None,
+        alert=alert,
+    )
+
+    assert result.exit_code == 0
+    assert result.report["result"] == "ok"
+    assert result.report["last_weekly"] == WEEKLY_W51
+    item = _item(result)
+    assert item["state"] == "already_published"
+    assert item["state_changed"] is True
+    assert item["channels"]["telegram"]["state"] == "already_published"
+    assert item["channels"]["telegram"]["remote_id"] == "101"
+    assert item["channels"]["telegram"]["published_at"] == iso(MON_0900)
+    assert tg.photos == [] and tg.messages == [] and alert.messages == []
+
+    state = load_digest_state(state_file)
+    assert state["last_weekly"] == WEEKLY_W51
+    record = state["publications"][0]
+    assert record["status"] == "published"
+    assert record["telegram"]["status"] == "published"
+    assert record["telegram"]["remote_id"] == "101"
+    assert record["telegram"]["published_at"] == iso(MON_0900)
+    assert record["telegram"]["unknown_at"] is None
+    assert {slot["remote_id"] for slot in record["telegram"]["posts"].values()} == {
+        "101",
+        "102",
+        "103",
+        "104",
+    }
 
 
 @pytest.mark.parametrize(

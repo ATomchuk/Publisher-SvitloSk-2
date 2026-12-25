@@ -31,6 +31,7 @@ Rules implemented here
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import html
 from collections.abc import Mapping
@@ -127,10 +128,10 @@ def _is_series(entry: Any) -> bool:
 def _is_unknown(entry: Any) -> bool:
     if _is_series(entry):
         assert isinstance(entry, Mapping)
-        if entry.get("status") == UNKNOWN_OUTCOME:
-            return True
         posts = entry.get("posts")
-        return isinstance(posts, Mapping) and any(_is_unknown(item) for item in posts.values())
+        return isinstance(posts, Mapping) and any(
+            _is_unknown(posts.get(slot)) for slot in _active_series_slots(posts)
+        )
     return (
         isinstance(entry, Mapping)
         and entry.get("status") == UNKNOWN_OUTCOME
@@ -141,6 +142,11 @@ def _is_unknown(entry: Any) -> bool:
 def _remote_id(entry: Any) -> str | None:
     """Confirmed remote id of one channel entry, or ``None``."""
     if not isinstance(entry, Mapping):
+        return None
+    if _is_series(entry):
+        posts = entry.get("posts")
+        if isinstance(posts, Mapping):
+            return _series_remote_id(posts)
         return None
     remote_id = entry.get("remote_id")
     if isinstance(remote_id, str) and remote_id:
@@ -153,6 +159,80 @@ def _active_series_slots(posts: Mapping[str, Any]) -> tuple[str, ...]:
     if "gpv_followup" in posts:
         return ("summary", "gpv", "gpv_followup", "outages", "okrugs")
     return TELEGRAM_SERIES_SLOTS
+
+
+def _series_remote_id(posts: Mapping[str, Any]) -> str | None:
+    """First confirmed message id in canonical slot order."""
+    for slot in _active_series_slots(posts):
+        remote_id = _remote_id(posts.get(slot))
+        if remote_id is not None:
+            return remote_id
+    return None
+
+
+def _series_unknown_at(posts: Mapping[str, Any]) -> str | None:
+    """Earliest unknown timestamp among unknown slots, if any."""
+    timestamps: list[str] = []
+    for slot in _active_series_slots(posts):
+        item = posts.get(slot)
+        if _is_unknown(item) and isinstance(item, Mapping):
+            value = item.get("unknown_at")
+            if isinstance(value, str) and value:
+                timestamps.append(value)
+    return min(timestamps) if timestamps else None
+
+
+def _series_confirmed_at(posts: Mapping[str, Any]) -> str | None:
+    """Latest confirmation timestamp of a fully confirmed series."""
+    timestamps: list[str] = []
+    for slot in _active_series_slots(posts):
+        item = posts.get(slot)
+        if isinstance(item, Mapping):
+            value = item.get("published_at")
+            if isinstance(value, str) and value:
+                timestamps.append(value)
+    return max(timestamps) if timestamps else None
+
+
+def _derived_series_fields(entry: Mapping[str, Any]) -> dict[str, Any]:
+    """Derive a weekly Telegram series' bookkeeping fields from its slots.
+
+    ``posts`` is the single source of truth: the stored series ``status`` does
+    not influence any decision. ``remote_id`` is the first confirmed id in
+    canonical slot order. ``published_at`` is kept when present and otherwise
+    derived from the confirmed slots of a complete series. ``unknown_at`` is
+    derived from unknown slots and cleared for non-unknown states.
+    """
+    posts = entry.get("posts")
+    if not isinstance(posts, Mapping):
+        return {}
+    status = _series_summary_status(posts)
+    stored_published_at = entry.get("published_at")
+    if _is_channel_complete(entry):
+        published_at = (
+            stored_published_at
+            if isinstance(stored_published_at, str) and stored_published_at
+            else _series_confirmed_at(posts)
+        )
+    else:
+        # A series that is no longer complete cannot claim full publication time.
+        published_at = None
+    return {
+        "status": status,
+        "remote_id": _series_remote_id(posts),
+        "published_at": published_at,
+        "unknown_at": _series_unknown_at(posts) if status == UNKNOWN_OUTCOME else None,
+    }
+
+
+def _normalized_series_entry(entry: Mapping[str, Any]) -> dict[str, Any]:
+    """Copy of a series entry with all stored summary fields derived from slots."""
+    posts = entry.get("posts")
+    normalized = dict(entry)
+    if isinstance(posts, Mapping):
+        normalized["posts"] = posts
+    normalized.update(_derived_series_fields(entry))
+    return normalized
 
 
 def _is_channel_complete(entry: Any) -> bool:
@@ -236,6 +316,55 @@ def _series_summary_status(posts: Mapping[str, Any]) -> str:
     return "partial"
 
 
+def reconcile_publication_state(
+    record: dict[str, Any] | None,
+    state: dict[str, Any],
+    kind: StatsKind,
+    period: str,
+    configured: tuple[str, ...],
+    *,
+    dry_run: bool = False,
+) -> bool:
+    """Normalize a stored publication in place from its Telegram series slots.
+
+    The weekly Telegram series is the only existing structure whose summary
+    fields can disagree with the per-slot truth. For every such series this
+    function derives ``status``, ``remote_id``, ``published_at`` and
+    ``unknown_at`` from ``posts`` (never from the stored summary), then
+    recomputes ``record["status"]`` from the configured channels.
+
+    When the recomputed record is ``published`` and the run is live,
+    ``last_weekly``/``last_monthly`` is advanced. A ``dry_run`` call mutates
+    only the supplied (detached) record for reporting and never advances the
+    state markers. Returns ``True`` when a persisted field (or, live only, the
+    last-period marker) changed; the caller persists the journal once.
+    """
+    if record is None:
+        return False
+    changed = False
+    for channel in CHANNELS:
+        entry = record.get(channel)
+        if not _is_series(entry):
+            continue
+        assert isinstance(entry, dict)
+        if not isinstance(entry.get("posts"), Mapping):
+            continue
+        for field_name, value in _derived_series_fields(entry).items():
+            if entry.get(field_name) != value:
+                entry[field_name] = value
+                changed = True
+    # With no configured channel (dry-run without credentials) there is no
+    # meaningful completeness verdict; leave the stored record status alone.
+    if configured:
+        new_status = _record_status(record, configured)
+        if record.get("status") != new_status:
+            record["status"] = new_status
+            changed = True
+        if new_status == "published" and not dry_run and _advance_last(state, kind, period):
+            changed = True
+    return changed
+
+
 def has_any_post(record: Mapping[str, Any] | None) -> bool:
     """True when at least one channel (or series slot) may hold a post."""
     if record is None:
@@ -293,10 +422,12 @@ def channel_view(
             assert isinstance(entry, Mapping)
             posts = entry.get("posts")
             assert isinstance(posts, Mapping)
+            derived = _derived_series_fields(entry)
+            derived_status = derived["status"]
             posts_view = _series_posts_view(posts, is_configured=is_configured, dry_run=dry_run)
-            if _is_unknown(entry):
+            if derived_status == UNKNOWN_OUTCOME:
                 channel_state = UNKNOWN_OUTCOME
-            elif _is_channel_complete(entry):
+            elif derived_status == "published":
                 channel_state = "already_published"
             elif not is_configured:
                 channel_state = "not_configured"
@@ -306,12 +437,12 @@ def channel_view(
                 channel_state = "partial"
             view[channel] = {
                 "state": channel_state,
-                "remote_id": _remote_id(entry),
-                "published_at": entry.get("published_at"),
+                "remote_id": derived["remote_id"],
+                "published_at": derived["published_at"],
                 "posts": posts_view,
             }
-            if entry.get("unknown_at") is not None:
-                view[channel]["unknown_at"] = entry.get("unknown_at")
+            if derived["unknown_at"] is not None:
+                view[channel]["unknown_at"] = derived["unknown_at"]
             continue
         if _is_unknown(entry):
             assert isinstance(entry, Mapping)
@@ -470,17 +601,19 @@ def _record_status(record: Mapping[str, Any], configured: tuple[str, ...]) -> st
     """Recompute the journal ``status`` from the per-channel entries."""
     if any(_is_unknown(record.get(channel)) for channel in CHANNELS):
         return UNKNOWN_OUTCOME
-    if all(_is_channel_complete(record.get(channel)) for channel in configured):
+    if configured and all(_is_channel_complete(record.get(channel)) for channel in configured):
         return "published"
     return "partial"
 
 
-def _advance_last(state: dict[str, Any], kind: StatsKind, period: str) -> None:
+def _advance_last(state: dict[str, Any], kind: StatsKind, period: str) -> bool:
     """Move ``last_weekly``/``last_monthly`` forward (never backwards)."""
     key = "last_weekly" if kind == "weekly" else "last_monthly"
     current = state.get(key)
     if not isinstance(current, str) or period > current:
         state[key] = period
+        return True
+    return False
 
 
 def _publish_telegram_photo(
@@ -656,6 +789,21 @@ def apply_digest(
         outcome.channels = channel_view(record, configured=(), dry_run=False)
         return outcome
 
+    # Derive weekly Telegram series bookkeeping from the slots before any
+    # source/replace/pending decision. Dry-run normalizes a detached copy for
+    # the report only; a live run persists the correction at the next write
+    # (or in the already-published branch below, once).
+    if record is not None and dry_run:
+        record = copy.deepcopy(record)
+    reconciled = reconcile_publication_state(
+        record,
+        state,
+        kind,
+        period,
+        configured,
+        dry_run=dry_run,
+    )
+
     same_source = (
         record is not None
         and record.get("revision") == revision
@@ -710,7 +858,9 @@ def apply_digest(
                     was_alerted = bool(existing_entry.get("alerted"))
                     if result["status"] in ("sent", "deduped"):
                         existing_entry["alerted"] = True
-                    if (appended or result["status"] == "sent" or not was_alerted) and not commit():
+                    if (
+                        appended or result["status"] == "sent" or not was_alerted or reconciled
+                    ) and not commit():
                         outcome.channels = channel_view(record, configured=configured)
                         return outcome
                 outcome.item_state = "post_publish_change"
@@ -851,9 +1001,12 @@ def apply_digest(
                         "unknown_outcome",
                         msg("stats_digest.alerts.unknown_outcome", channel=target_name),
                     )
-            if _record_alerts(state) != before and not commit():
+            if (_record_alerts(state) != before or reconciled) and not commit():
                 outcome.channels = view
                 return outcome
+            return outcome
+        if reconciled and not commit():
+            outcome.channels = view
             return outcome
         outcome.item_state = "already_published"
         outcome.reason = "already published; source revision/SHA unchanged"

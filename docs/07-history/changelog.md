@@ -1,12 +1,47 @@
 # Історія змін
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-23
+> **Статус:** `implemented` · **Оновлено:** 2026-12-25
 > **Не є нормативним.** Актуальні вимоги — [реєстр вимог](../_data/requirements.yml),
 > [специфікації](../02-spec/) і [рішення](../05-decisions/README.md).
 
 Історія змін документації, дизайну й коду паблішера. Записи новіші — зверху.
 Цей файл замінює кореневий `CHANGELOG.md`: блок «стан готовності пакета» не
 перенесено, бо він суперечив коду на момент перенесення.
+
+---
+
+## 2026-12-25 — нормалізація статусу тижневої Telegram-серії зі слотів (п. 2)
+
+- **Джерело істини:** для тижневої Telegram-серії рішення `apply_digest()`
+  більше не залежать від збережених `telegram.status`, `telegram.remote_id`,
+  `telegram.published_at` чи `publications[].status`. `_is_unknown()` перевіряє
+  лише наявність `unknown_outcome` в активному слоті; `status`, `remote_id`
+  (перший підтверджений id у канонічному порядку), `published_at` (з позначок
+  слотів, якщо порожнє) і `unknown_at` виводяться з `telegram.posts`.
+- **Нормалізація:** `reconcile_publication_state(record, state, kind, period,
+  configured, *, dry_run=False)` викликається на початку `apply_digest()` після
+  `find_publication()`, до `same_source`/`replace`/`pending`. Вона перераховує
+  `publications[].status` через `_record_status(record, configured)` й просуває
+  `last_weekly`/`last_monthly`, коли запис став `published`. Live-запуск пише
+  виправлення один раз (у штатному записі або в гілці `already_published`),
+  `--dry-run` показує виведений стан у звіті, нічого не змінюючи. `channel_view()`
+  також показує виведені зі слотів поля до будь-якого запису.
+- **Оператору:** достатньо виправити `telegram.posts.<slot>` — внести
+  підтверджений `{remote_id, published_at}` або скинути слот у `null`.
+  Наступний запуск сам нормалізує `telegram.status`, `remote_id`,
+  `published_at`, `unknown_at`, `publications[].status` і `last_*`. Слоти з
+  `unknown_outcome` автоматично не скидаються; весь `telegram` для повтору не
+  скидається. Старі одиночні записи W51 без `posts` лишаються незмінними.
+- **Тести:** додано сценарії зі застарілим `telegram.status = unknown_outcome`
+  (dry-run → `already_published`, live без викликів каналів, один запис журналу,
+  `last_weekly`), скиданням оператором `gpv` у `null` (доганяється лише `gpv`),
+  `partial` + `unknown_outcome` у `gpv_followup`, старим W51 і runner-звітом.
+  Цільові `test_stats_digest_apply.py`, `test_stats_digest_runner.py`,
+  `test_digest_state.py` — **146 passed**; ruff/format перевірено.
+- **Документація:** [state](../02-spec/state.md),
+  [stats-digest-plan](../02-spec/stats-digest-plan.md),
+  [runbook](../03-operations/runbook.md),
+  [recovery](../03-operations/recovery.md).
 
 ---
 

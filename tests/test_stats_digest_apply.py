@@ -28,6 +28,7 @@ from publisher.stats_digest_apply import (
     ApplyOutcome,
     DigestMaterials,
     apply_digest,
+    channel_view,
     needs_materials,
 )
 from publisher.telegram_client import TelegramApiError, TelegramUnknownOutcome
@@ -1149,3 +1150,399 @@ def test_series_with_gpv_followup_order_catchup_unknown_and_replace(tmp_path: Pa
     assert "telegram:gpv_followup" in alert_unk.messages[0]
     assert _record(path_unk)["telegram"]["posts"]["gpv_followup"]["status"] == "unknown_outcome"
     assert _record(path_unk)["telegram"]["posts"]["outages"] is None
+
+
+# --------------------------------------------------------------------------- #
+# p.2 — weekly Telegram series status is derived from its slots
+# --------------------------------------------------------------------------- #
+def _confirmed_slot(remote_id: str, published_at: str) -> dict[str, str]:
+    return {"remote_id": remote_id, "published_at": published_at}
+
+
+def _seed_series_record(
+    tmp_path: Path,
+    *,
+    telegram_status: str,
+    posts: dict[str, Any],
+    remote_id: str | None = None,
+    published_at: str | None = None,
+    unknown_at: str | None = None,
+    record_status: str = "unknown_outcome",
+    last_weekly: str | None = None,
+    with_facebook: bool = False,
+    first_published_at: str | None = None,
+) -> Path:
+    """Write a deliberately stale manual-edit journal for reconciliation tests."""
+    path = tmp_path / "digest-state.json"
+    state = empty_digest_state()
+    record = ensure_publication(
+        state,
+        kind=KIND,
+        period=PERIOD,
+        revision=1,
+        source_sha256=SHA_A,
+        now_iso=NOW_ISO,
+    )
+    record.update(
+        {
+            "status": record_status,
+            "telegram": {
+                "status": telegram_status,
+                "remote_id": remote_id,
+                "published_at": published_at,
+                "unknown_at": unknown_at,
+                "posts": posts,
+            },
+            "facebook": (
+                _confirmed_slot("fb-w51", "2026-12-25T19:30:00+02:00") if with_facebook else None
+            ),
+            "first_published_at": first_published_at,
+        }
+    )
+    state["last_weekly"] = last_weekly
+    write_digest_state(path, state)
+    return path
+
+
+def test_stale_unknown_series_with_confirmed_slots_reports_live_and_normalizes_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    posts = {
+        "summary": _confirmed_slot("101", "2026-12-25T19:30:00+02:00"),
+        "gpv": _confirmed_slot("102", "2026-12-25T19:31:00+02:00"),
+        "outages": _confirmed_slot("103", "2026-12-25T19:32:00+02:00"),
+        "okrugs": _confirmed_slot("104", "2026-12-25T19:33:00+02:00"),
+    }
+    path = _seed_series_record(
+        tmp_path,
+        telegram_status="unknown_outcome",
+        posts=posts,
+        remote_id="stale-999",
+        published_at=None,
+        unknown_at="2026-12-25T19:20:00+02:00",
+        record_status="unknown_outcome",
+        last_weekly=None,
+        first_published_at="2026-12-25T19:30:00+02:00",
+    )
+    before = path.read_bytes()
+    state = load_digest_state(path)
+    stale_record = state["publications"][0]
+    assert not needs_materials(
+        stale_record,
+        revision=1,
+        source_sha256=SHA_A,
+        replace=False,
+        configured=("telegram",),
+    )
+
+    # Dry-run derives already_published from the slots and writes nothing.
+    tg_dry = FakeTelegram()
+    alert_dry = FakeAlert()
+    dry_outcome, _ = _apply(
+        tmp_path,
+        dry_run=True,
+        materials=None,
+        tg=tg_dry,
+        fb=None,
+        alert=alert_dry,
+    )
+    assert dry_outcome.item_state == "already_published"
+    assert dry_outcome.would_publish is False
+    assert dry_outcome.state_changed is False
+    assert dry_outcome.alerts == []
+    tg_view = dry_outcome.channels["telegram"]
+    assert tg_view["state"] == "already_published"
+    assert tg_view["remote_id"] == "101"
+    assert tg_view["published_at"] == posts["okrugs"]["published_at"]
+    assert set(tg_view["posts"]) == {"summary", "gpv", "outages", "okrugs"}
+    assert all(slot["state"] == "already_published" for slot in tg_view["posts"].values())
+    assert tg_dry.photos == [] and tg_dry.messages == []
+    assert alert_dry.messages == []
+    assert path.read_bytes() == before
+    assert load_digest_state(path)["last_weekly"] is None
+
+    # Live-run: no channel calls, exactly one corrected journal write, last moves.
+    writes: list[Path] = []
+    real_write = write_digest_state
+
+    def counting_write(target: Path, payload: dict[str, Any]) -> None:
+        writes.append(target)
+        real_write(target, payload)
+
+    monkeypatch.setattr("publisher.stats_digest_apply.write_digest_state", counting_write)
+    tg_live = FakeTelegram()
+    alert_live = FakeAlert()
+    live_outcome, _ = _apply(
+        tmp_path,
+        materials=None,
+        tg=tg_live,
+        fb=None,
+        alert=alert_live,
+    )
+
+    assert live_outcome.item_state == "already_published"
+    assert live_outcome.state_changed is True
+    assert live_outcome.alerts == []
+    assert tg_live.photos == [] and tg_live.messages == []
+    assert alert_live.messages == []
+    assert len(writes) == 1
+    state = load_digest_state(path)
+    assert state["last_weekly"] == PERIOD
+    record = state["publications"][0]
+    assert record["status"] == "published"
+    assert record["telegram"]["status"] == "published"
+    assert record["telegram"]["remote_id"] == "101"
+    assert record["telegram"]["published_at"] == posts["okrugs"]["published_at"]
+    assert record["telegram"]["unknown_at"] is None
+    assert set(record["telegram"]["posts"]) == {"summary", "gpv", "outages", "okrugs"}
+    assert record["telegram"]["posts"]["summary"]["remote_id"] == "101"
+
+    # A subsequent run is a pure no-op (no write, no channel call).
+    writes.clear()
+    again_outcome, _ = _apply(
+        tmp_path,
+        materials=None,
+        tg=FakeTelegram(),
+        fb=None,
+        alert=FakeAlert(),
+    )
+    assert again_outcome.item_state == "already_published"
+    assert again_outcome.state_changed is False
+    assert writes == []
+
+
+def test_operator_null_gpv_retries_only_that_slot_and_does_not_resend_summary(
+    tmp_path: Path,
+) -> None:
+    posts = {
+        "summary": _confirmed_slot("101", "2026-12-25T19:30:00+02:00"),
+        "gpv": None,
+        "outages": _confirmed_slot("103", "2026-12-25T19:32:00+02:00"),
+        "okrugs": _confirmed_slot("104", "2026-12-25T19:33:00+02:00"),
+    }
+    path = _seed_series_record(
+        tmp_path,
+        telegram_status="unknown_outcome",
+        posts=posts,
+        remote_id="stale-999",
+        published_at=None,
+        unknown_at="2026-12-25T19:20:00+02:00",
+        record_status="unknown_outcome",
+        last_weekly=None,
+        first_published_at="2026-12-25T19:30:00+02:00",
+    )
+    before = path.read_bytes()
+    record = load_digest_state(path)["publications"][0]
+    assert needs_materials(
+        record,
+        revision=1,
+        source_sha256=SHA_A,
+        replace=False,
+        configured=("telegram",),
+    )
+    # The stored summary is ignored: one null slot makes the channel partial.
+    view = channel_view(record, configured=("telegram",), dry_run=False)
+    assert view["telegram"]["state"] == "partial"
+    assert view["telegram"]["posts"]["summary"]["state"] == "already_published"
+    assert view["telegram"]["posts"]["gpv"]["state"] == "pending"
+    assert view["telegram"]["remote_id"] == "101"
+
+    dry_outcome, _ = _apply(
+        tmp_path,
+        dry_run=True,
+        materials=None,
+        tg=SeriesFakeTelegram(),
+        fb=None,
+        alert=FakeAlert(),
+    )
+    assert dry_outcome.item_state == "dry_run"
+    assert dry_outcome.would_publish is True
+    assert dry_outcome.channels["telegram"]["posts"]["summary"]["state"] == "already_published"
+    assert dry_outcome.channels["telegram"]["posts"]["gpv"]["state"] == "dry_run"
+    assert path.read_bytes() == before
+
+    tg = SeriesFakeTelegram(photo_ids=["102-new"])
+    alert = FakeAlert()
+    outcome, _ = _apply(
+        tmp_path,
+        materials=_series_materials(),
+        tg=tg,
+        fb=None,
+        alert=alert,
+    )
+
+    assert outcome.item_state == "published"
+    # Only the reset gpv slot is published; summary/outages/okrugs are confirmed.
+    assert tg.events == [("photo", "caption gpv", True)]
+    assert alert.messages == []
+    state = load_digest_state(path)
+    assert state["last_weekly"] == PERIOD
+    record = state["publications"][0]
+    assert record["status"] == "published"
+    assert record["telegram"]["status"] == "published"
+    assert record["telegram"]["remote_id"] == "101"
+    assert record["telegram"]["unknown_at"] is None
+    assert record["telegram"]["posts"]["summary"]["remote_id"] == "101"
+    assert record["telegram"]["posts"]["gpv"]["remote_id"] == "102-new"
+    assert record["telegram"]["posts"]["outages"]["remote_id"] == "103"
+    assert record["telegram"]["posts"]["okrugs"]["remote_id"] == "104"
+
+
+def test_partial_series_with_unknown_gpv_followup_is_unknown_outcome_from_slot(
+    tmp_path: Path,
+) -> None:
+    posts = {
+        "summary": _confirmed_slot("101", "2026-12-25T19:30:00+02:00"),
+        "gpv": _confirmed_slot("102", "2026-12-25T19:31:00+02:00"),
+        "gpv_followup": {
+            "remote_id": None,
+            "status": "unknown_outcome",
+            "unknown_at": "2026-12-25T19:34:00+02:00",
+        },
+        "outages": _confirmed_slot("103", "2026-12-25T19:32:00+02:00"),
+        "okrugs": _confirmed_slot("104", "2026-12-25T19:33:00+02:00"),
+    }
+    path = _seed_series_record(
+        tmp_path,
+        telegram_status="partial",
+        posts=posts,
+        remote_id="101",
+        published_at=None,
+        unknown_at=None,
+        record_status="partial",
+        last_weekly=None,
+        first_published_at="2026-12-25T19:30:00+02:00",
+    )
+    tg = FakeTelegram()
+    alert = FakeAlert()
+    outcome, _ = _apply(
+        tmp_path,
+        materials=_series_materials_with_followup(),
+        tg=tg,
+        fb=None,
+        alert=alert,
+    )
+
+    assert outcome.item_state == "unknown_outcome"
+    assert outcome.channels["telegram"]["state"] == "unknown_outcome"
+    assert outcome.channels["telegram"]["posts"]["gpv_followup"]["state"] == "unknown_outcome"
+    assert outcome.channels["telegram"]["unknown_at"] == "2026-12-25T19:34:00+02:00"
+    assert tg.photos == [] and tg.messages == []
+    assert len(alert.messages) == 1
+    assert "telegram:gpv_followup" in alert.messages[0]
+    assert "telegram:summary" not in alert.messages[0]
+    state = load_digest_state(path)
+    assert state["last_weekly"] is None
+    record = state["publications"][0]
+    assert record["status"] == "unknown_outcome"
+    assert record["telegram"]["status"] == "unknown_outcome"
+    assert record["telegram"]["unknown_at"] == "2026-12-25T19:34:00+02:00"
+    assert record["telegram"]["published_at"] is None
+    assert record["telegram"]["posts"]["gpv_followup"]["status"] == "unknown_outcome"
+    assert record["telegram"]["posts"]["summary"]["remote_id"] == "101"
+
+    # Operator confirms the followup slot only; the next run normalizes both
+    # stored statuses and advances last_weekly without any channel call.
+    record["telegram"]["posts"]["gpv_followup"] = _confirmed_slot(
+        "102b", "2026-12-25T19:36:00+02:00"
+    )
+    # Leave the stored summaries deliberately stale (partial) to prove that only
+    # the slot edit is required.
+    write_digest_state(path, state)
+    tg2 = FakeTelegram()
+    alert2 = FakeAlert()
+    outcome2, _ = _apply(
+        tmp_path,
+        materials=None,
+        tg=tg2,
+        fb=None,
+        alert=alert2,
+    )
+    assert outcome2.item_state == "already_published"
+    assert outcome2.state_changed is True
+    assert tg2.photos == [] and tg2.messages == []
+    assert alert2.messages == []
+    normalized = load_digest_state(path)
+    assert normalized["last_weekly"] == PERIOD
+    record2 = normalized["publications"][0]
+    assert record2["status"] == "published"
+    assert record2["telegram"]["status"] == "published"
+    assert record2["telegram"]["remote_id"] == "101"
+    assert record2["telegram"]["published_at"] == "2026-12-25T19:36:00+02:00"
+    assert record2["telegram"]["unknown_at"] is None
+
+
+def test_legacy_w51_single_post_is_not_converted_or_rewritten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "digest-state.json"
+    state = empty_digest_state()
+    record = ensure_publication(
+        state,
+        kind=KIND,
+        period="2026-W51",
+        revision=1,
+        source_sha256=SHA_A,
+        now_iso=NOW_ISO,
+    )
+    telegram_single = {
+        "remote_id": "2086",
+        "published_at": "2026-12-23T09:00:00+02:00",
+    }
+    facebook_single = {
+        "remote_id": "1358327224024741_122135737851479201",
+        "published_at": "2026-12-23T09:01:00+02:00",
+    }
+    record.update(
+        {
+            "status": "published",
+            "telegram": telegram_single,
+            "facebook": facebook_single,
+            "first_published_at": "2026-12-23T09:00:00+02:00",
+        }
+    )
+    state["last_weekly"] = "2026-W51"
+    write_digest_state(path, state)
+    before = path.read_bytes()
+
+    dry_outcome, _ = _apply(
+        tmp_path,
+        dry_run=True,
+        materials=None,
+        tg=FakeTelegram(),
+        fb=FakeFacebook(),
+        alert=FakeAlert(),
+    )
+    assert dry_outcome.item_state == "already_published"
+    assert dry_outcome.channels["telegram"] == {
+        "state": "already_published",
+        "remote_id": "2086",
+        "published_at": "2026-12-23T09:00:00+02:00",
+    }
+    assert dry_outcome.channels["facebook"]["state"] == "already_published"
+    assert path.read_bytes() == before
+
+    writes: list[Path] = []
+    real_write = write_digest_state
+
+    def counting_write(target: Path, payload: dict[str, Any]) -> None:
+        writes.append(target)
+        real_write(target, payload)
+
+    monkeypatch.setattr("publisher.stats_digest_apply.write_digest_state", counting_write)
+    outcome, _ = _apply(
+        tmp_path,
+        materials=None,
+        tg=FakeTelegram(),
+        fb=FakeFacebook(),
+        alert=FakeAlert(),
+    )
+    assert outcome.item_state == "already_published"
+    assert outcome.state_changed is False
+    assert writes == []
+    assert path.read_bytes() == before
+    loaded = load_digest_state(path)["publications"][0]
+    assert loaded["telegram"] == telegram_single
+    assert loaded["facebook"] == facebook_single
+    assert "posts" not in loaded["telegram"]
+    assert load_digest_state(path)["last_weekly"] == "2026-W51"

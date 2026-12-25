@@ -222,6 +222,36 @@
    використовується для рішень: публікації блокуються, причина — у звіті,
    адмін отримує алерт (як пошкоджена памʼять у §5).
 
+### Нормалізація тижневої Telegram-серії (з 2026-12-25)
+
+- Єдине джерело істини для тижневої Telegram-серії — `telegram.posts` (слоти
+  `summary`, `gpv`, `outages`, `okrugs` та необовʼязковий `gpv_followup`).
+  Збережені `telegram.status`, `telegram.remote_id`, `telegram.published_at`,
+  `telegram.unknown_at` і `publications[].status` лишаються в схемі для
+  сумісності, але **не є вхідними даними для рішень**.
+- На початку `apply_digest()` після `find_publication()` стан серії
+  нормалізується зі слотів: `status` — `published` (усі активні слоти
+  підтверджені), `partial` (є непідтверджені слоти без `unknown_outcome`) або
+  `unknown_outcome` (будь-який слот невідомий, зокрема `gpv_followup`);
+  `remote_id` — перший підтверджений `message_id` у канонічному порядку слотів;
+  `published_at` — з позначок підтверджених слотів, якщо поле серії порожнє
+  (для неповної серії — `null`); `unknown_at` — з невідомих слотів.
+- Потім `publications[].status` перераховується через `_record_status(record,
+  configured)` з урахуванням налаштованих каналів. Якщо запис став
+  `published`, `last_weekly`/`last_monthly` просувається вперед (ніколи назад).
+  Live-запуск зберігає виправлений журнал один раз (у наступному штатному
+  записі або одразу в гілці `already_published`); `--dry-run` показує вже
+  виведений стан у звіті, нічого не записує й не алертить.
+- **Ручна правка:** достатньо виправити слот у `telegram.posts` — внести
+  підтверджений `{remote_id, published_at}` або скинути слот у `null`, якщо
+  поста немає. Наступний запуск сам нормалізує `status`, `remote_id`,
+  `published_at`, `unknown_at`, `publications[].status` і `last_*`. Вручну
+  дублювати зміну в `telegram.status` чи `publications[].status` не потрібно.
+  Слоти з `unknown_outcome` автоматично в `null` не скидаються: спершу оператор
+  звіряє канал.
+- Старі одиночні записи W51 (`telegram: {remote_id, published_at}`, без
+  `posts`) не є серією й лишаються незмінними; нормалізація їх не переписує.
+
 Деталі публікації, алертів і місячного очікування —
 [stats-digest-plan](stats-digest-plan.md). Вимога — `REQ-STATS-004`,
 інваріант — `INV-STATS-002`.
