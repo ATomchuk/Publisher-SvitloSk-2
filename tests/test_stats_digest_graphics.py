@@ -677,3 +677,88 @@ def test_weekly_cards_handle_zero_week() -> None:
         )
     for slot, _png in gfx.render_weekly_series_pngs(WEEKLY_PERIOD, payload):
         _assert_no_overlaps(gfx.layout_weekly_card(slot, WEEKLY_PERIOD, payload))
+
+
+def test_weekly_summary_equal_fonts_and_extreme_hours_no_overlap() -> None:
+    payload = _weekly_payload()
+    payload["combined"].update(
+        total_house_hours=round(payload["combined"]["affected_houses_week"] * 148.5, 1),
+        avg_hours_per_affected_house=148.5,
+    )
+    boxes = gfx.layout_weekly_card("summary", WEEKLY_PERIOD, payload, theme=gfx.THEME_DARK_TG)
+    _assert_no_overlaps(boxes)
+    daily_h = next(box for box in boxes if box.slot == "hero_daily_0")
+    week_h = next(box for box in boxes if box.slot == "hero_week_0")
+    # Equal visual font height for both daily and weekly hero figures (1px glyph overshoot on '8').
+    assert abs((daily_h.y1 - daily_h.y0) - (week_h.y1 - week_h.y0)) <= 2
+
+
+def test_weekly_gpv_title_left_aligned_totals_and_missing_week_neutral_bar() -> None:
+    payload = _weekly_payload()
+    boxes = gfx.layout_weekly_card("gpv", WEEKLY_PERIOD, payload, theme=gfx.THEME_DARK_TG)
+    _assert_no_overlaps(boxes)
+    eyebrow = next(box for box in boxes if box.slot == "eyebrow")
+    assert eyebrow.text == "ГРАФІК ПОГОДИННИХ ВІДКЛЮЧЕНЬ"
+    hdr_week = next(box for box in boxes if box.slot == "gpv_hdr_week")
+    sum_11 = next(box for box in boxes if box.slot == "gpv_sum_1.1")
+    # Left edge of weekly total aligns with left edge of column header ("Тиждень").
+    assert abs(sum_11.x0 - hdr_week.x0) <= 3
+
+    # Missing total_hours_by_subqueue must NOT draw a 100% orange bar.
+    no_totals = _weekly_payload()
+    no_totals["gpv"].pop("total_hours_by_subqueue", None)
+    img = gfx.render_weekly_card("gpv", WEEKLY_PERIOD, no_totals, theme=gfx.THEME_DARK_TG)
+    # Sample midpoint of row 1.1 bar (around x=840, y=268): must be neutral, not brand orange.
+    assert img.getpixel((900, 269)) != gfx.THEME_DARK_TG.bar_on
+
+
+def test_weekly_outages_extreme_4_digit_events_no_overlap() -> None:
+    payload = _weekly_payload()
+    payload["emergency"]["events_count"] = 1234
+    payload["emergency"]["affected_settlements"] = 105
+    boxes = gfx.layout_weekly_card("outages", WEEKLY_PERIOD, payload, theme=gfx.THEME_DARK_TG)
+    _assert_no_overlaps(boxes)
+
+
+def test_weekly_okrugs_4a1_comparison_order_and_city_dedup() -> None:
+    payload = _weekly_payload()
+    boxes = gfx.layout_weekly_card("okrugs", WEEKLY_PERIOD, payload, theme=gfx.THEME_DARK_TG)
+    _assert_no_overlaps(boxes)
+    sec_label = next(box for box in boxes if box.slot == "okrugs_starostyn_label")
+    comp_label = next(box for box in boxes if box.slot == "okrugs_comparison_label")
+    assert sec_label.text == "старостинські округи"
+    assert comp_label.text == "найменше без світла"
+    city_box = next(box for box in boxes if box.slot == "okrug_city_name")
+    top0_box = next(box for box in boxes if box.slot == "okrug_0_name")
+    light_box = next(box for box in boxes if box.slot == "okrug_lightest_name")
+    assert not any(box.slot == "okrug_lightest_tag" for box in boxes)
+    assert city_box.text == "м. Старокостянтинів"
+    assert light_box.text == "Самчиківський старостинський округ"
+    # Visual order: city FIRST -> top-3 starostyn okrugs -> lightest okrug.
+    assert city_box.y0 < top0_box.y0 < light_box.y0
+
+    # When city_center has the highest hours, it still appears ONLY ONCE (first row).
+    top_city = _weekly_payload()
+    city_row = next(
+        row for row in top_city["combined"]["by_okruh"] if row["okruh_id"] == "city_center"
+    )
+    city_row["avg_hours_per_house"] = 99.0
+    city_row["total_house_hours"] = round(city_row["affected_houses"] * 99.0, 1)
+    top_city["combined"]["total_house_hours"] = sum(
+        row["total_house_hours"] for row in top_city["combined"]["by_okruh"]
+    )
+    top_city["combined"]["avg_hours_per_affected_house"] = round(
+        top_city["combined"]["total_house_hours"] / top_city["combined"]["affected_houses_week"],
+        1,
+    )
+    dedup_boxes = gfx.layout_weekly_card("okrugs", WEEKLY_PERIOD, top_city, theme=gfx.THEME_DARK_TG)
+    _assert_no_overlaps(dedup_boxes)
+    city_mentions = [box.text for box in dedup_boxes if box.text == "м. Старокостянтинів"]
+    assert len(city_mentions) == 1
+    starostyn_names = [
+        box.text
+        for box in dedup_boxes
+        if box.slot.startswith("okrug_") and box.slot.endswith("_name")
+    ]
+    assert starostyn_names[0] == "м. Старокостянтинів"
+    assert starostyn_names.count("м. Старокостянтинів") == 1

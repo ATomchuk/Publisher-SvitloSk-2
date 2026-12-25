@@ -1284,35 +1284,69 @@ def _weekly_series_okrugs_caption(data: DigestData, period: str) -> str:
         lines.append(msg(f"{base}.lead_zero", period=period))
         return "\n".join(lines)
 
-    lines.append(msg(f"{base}.lead"))
-    lines.append("")
-    top_three = data.okrugs[:3]
-    top_ids = {item.okrug_id for item in top_three if item.okrug_id}
-    top_names = {item.name for item in top_three}
     city = next(
         (item for item in data.okrugs if item.okrug_id == "city_center"),
         None,
     )
-    if city is not None and city.okrug_id not in top_ids and city.name not in top_names:
+    starostyn = [item for item in data.okrugs if item.okrug_id != "city_center"]
+    top_starostyn = starostyn[:3]
+    show_city = city is not None
+    lightest_starostyn = (
+        min(
+            starostyn,
+            key=lambda item: (item.avg_hours_per_house, item.total_houses, item.name),
+        )
+        if starostyn
+        else None
+    )
+    show_lightest = lightest_starostyn is not None and (
+        len(starostyn) > 3 or lightest_starostyn not in top_starostyn
+    )
+    overall_lightest = min(
+        data.okrugs,
+        key=lambda item: (item.avg_hours_per_house, item.total_houses, item.name),
+    )
+
+    if show_city and show_lightest:
+        lines.append(msg(f"{base}.lead"))
+    elif show_lightest:
+        lines.append(msg(f"{base}.lead_city_in_top"))
+    else:
+        lines.append(msg(f"{base}.lead_minimal"))
+
+    if show_city or show_lightest:
+        lines.append("")
+    if show_city and city is not None:
+        city_daily = city.avg_hours_per_house / data.expected_days if data.expected_days else 0.0
         lines.append(
             msg(
                 f"{base}.city_line",
                 name=city.name,
+                houses=plural_houses(city.total_houses),
                 duration=format_duration_uk(city.avg_hours_per_house),
+                daily=format_duration_uk(city_daily),
             )
         )
-    lightest = min(
-        data.okrugs,
-        key=lambda item: (item.avg_hours_per_house, item.total_houses, item.name),
-    )
-    if len(data.okrugs) > 3 or lightest not in top_three:
-        lines.append(
-            msg(
-                f"{base}.lightest_line",
-                name=lightest.name,
-                duration=format_duration_uk(lightest.avg_hours_per_house),
+    if show_lightest and lightest_starostyn is not None:
+        target_light = overall_lightest
+        diff = data.okrugs[0].avg_hours_per_house - target_light.avg_hours_per_house
+        if diff > 0:
+            lines.append(
+                msg(
+                    f"{base}.lightest_line",
+                    name=target_light.name,
+                    duration=format_duration_uk(target_light.avg_hours_per_house),
+                    diff=format_duration_uk(diff),
+                )
             )
-        )
+        else:
+            lines.append(
+                msg(
+                    f"{base}.lightest_line_equal",
+                    name=target_light.name,
+                    duration=format_duration_uk(target_light.avg_hours_per_house),
+                )
+            )
     return "\n".join(lines)
 
 

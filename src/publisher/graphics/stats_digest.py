@@ -35,6 +35,7 @@ from publisher.stats_digest_materials import (
     SUBQUEUE_ORDER,
     WEEKLY_TELEGRAM_SLOTS,
     DigestData,
+    OkrugDigestData,
     SectionDigestData,
     StatsKind,
     day_month_label,
@@ -1261,6 +1262,53 @@ def _draw_compact_header(
     return 148
 
 
+def _duration_tokens(
+    p: _Painter,
+    *,
+    hours: float,
+    num_size: int,
+    unit_size: int,
+    num_color: tuple[int, int, int],
+    unit_color: tuple[int, int, int],
+) -> list[tuple[str, str, int, tuple[int, int, int]]]:
+    whole_h, mins = duration_parts(hours)
+    unit_h = msg("stats_digest.duration.unit_hours")
+    unit_m = msg("stats_digest.duration.unit_minutes")
+    parts: list[tuple[str, str, int, tuple[int, int, int]]] = []
+    if whole_h > 0:
+        parts.append((str(whole_h), p.spec.fonts.black, num_size, num_color))
+        parts.append((unit_h, p.spec.fonts.bold, unit_size, unit_color))
+    if mins > 0 or whole_h == 0:
+        parts.append((str(mins), p.spec.fonts.black, num_size, num_color))
+        parts.append((unit_m, p.spec.fonts.bold, unit_size, unit_color))
+    return parts
+
+
+def _measure_duration_run(
+    p: _Painter,
+    *,
+    hours: float,
+    num_size: int,
+    unit_size: int,
+) -> int:
+    tokens = _duration_tokens(
+        p,
+        hours=hours,
+        num_size=num_size,
+        unit_size=unit_size,
+        num_color=(0, 0, 0),
+        unit_color=(0, 0, 0),
+    )
+    gap_num_unit = 8 if num_size >= 68 else 6
+    gap_pair = 16 if num_size >= 68 else 12
+    total = 0
+    for idx, (token, font_name, fsize, _color) in enumerate(tokens):
+        total += p.length(token, font=font_name, size=fsize)
+        if idx + 1 < len(tokens):
+            total += gap_num_unit if idx % 2 == 0 else gap_pair
+    return total
+
+
 def _draw_duration_run(
     p: _Painter,
     *,
@@ -1272,21 +1320,29 @@ def _draw_duration_run(
     num_color: tuple[int, int, int],
     unit_color: tuple[int, int, int],
     slot_prefix: str,
+    max_width: int | None = None,
 ) -> int:
-    """Draw ``H год M хв`` / ``H год`` / ``M хв`` with large numerals and smaller units."""
-    whole_h, mins = duration_parts(hours)
-    unit_h = msg("stats_digest.duration.unit_hours")
-    unit_m = msg("stats_digest.duration.unit_minutes")
-    parts: list[tuple[str, str, int, tuple[int, int, int]]] = []
-    if whole_h > 0:
-        parts.append((str(whole_h), p.spec.fonts.black, num_size, num_color))
-        parts.append((unit_h, p.spec.fonts.bold, unit_size, unit_color))
-    if mins > 0 or whole_h == 0:
-        parts.append((str(mins), p.spec.fonts.black, num_size, num_color))
-        parts.append((unit_m, p.spec.fonts.bold, unit_size, unit_color))
+    """Draw ``H год M хв`` / ``H год`` / ``M хв`` with optional width fitting."""
+    cur_num, cur_unit = num_size, unit_size
+    if max_width is not None:
+        while (
+            cur_num > 32
+            and _measure_duration_run(p, hours=hours, num_size=cur_num, unit_size=cur_unit)
+            > max_width
+        ):
+            cur_num -= 2
+            cur_unit = max(20, int(round(cur_num * unit_size / num_size)))
+    parts = _duration_tokens(
+        p,
+        hours=hours,
+        num_size=cur_num,
+        unit_size=cur_unit,
+        num_color=num_color,
+        unit_color=unit_color,
+    )
     cursor = x
-    gap_num_unit = 8 if num_size >= 70 else 6
-    gap_pair = 16 if num_size >= 70 else 12
+    gap_num_unit = 8 if cur_num >= 68 else 6
+    gap_pair = 16 if cur_num >= 68 else 12
     for idx, (token, font_name, fsize, color) in enumerate(parts):
         cursor = p.text(
             (cursor, baseline_y),
@@ -1313,46 +1369,59 @@ def _draw_two_color_bar(
     theme: WeeklyCardTheme,
     outline_width: int = 2,
 ) -> int:
-    """Draw a two-color horizontal bar (dark=off left, orange=on right).
+    """Draw a seamless two-color pill bar (dark=off left, orange=on right).
 
+    Uses an L-mode pill mask so there are no corner steps or protruding outlines.
     Returns the pixel x coordinate separating the dark and orange segments.
     """
     frac = min(1.0, max(0.0, off_fraction))
-    width = x1 - x0
-    split_x = x0 + int(round(width * frac))
-    # Full bar background in orange ("light on").
-    p.draw.rounded_rectangle((x0, y0, x1, y1), radius=radius, fill=theme.bar_on)
+    width = x1 - x0 + 1
+    height = y1 - y0 + 1
+    split_x = x0 + int(round((x1 - x0) * frac))
+
+    # Build the pill silhouette mask once (white inside the rounded pill).
+    pill_mask = Image.new("L", (width, height), 0)
+    ImageDraw.Draw(pill_mask).rounded_rectangle(
+        (0, 0, width - 1, height - 1), radius=radius, fill=255
+    )
+
+    # Paint full bar in orange ("light on"), then dark left segment clipped to pill.
+    bar_img = Image.new("RGB", (width, height), theme.bar_on)
+    bar_draw = ImageDraw.Draw(bar_img)
+    local_split = split_x - x0
     if frac >= 0.999:
-        p.draw.rounded_rectangle(
-            (x0, y0, x1, y1),
+        bar_draw.rectangle((0, 0, width - 1, height - 1), fill=theme.bar_off)
+        bar_draw.rounded_rectangle(
+            (0, 0, width - 1, height - 1),
             radius=radius,
-            fill=theme.bar_off,
             outline=theme.bar_off_outline,
             width=outline_width,
         )
+        p.image.paste(bar_img, (x0, y0), pill_mask)
         return x1
     if frac > 0.001:
-        end_x = max(x0 + radius * 2 if width >= radius * 2 else x1, split_x)
-        end_x = min(x1, end_x)
-        # Draw left dark segment with square right seam if orange remains.
-        p.draw.rounded_rectangle(
-            (x0, y0, end_x, y1),
-            radius=radius,
-            fill=theme.bar_off,
-            outline=theme.bar_off_outline,
-            width=outline_width,
+        end_local = max(4, min(width - 4, local_split))
+        bar_draw.rectangle((0, 0, end_local - 1, height - 1), fill=theme.bar_off)
+        # Subtle outline on the dark pill cap only, then clean seam gap.
+        outline_layer = Image.new("RGB", (width, height), theme.bar_off_outline)
+        inner_mask = Image.new("L", (width, height), 0)
+        ImageDraw.Draw(inner_mask).rounded_rectangle(
+            (outline_width, outline_width, width - 1 - outline_width, height - 1 - outline_width),
+            radius=max(1, radius - outline_width),
+            fill=255,
         )
-        if end_x > x0 + radius and x1 - end_x > 2:
-            p.draw.rectangle((end_x - radius, y0, end_x, y1), fill=theme.bar_off)
-            p.draw.line(
-                (end_x - radius, y0, end_x, y0), fill=theme.bar_off_outline, width=outline_width
-            )
-            p.draw.line(
-                (end_x - radius, y1, end_x, y1), fill=theme.bar_off_outline, width=outline_width
-            )
-        # Thin seam divider for crisp separation on dark canvas.
-        p.draw.line((end_x, y0 - 1, end_x, y1 + 1), fill=theme.bg, width=3)
-        return end_x
+        # Apply outline only within [0, end_local - 2] of the pill rim.
+        rim_mask = ImageChops.subtract(pill_mask, inner_mask)
+        dark_zone = Image.new("L", (width, height), 0)
+        ImageDraw.Draw(dark_zone).rectangle((0, 0, max(0, end_local - 2), height - 1), fill=255)
+        bar_img.paste(outline_layer, (0, 0), ImageChops.multiply(rim_mask, dark_zone))
+        bar_draw.rectangle(
+            (max(0, end_local - 1), 0, min(width - 1, end_local + 1), height - 1),
+            fill=theme.bg,
+        )
+        p.image.paste(bar_img, (x0, y0), pill_mask)
+        return x0 + end_local
+    p.image.paste(bar_img, (x0, y0), pill_mask)
     return x0
 
 
@@ -1422,42 +1491,80 @@ def _render_weekly_summary(
         min_size=24,
     )
 
-    col_split = left + 530
+    # Variant 1A: equal font size for both metrics, placed consecutively
+    # across a dynamic vertical divider with equal padding on both sides.
+    pair_num_size = 76
+    pair_unit_size = 34
+    div_gap = 44
+    daily_label = msg(f"{base}.per_day")
+    weekly_label = msg(f"{base}.per_week")
+    while pair_num_size > 52:
+        left_w = max(
+            _measure_duration_run(
+                p, hours=data.avg_daily_hours, num_size=pair_num_size, unit_size=pair_unit_size
+            ),
+            p.length(daily_label, font=spec.fonts.semibold, size=28),
+        )
+        right_w = max(
+            _measure_duration_run(
+                p,
+                hours=data.avg_hours_per_house,
+                num_size=pair_num_size,
+                unit_size=pair_unit_size,
+            ),
+            p.length(weekly_label, font=spec.fonts.semibold, size=28),
+        )
+        if left_w + right_w + div_gap * 2 <= WEEKLY_CONTENT_WIDTH:
+            break
+        pair_num_size -= 2
+        pair_unit_size = max(24, int(round(pair_num_size * 34 / 76)))
+        div_gap = max(28, div_gap - 2)
+
+    left_w = max(
+        _measure_duration_run(
+            p, hours=data.avg_daily_hours, num_size=pair_num_size, unit_size=pair_unit_size
+        ),
+        p.length(daily_label, font=spec.fonts.semibold, size=28),
+    )
+    div_x = left + left_w + div_gap
+    right_x = div_x + div_gap
+
     _draw_duration_run(
         p,
         x=left,
-        baseline_y=446,
+        baseline_y=442,
         hours=data.avg_daily_hours,
-        num_size=90,
-        unit_size=38,
+        num_size=pair_num_size,
+        unit_size=pair_unit_size,
         num_color=theme.text_primary,
         unit_color=theme.text_secondary,
         slot_prefix="hero_daily",
     )
     p.text(
-        (left, 492),
-        msg(f"{base}.per_day"),
+        (left, 488),
+        daily_label,
         font=spec.fonts.semibold,
         size=28,
         fill=theme.text_muted,
         slot="per_day",
     )
-    p.draw.line((col_split, 378, col_split, 498), fill=theme.divider, width=2)
+    p.draw.line((div_x, 382, div_x, 496), fill=theme.divider, width=2)
 
     _draw_duration_run(
         p,
-        x=col_split + 42,
-        baseline_y=446,
+        x=right_x,
+        baseline_y=442,
         hours=data.avg_hours_per_house,
-        num_size=62,
-        unit_size=32,
+        num_size=pair_num_size,
+        unit_size=pair_unit_size,
         num_color=theme.text_primary,
         unit_color=theme.text_secondary,
         slot_prefix="hero_week",
+        max_width=right - right_x,
     )
     p.text(
-        (col_split + 42, 492),
-        msg(f"{base}.per_week"),
+        (right_x, 488),
+        weekly_label,
         font=spec.fonts.semibold,
         size=28,
         fill=theme.text_muted,
@@ -1539,7 +1646,6 @@ def _render_weekly_gpv(
     day_gap = 6
     days_x0 = left + sq_w + 8
     week_x0 = days_x0 + 7 * day_w + 6 * day_gap + 16
-    week_w = right - week_x0
 
     hdr_y = header_bottom + 42
     p.text(
@@ -1563,28 +1669,29 @@ def _render_weekly_gpv(
             anchor="ms",
         )
         p.text(
-            (cx, hdr_y + 22),
+            (cx, hdr_y + 24),
             day_item.day.strftime("%d.%m"),
             font=spec.fonts.regular,
-            size=20,
+            size=22,
             fill=theme.text_muted,
             slot=f"gpv_dt_{col_idx}",
             anchor="ms",
         )
     p.text(
-        (week_x0 + week_w // 2, hdr_y),
+        (week_x0, hdr_y),
         msg(f"{base}.gpv_col_week"),
         font=spec.fonts.semibold,
         size=24,
         fill=theme.text_muted,
         slot="gpv_hdr_week",
-        anchor="ms",
+        anchor="ls",
     )
 
     row_y0 = hdr_y + 38
     row_h = 54
     row_gap = 6
     totals = data.gpv_total_hours_by_subqueue or {}
+    max_total = max(totals.values()) if totals else 0.0
     for row_idx, sq in enumerate(SUBQUEUE_ORDER):
         y0 = row_y0 + row_idx * (row_h + row_gap)
         y1 = y0 + row_h
@@ -1625,30 +1732,46 @@ def _render_weekly_gpv(
         week_val = totals.get(sq)
         if week_val is None:
             week_label = msg("stats_digest.day.none")
-            week_frac = 0.0
+            p.text(
+                (week_x0, y0 + 25),
+                week_label,
+                font=spec.fonts.bold,
+                size=24,
+                fill=theme.text_muted,
+                slot=f"gpv_sum_{sq}",
+                anchor="ls",
+            )
+            p.draw.rounded_rectangle(
+                (week_x0, y0 + 34, right, y0 + 48),
+                radius=7,
+                fill=theme.hm_missing.fill,
+                outline=theme.hm_missing.outline,
+                width=1,
+            )
         else:
+            is_peak_sq = max_total > 0.0 and week_val == max_total
             week_label = msg(f"{base}.gpv_week_hours", hours=format_compact_hours(week_val))
             week_frac = min(1.0, max(0.0, week_val / 168.0))
-        p.text(
-            (right, y0 + 25),
-            week_label,
-            font=spec.fonts.bold,
-            size=24,
-            fill=theme.text_primary,
-            slot=f"gpv_sum_{sq}",
-            anchor="rs",
-        )
-        _draw_two_color_bar(
-            p,
-            x0=week_x0,
-            y0=y0 + 34,
-            x1=right,
-            y1=y0 + 48,
-            off_fraction=week_frac,
-            radius=7,
-            theme=theme,
-            outline_width=1,
-        )
+            p.text(
+                (week_x0, y0 + 25),
+                week_label,
+                font=spec.fonts.bold,
+                size=24,
+                fill=theme.accent_num if is_peak_sq else theme.text_primary,
+                slot=f"gpv_sum_{sq}",
+                anchor="ls",
+            )
+            _draw_two_color_bar(
+                p,
+                x0=week_x0,
+                y0=y0 + 34,
+                x1=right,
+                y1=y0 + 48,
+                off_fraction=week_frac,
+                radius=7,
+                theme=theme,
+                outline_width=1,
+            )
 
     # Legend below matrix.
     leg_y = row_y0 + len(SUBQUEUE_ORDER) * (row_h + row_gap) + 18
@@ -1706,12 +1829,25 @@ def _draw_outage_metric_line(
     word_size: int,
     theme: WeeklyCardTheme,
     slot_prefix: str,
+    max_width: int | None = None,
 ) -> int:
+    cur_num, cur_word = num_size, word_size
+    if max_width is not None:
+        while cur_num > 26:
+            total_w = (
+                p.length(number_text, font=p.spec.fonts.black, size=cur_num)
+                + 10
+                + p.length(word_text, font=p.spec.fonts.semibold, size=cur_word)
+            )
+            if total_w <= max_width:
+                break
+            cur_num -= 2
+            cur_word = max(22, int(round(cur_num * word_size / num_size)))
     cursor = p.text(
         (x, baseline_y),
         number_text,
         font=p.spec.fonts.black,
-        size=num_size,
+        size=cur_num,
         fill=theme.accent_num,
         slot=f"{slot_prefix}_num",
     )
@@ -1719,7 +1855,7 @@ def _draw_outage_metric_line(
         (cursor + 10, baseline_y),
         word_text,
         font=p.spec.fonts.semibold,
-        size=word_size,
+        size=cur_word,
         fill=theme.text_primary,
         slot=f"{slot_prefix}_word",
     )
@@ -1768,7 +1904,9 @@ def _draw_outage_band(
         anchor="rs",
     )
 
-    # Left column: events + settlements.
+    # Left column: events + settlements (clamped before right_col_x).
+    right_col_x = left + 520
+    left_max_w = right_col_x - inner_x - 24
     _draw_outage_metric_line(
         p,
         x=inner_x,
@@ -1779,6 +1917,7 @@ def _draw_outage_band(
         word_size=34,
         theme=theme,
         slot_prefix=f"{slot_prefix}_events",
+        max_width=left_max_w,
     )
     _draw_outage_metric_line(
         p,
@@ -1790,10 +1929,10 @@ def _draw_outage_band(
         word_size=28,
         theme=theme,
         slot_prefix=f"{slot_prefix}_settlements",
+        max_width=left_max_w,
     )
 
     # Right column: houses + community pct, duration + caption.
-    right_col_x = left + 520
     houses_end = _draw_outage_metric_line(
         p,
         x=right_col_x,
@@ -1880,15 +2019,131 @@ def _render_weekly_outages(
     return image, tuple(p.boxes)
 
 
+def _draw_okrug_row(
+    p: _Painter,
+    *,
+    y: int,
+    okrug: OkrugDigestData,
+    theme: WeeklyCardTheme,
+    slot_prefix: str,
+    tag_text: str | None = None,
+) -> None:
+    left = WEEKLY_MARGIN_X
+    right = p.spec.width - WEEKLY_MARGIN_X
+    dur_end = _draw_duration_run(
+        p,
+        x=left,
+        baseline_y=y + 26,
+        hours=okrug.avg_hours_per_house,
+        num_size=38,
+        unit_size=26,
+        num_color=theme.text_primary,
+        unit_color=theme.text_secondary,
+        slot_prefix=f"{slot_prefix}_dur",
+    )
+    label_end = dur_end
+    if tag_text:
+        label_end = p.text(
+            (dur_end + 12, y + 26),
+            tag_text,
+            font=p.spec.fonts.semibold,
+            size=24,
+            fill=theme.text_muted,
+            slot=f"{slot_prefix}_tag",
+        )
+    max_name_w = max(180, right - (label_end + 24))
+    p.text(
+        (right, y + 26),
+        okrug.name,
+        font=p.spec.fonts.semibold,
+        size=28,
+        fill=theme.text_primary,
+        slot=f"{slot_prefix}_name",
+        anchor="rs",
+        max_width=max_name_w,
+        min_size=24,
+    )
+    frac = min(1.0, max(0.0, okrug.avg_hours_per_house / 168.0))
+    _draw_two_color_bar(
+        p,
+        x0=left,
+        y0=y + 42,
+        x1=right,
+        y1=y + 70,
+        off_fraction=frac,
+        radius=14,
+        theme=theme,
+        outline_width=2,
+    )
+
+
 def _render_weekly_okrugs(
     data: DigestData, theme: WeeklyCardTheme, spec: StatsDigestCardSpec
 ) -> tuple[Image.Image, tuple[DigestTextBox, ...]]:
-    height = 692
+    base = "stats_digest.card.weekly_series"
+    city = next((item for item in data.okrugs if item.okrug_id == "city_center"), None)
+    starostyn = [item for item in data.okrugs if item.okrug_id != "city_center"]
+    top_starostyn = starostyn[:3]
+    overall_lightest = (
+        min(
+            data.okrugs,
+            key=lambda item: (item.avg_hours_per_house, item.total_houses, item.name),
+        )
+        if data.okrugs
+        else None
+    )
+    lightest_starostyn = (
+        min(
+            starostyn,
+            key=lambda item: (item.avg_hours_per_house, item.total_houses, item.name),
+        )
+        if starostyn
+        else None
+    )
+    show_lightest = lightest_starostyn is not None and (
+        len(starostyn) > 3 or lightest_starostyn not in top_starostyn
+    )
+    city_is_lightest = city is not None and len(data.okrugs) > 1 and city == overall_lightest
+
+    # Dynamic height computed from actual sections (city first -> top-3 -> lightest).
+    header_bottom_y = 148
+    row_step = 112
+    row_bar_bottom_offset = 70
+    cursor_y = header_bottom_y + 104
+
+    city_y: int | None = None
+    if city is not None:
+        city_y = cursor_y
+        cursor_y = city_y + row_bar_bottom_offset
+
+    starostyn_div_y: int | None = None
+    top_y0: int | None = None
+    if top_starostyn:
+        if city is not None:
+            starostyn_div_y = cursor_y + 44
+            top_y0 = starostyn_div_y + 34
+        else:
+            top_y0 = cursor_y
+        cursor_y = top_y0 + (len(top_starostyn) - 1) * row_step + row_bar_bottom_offset
+
+    comp_div_y: int | None = None
+    lightest_y: int | None = None
+    if show_lightest and lightest_starostyn is not None:
+        comp_div_y = cursor_y + 44
+        lightest_y = comp_div_y + 34
+        cursor_y = lightest_y + row_bar_bottom_offset
+
+    if city is None and not top_starostyn:
+        cursor_y = header_bottom_y + 76
+
+    leg_y = cursor_y + 40
+    footer_y = leg_y + 52
+    height = footer_y + 56
+
     image = Image.new("RGB", (spec.width, height), theme.bg)
     p = _Painter(image, spec)
     left = WEEKLY_MARGIN_X
     right = spec.width - WEEKLY_MARGIN_X
-    base = "stats_digest.card.weekly_series"
 
     header_bottom = _draw_compact_header(
         p,
@@ -1917,48 +2172,63 @@ def _render_weekly_okrugs(
         anchor="rs",
     )
 
-    row_y0 = header_bottom + 104
-    row_step = 114
-    for idx, okrug in enumerate(data.okrugs[:3]):
-        y = row_y0 + idx * row_step
-        dur_end = _draw_duration_run(
+    lightest_tag = msg(f"{base}.okrugs_lightest_tag")
+    if city is not None and city_y is not None:
+        _draw_okrug_row(
             p,
-            x=left,
-            baseline_y=y + 26,
-            hours=okrug.avg_hours_per_house,
-            num_size=38,
-            unit_size=26,
-            num_color=theme.text_primary,
-            unit_color=theme.text_secondary,
-            slot_prefix=f"okrug_dur_{idx}",
-        )
-        max_name_w = max(200, right - (dur_end + 24))
-        p.text(
-            (right, y + 26),
-            okrug.name,
-            font=spec.fonts.semibold,
-            size=28,
-            fill=theme.text_primary,
-            slot=f"okrug_name_{idx}",
-            anchor="rs",
-            max_width=max_name_w,
-            min_size=24,
-        )
-        frac = min(1.0, max(0.0, okrug.avg_hours_per_house / 168.0))
-        _draw_two_color_bar(
-            p,
-            x0=left,
-            y0=y + 42,
-            x1=right,
-            y1=y + 70,
-            off_fraction=frac,
-            radius=14,
+            y=city_y,
+            okrug=city,
             theme=theme,
-            outline_width=2,
+            slot_prefix="okrug_city",
+            tag_text=lightest_tag if city_is_lightest else None,
+        )
+
+    if top_starostyn and top_y0 is not None:
+        if starostyn_div_y is not None:
+            sec_label = msg(f"{base}.okrugs_starostyn_section")
+            label_end_x = p.text(
+                (left, starostyn_div_y + 8),
+                sec_label,
+                font=spec.fonts.semibold,
+                size=24,
+                fill=theme.text_muted,
+                slot="okrugs_starostyn_label",
+            )
+            p.draw.line(
+                (label_end_x + 18, starostyn_div_y, right, starostyn_div_y),
+                fill=theme.divider,
+                width=2,
+            )
+        for idx, okrug in enumerate(top_starostyn):
+            _draw_okrug_row(
+                p,
+                y=top_y0 + idx * row_step,
+                okrug=okrug,
+                theme=theme,
+                slot_prefix=f"okrug_{idx}",
+            )
+
+    if show_lightest and lightest_starostyn is not None and comp_div_y is not None:
+        assert lightest_y is not None
+        comp_label = msg(f"{base}.okrugs_comparison")
+        label_end_x = p.text(
+            (left, comp_div_y + 8),
+            comp_label,
+            font=spec.fonts.semibold,
+            size=24,
+            fill=theme.text_muted,
+            slot="okrugs_comparison_label",
+        )
+        p.draw.line((label_end_x + 18, comp_div_y, right, comp_div_y), fill=theme.divider, width=2)
+        _draw_okrug_row(
+            p,
+            y=lightest_y,
+            okrug=lightest_starostyn,
+            theme=theme,
+            slot_prefix="okrug_lightest",
         )
 
     # Legend below rows.
-    leg_y = 584
     p.draw.ellipse(
         (left, leg_y - 8, left + 16, leg_y + 8),
         fill=theme.bar_off,
@@ -1984,7 +2254,7 @@ def _render_weekly_okrugs(
         slot="legend_on",
     )
 
-    _draw_weekly_footer(p, y=636, index=4, total=4, theme=theme)
+    _draw_weekly_footer(p, y=footer_y, index=4, total=4, theme=theme)
     return image, tuple(p.boxes)
 
 

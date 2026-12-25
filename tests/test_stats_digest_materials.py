@@ -954,11 +954,14 @@ def test_weekly_telegram_4post_series_w51_content_and_limits() -> None:
     assert "с. Пашківці (4 події)" in outages
     assert "<blockquote>" in outages
 
-    # Post 4: okrugs (city_center not in top-3 -> included; lightest included; NO app link)
+    # Post 4: okrugs (city_center not in top-3 -> T2 context; lightest + diff; NO app link)
     assert "м. Старокостянтинів" in okrugs
+    assert "6 277 будинків" in okrugs
     assert "52 год" in okrugs
+    assert "7 год 26 хв на добу" in okrugs
     assert "Самчиківський старостинський округ" in okrugs
     assert "47 год 30 хв" in okrugs
+    assert "різниця з найважчим округом — <b>19 год</b>" in okrugs
     assert APP_URL not in okrugs
     assert "http" not in okrugs
 
@@ -1015,7 +1018,9 @@ def test_weekly_telegram_series_city_center_in_top3_not_duplicated() -> None:
         payload["combined"]["total_house_hours"] / total_affected, 1
     )
     okrugs = build_weekly_telegram_posts(WEEKLY_PERIOD, payload)[3].caption
-    assert "м. Старокостянтинів" not in okrugs
+    assert okrugs.count("м. Старокостянтинів") == 2  # once in lead, once in city bullet
+    assert "99 год" in okrugs
+    assert "Самчиківський старостинський округ" in okrugs
 
 
 def test_weekly_telegram_series_zero_week_all_4_posts() -> None:
