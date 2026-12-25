@@ -1,12 +1,15 @@
 """Facebook Graph API client (TZ section 4.3).
 
-Creation calls (unpublished photo uploads, post creation) are never
-blindly retried: a transport failure raises
-:class:`FacebookUnknownOutcome` so the planner records
-``unknown_outcome`` instead of risking duplicate posts. Idempotent
-calls (edit, delete) retry up to 3 times with 1/2/4 s backoff.
-A Graph ``code 100`` (object does not exist) on delete counts as
-success — the desired end state is already reached.
+Creation calls are never blindly retried. Only explicit Graph rate-limit
+errors (codes ``4, 17, 32, 613``) are retried up to 3 times. For
+``create_post`` an ambiguous failure (HTTP 5xx, ``error.is_transient``, Graph
+codes 1/2, transport loss, unreadable response or a response without an id)
+raises :class:`FacebookUnknownOutcome`, so the planner records
+``unknown_outcome`` instead of risking a duplicate post. ``upload_unpublished_photo``
+never becomes an unknown *post* outcome: no visible post exists yet, so any
+upload error stays retryable. Idempotent calls (edit, delete) retry up to 3
+times with 1/2/4 s backoff. A Graph ``code 100`` (object does not exist) on
+delete counts as success — the desired end state is already reached.
 """
 
 from __future__ import annotations
@@ -23,15 +26,24 @@ from publisher.errors import PublisherError
 API_BASE = "https://graph.facebook.com/"
 DEFAULT_API_VERSION = "v19.0"
 RATE_LIMIT_CODES = frozenset({4, 17, 32, 613})
+TRANSIENT_ERROR_CODES = frozenset({1, 2})
 
 
 class FacebookApiError(PublisherError):
     """Definitive Graph API error (the API answered no)."""
 
-    def __init__(self, error_code: int | None, message: str) -> None:
+    def __init__(
+        self,
+        error_code: int | None,
+        message: str,
+        http_status: int | None = None,
+        is_transient: bool = False,
+    ) -> None:
         super().__init__(f"facebook graph {error_code}: {message}")
         self.error_code = error_code
         self.description = message
+        self.http_status = http_status
+        self.is_transient = is_transient
 
 
 class FacebookUnknownOutcome(PublisherError):
@@ -89,22 +101,45 @@ class RealFacebookClient:
         self._last_call_at = self._clock()
 
     def _parse(self, response: Any, *, creation: bool) -> dict[str, Any]:
+        status_code = getattr(response, "status_code", None)
+        http_status = status_code if isinstance(status_code, int) else None
+        http_transient = http_status is not None and http_status >= 500
         try:
             body = response.json()
         except ValueError as exc:
             if creation:
                 raise FacebookUnknownOutcome("create outcome unknown: unreadable response") from exc
-            raise FacebookApiError(response.status_code, "unreadable response") from exc
+            raise FacebookApiError(
+                None,
+                "unreadable response",
+                http_status=http_status,
+                is_transient=http_transient,
+            ) from exc
         if isinstance(body, dict) and isinstance(body.get("error"), dict):
             error = body["error"]
-            code = error.get("code")
+            raw_code = error.get("code")
+            code = (
+                raw_code if isinstance(raw_code, int) and not isinstance(raw_code, bool) else None
+            )
             message = str(error.get("message", ""))[:200]
-            raise FacebookApiError(int(code) if isinstance(code, int) else None, message)
+            raw_is_transient = error.get("is_transient")
+            is_transient = http_transient or raw_is_transient is True
+            raise FacebookApiError(
+                code,
+                message,
+                http_status=http_status,
+                is_transient=is_transient,
+            )
         if isinstance(body, dict):
             return body
         if creation:
             raise FacebookUnknownOutcome("create outcome unknown: unexpected response")
-        raise FacebookApiError(response.status_code, "unexpected response")
+        raise FacebookApiError(
+            None,
+            "unexpected response",
+            http_status=http_status,
+            is_transient=http_transient,
+        )
 
     def _call_once(
         self,
@@ -171,16 +206,20 @@ class RealFacebookClient:
         data: dict[str, Any] | None = None,
         files: dict[str, Any] | None = None,
         attempts: int = 3,
+        creation: bool = True,
     ) -> dict[str, Any]:
         """Execute a creation call, retrying only definitive Graph rate limits.
 
-        Transport errors still raise :class:`FacebookUnknownOutcome` immediately
-        without retrying (same semantics as ``RealTelegramClient._call_creation``).
+        ``creation=True`` keeps the conservative post-creation semantics:
+        transport loss and unreadable responses raise
+        :class:`FacebookUnknownOutcome` immediately. ``creation=False`` (used by
+        unpublished photo upload) never translates such failures into an unknown
+        visible post; the caller decides whether to retry.
         """
         delays = (1.0, 2.0)
         for attempt in range(attempts):
             try:
-                return self._call_once(path, creation=True, data=data, files=files)
+                return self._call_once(path, creation=creation, data=data, files=files)
             except FacebookApiError as exc:
                 if exc.error_code in RATE_LIMIT_CODES and attempt + 1 < attempts:
                     self._sleep(delays[attempt] if attempt < len(delays) else delays[-1])
@@ -193,10 +232,12 @@ class RealFacebookClient:
             f"{self._page_id}/photos",
             data={"published": "false"},
             files={"source": ("image.png", image_bytes, "image/png")},
+            creation=False,
         )
         photo_id = result.get("id")
         if not isinstance(photo_id, str) or not photo_id:
-            raise FacebookUnknownOutcome("upload outcome unknown: no photo id in response")
+            # No feed post exists yet: an upload without a photo id is retryable.
+            raise FacebookApiError(None, "upload returned no photo id")
         return photo_id
 
     def create_post(self, message: str, photo_ids: list[str]) -> str:
@@ -205,12 +246,19 @@ class RealFacebookClient:
             data["attached_media"] = json.dumps(
                 [{"media_fbid": photo_id} for photo_id in photo_ids]
             )
-        result = self._call_creation_with_rate_limit(
-            f"{self._page_id}/feed",
-            data=data,
-        )
+        try:
+            result = self._call_creation_with_rate_limit(
+                f"{self._page_id}/feed",
+                data=data,
+                creation=True,
+            )
+        except FacebookApiError as exc:
+            ambiguous_http = exc.http_status is not None and exc.http_status >= 500
+            if ambiguous_http or exc.is_transient or exc.error_code in TRANSIENT_ERROR_CODES:
+                raise FacebookUnknownOutcome(f"create outcome unknown: {exc}") from exc
+            raise
         post_id = result.get("id")
-        if not isinstance(post_id, str) or not post_id:
+        if not isinstance(post_id, str) or not post_id.strip():
             raise FacebookUnknownOutcome("create outcome unknown: no post id in response")
         return post_id
 

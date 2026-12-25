@@ -10,6 +10,35 @@
 
 ---
 
+## 2026-12-25 — неоднозначні помилки Facebook `create_post` → `unknown_outcome` (п. 3)
+
+- **Клієнт:** `FacebookApiError` розширено `http_status` і `is_transient`
+  (сумісний конструктор); `_parse()` зберігає статус відповіді та
+  `error.is_transient` (або HTTP ≥ 500). Лише `create_post()` перекладає
+  неоднозначні помилки в `FacebookUnknownOutcome`: HTTP 5xx,
+  `error.is_transient=true`, Graph code 1/2, транспортний таймаут, нечитабельна
+  відповідь або відсутній `id` — рівно одна спроба, без автоповтору.
+  Визначені 4xx і явні Graph-помилки (100, 190, 200, 10, 803…) лишаються
+  `FacebookApiError` → `failed` і повторюються наступним запуском.
+- **Rate-limit:** коди `4, 17, 32, 613` для `create_post` і upload як і раніше
+  повторюються до 3 спроб; після вичерпання — `FacebookApiError`, не
+  `unknown_outcome`. `upload_unpublished_photo` не перекладається в unknown:
+  будь-яка його помилка лишається retryable `failed` (видимого поста ще немає).
+  `_publish_to_channel()` зберігає семантику: `FacebookUnknownOutcome` →
+  `unknown_outcome`, інші винятки → `failed`.
+- **Тести:** додано HTTP 500/transient/code 1,2/нечитабельну відповідь/відсутній
+  id для `create_post`, визначені 190/100/200/10, rate-limit 4/17/32/613 та
+  вичерпання, метадані `http_status`/`is_transient` для upload, а також
+  apply/runner-сценарії: `unknown_outcome` з алертом категорії `unknown_outcome`
+  без повторного upload/create, definitive `failed` із доганянням, upload 5xx →
+  `failed`. `test_facebook_client.py`, `test_stats_digest_apply.py`,
+  `test_stats_digest_runner.py` — **110 passed**; ruff/format зелені.
+- **Документація:** [facebook](../02-spec/facebook.md) (§4),
+  [configuration](../04-reference/configuration.md) (§4),
+  [stats-digest-plan](../02-spec/stats-digest-plan.md) (§6.2, §8).
+
+---
+
 ## 2026-12-25 — нормалізація статусу тижневої Telegram-серії зі слотів (п. 2)
 
 - **Джерело істини:** для тижневої Telegram-серії рішення `apply_digest()`

@@ -78,11 +78,19 @@
 | Таймаут запиту до Facebook | 30 с | `src/publisher/facebook_client.py` |
 | Пауза між викликами Telegram | не менше 1 с | `src/publisher/telegram_client.py` |
 | Повтори ідемпотентних операцій | до 3 із наростанням затримки | клієнти обох каналів |
-| Повтори створень | 0 | правило невизначеного результату |
+| Повтори створень | 0 для неоднозначних; для Facebook — до 3 лише для явних rate-limit Graph `4, 17, 32, 613` | `src/publisher/facebook_client.py`; після вичерпання — `failed`, не `unknown_outcome` |
 | Ключів у тексті алерту | до 5 | `src/publisher/alerts.py` |
 | Поріг сторожа свіжості | 90 хв (`freshness.stale_after_minutes` у `meta.json`) | `tools/feed_watchdog.py`; ручний запуск — прапорець `--threshold-minutes` |
 | Поріг віку даних парсера у сторожа | 360 хв (`publisher.data_age_seconds` у `meta.json`) | `tools/feed_watchdog.py`; прапорець `--max-data-age-minutes` (`0` вимикає) |
 | Блокування запуску (TTL) | 30 хв, файл `run.lock.json` у каталозі стану | `src/publisher/lock.py`; прапорець `--lock-ttl-minutes`; серіалізацію додатково дає `concurrency` Actions |
+
+**Facebook: неоднозначність і повтори (з 2026-12-25).** `FacebookApiError`
+містить `http_status` і `is_transient`; для `create_post` HTTP 5xx,
+`error.is_transient=true`, Graph code 1/2, таймаут/транспорт, нечитабельна
+відповідь або відсутній `id` дають `FacebookUnknownOutcome` → `unknown_outcome`
+без автоповтору. Інші 4xx та явні Graph-помилки (100, 190, 200, 10, 803…)
+лишаються `FacebookApiError` → `failed` і повторюються наступним запуском.
+`upload_unpublished_photo` завжди retryable `failed`: видимого поста ще немає.
 
 ## 5. Прапорець `FACEBOOK_ENABLED`
 

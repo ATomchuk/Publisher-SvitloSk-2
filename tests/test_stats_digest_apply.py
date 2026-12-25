@@ -351,7 +351,7 @@ def test_needs_materials_matches_publication_plan() -> None:
 # --------------------------------------------------------------------------- #
 def test_partial_channel_failure_is_caught_up_next_run(tmp_path: Path) -> None:
     tg = FakeTelegram(photo_ids=["tg-1"])
-    fb_fail = FakeFacebook(post_error=FacebookApiError(500, "temporary graph failure"))
+    fb_fail = FakeFacebook(post_error=FacebookApiError(190, "invalid token", http_status=400))
     alert = FakeAlert()
 
     outcome, path = _apply(tmp_path, tg=tg, fb=fb_fail, alert=alert)
@@ -1028,7 +1028,9 @@ def test_facebook_carousel_upload_failure_and_unknown_outcome(tmp_path: Path) ->
                 raise self._error
             return super().upload_unpublished_photo(image_bytes)
 
-    fb_fail = FailOnThirdFacebook(FacebookApiError(500, "upload boom"))
+    fb_fail = FailOnThirdFacebook(
+        FacebookApiError(1, "upload boom", http_status=503, is_transient=True)
+    )
     outcome, _path = _apply(
         tmp_path / "fail", materials=mat, tg=None, fb=fb_fail, alert=FakeAlert()
     )
@@ -1036,7 +1038,9 @@ def test_facebook_carousel_upload_failure_and_unknown_outcome(tmp_path: Path) ->
     assert outcome.channels["facebook"]["state"] == "failed"
     assert fb_fail.posts == []
 
-    fb_unk_upload = FailOnThirdFacebook(FacebookUnknownOutcome("upload timeout"))
+    fb_unk_upload = FailOnThirdFacebook(
+        FacebookApiError(1, "upload timeout", http_status=503, is_transient=True)
+    )
     outcome_up, path_up = _apply(
         tmp_path / "unk_upload", materials=mat, tg=None, fb=fb_unk_upload, alert=FakeAlert()
     )
@@ -1546,3 +1550,127 @@ def test_legacy_w51_single_post_is_not_converted_or_rewritten(
     assert loaded["facebook"] == facebook_single
     assert "posts" not in loaded["telegram"]
     assert load_digest_state(path)["last_weekly"] == "2026-W51"
+
+
+# --------------------------------------------------------------------------- #
+# p.3 — ambiguous Facebook create_post errors become unknown_outcome
+# --------------------------------------------------------------------------- #
+class _AmbiguousCreateFacebook(FakeFacebook):
+    """Raises a non-definitive create_post failure and counts attempts."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.create_attempts = 0
+
+    def create_post(self, message: str, photo_ids: list[str]) -> str:
+        self.create_attempts += 1
+        raise FacebookUnknownOutcome("create outcome unknown: facebook graph 500: server error")
+
+
+def test_ambiguous_facebook_create_post_is_unknown_outcome_and_not_retried(
+    tmp_path: Path,
+) -> None:
+    fb = _AmbiguousCreateFacebook()
+    alert = FakeAlert()
+    outcome, path = _apply(tmp_path, tg=None, fb=fb, alert=alert)
+
+    assert outcome.item_state == "unknown_outcome"
+    assert outcome.published_any is False
+    assert outcome.channels["facebook"]["state"] == "unknown_outcome"
+    assert outcome.channels["facebook"]["remote_id"] is None
+    assert fb.uploads == [PNG]
+    assert fb.create_attempts == 1
+    assert len(outcome.alerts) == 1
+    assert outcome.alerts[0]["category"] == "unknown_outcome"
+    assert "unknown-outcome" in outcome.alerts[0]["key"]
+    assert len(alert.messages) == 1
+    assert "facebook" in alert.messages[0]
+
+    state = load_digest_state(path)
+    assert state["last_weekly"] is None
+    record = state["publications"][0]
+    assert record["status"] == "unknown_outcome"
+    assert record["facebook"] == {
+        "remote_id": None,
+        "status": "unknown_outcome",
+        "unknown_at": NOW_ISO,
+    }
+    assert record["telegram"] is None
+    assert any("unknown-outcome" in key for key in state["alerts_sent"])
+
+    # Next run: no upload and no create_post for the ambiguous target; alert deduped.
+    fb2 = FakeFacebook()
+    alert2 = FakeAlert()
+    outcome2, path2 = _apply(tmp_path, tg=None, fb=fb2, alert=alert2)
+    assert outcome2.item_state == "unknown_outcome"
+    assert fb2.uploads == []
+    assert fb2.posts == []
+    assert alert2.messages == []
+    assert outcome2.alerts[0]["status"] == "deduped"
+    assert load_digest_state(path2)["publications"][0]["facebook"]["status"] == "unknown_outcome"
+
+
+def test_definitive_facebook_create_error_is_failed_and_retried(tmp_path: Path) -> None:
+    fb_fail = FakeFacebook(
+        post_error=FacebookApiError(190, "invalid OAuth access token", http_status=400)
+    )
+    alert = FakeAlert()
+    outcome, path = _apply(tmp_path, tg=None, fb=fb_fail, alert=alert)
+
+    assert outcome.item_state == "partial"
+    assert outcome.channels["facebook"]["state"] == "failed"
+    assert outcome.channels["facebook"]["error"].startswith("FacebookApiError")
+    assert fb_fail.uploads == [PNG]
+    assert fb_fail.posts == []
+    assert len(outcome.alerts) == 1
+    assert outcome.alerts[0]["category"] == "channel_failed"
+    assert len(alert.messages) == 1
+    state = load_digest_state(path)
+    assert state["last_weekly"] is None
+    record = state["publications"][0]
+    assert record["status"] == "partial"
+    assert record["facebook"] is None
+    assert not any("unknown-outcome" in key for key in state["alerts_sent"])
+
+    # Definitive failure is retryable on the next run.
+    fb_ok = FakeFacebook(post_ids=["fb-retry"])
+    alert2 = FakeAlert()
+    outcome2, path2 = _apply(tmp_path, tg=None, fb=fb_ok, alert=alert2)
+    assert outcome2.item_state == "published"
+    assert fb_ok.uploads == [PNG]
+    assert fb_ok.posts == [("facebook text", ["photo-1"])]
+    assert alert2.messages == []
+    state2 = load_digest_state(path2)
+    assert state2["last_weekly"] == PERIOD
+    assert state2["publications"][0]["facebook"] == {
+        "remote_id": "fb-retry",
+        "published_at": NOW_ISO,
+    }
+
+
+def test_facebook_upload_5xx_is_failed_retryable_not_unknown_outcome(tmp_path: Path) -> None:
+    fb_fail = FakeFacebook(
+        upload_error=FacebookApiError(1, "upload 503", http_status=503, is_transient=True)
+    )
+    alert = FakeAlert()
+    outcome, path = _apply(tmp_path, tg=None, fb=fb_fail, alert=alert)
+
+    assert outcome.item_state == "partial"
+    assert outcome.channels["facebook"]["state"] == "failed"
+    assert outcome.channels["facebook"]["state"] != "unknown_outcome"
+    assert outcome.alerts[0]["category"] == "channel_failed"
+    assert fb_fail.uploads == []
+    assert fb_fail.posts == []
+    record = load_digest_state(path)["publications"][0]
+    assert record["status"] == "partial"
+    assert record["facebook"] is None
+    assert not any("unknown-outcome" in key for key in load_digest_state(path)["alerts_sent"])
+
+    fb_ok = FakeFacebook(post_ids=["fb-after-upload"])
+    alert2 = FakeAlert()
+    outcome2, path2 = _apply(tmp_path, tg=None, fb=fb_ok, alert=alert2)
+    assert outcome2.item_state == "published"
+    assert fb_ok.uploads == [PNG]
+    assert fb_ok.posts == [("facebook text", ["photo-1"])]
+    assert alert2.messages == []
+    assert load_digest_state(path2)["publications"][0]["facebook"]["remote_id"] == "fb-after-upload"

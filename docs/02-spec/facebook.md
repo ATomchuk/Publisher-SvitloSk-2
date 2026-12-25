@@ -90,6 +90,22 @@ Telegram: очікування, непорожній `unparsed_notice`, розб
 повторюється всліпу — невідомий результат фіксується як `unknown_outcome`.
 Вимога: `REQ-FB-002`.
 
+**Класифікація помилок створення (з 2026-12-25).** `FacebookApiError` несе
+`http_status` і `is_transient` (з `error.is_transient` або `http_status >= 500`).
+Для `create_post` неоднозначний результат — HTTP 5xx, `error.is_transient=true`,
+Graph code 1/2, транспортний таймаут, нечитабельна відповідь або відповідь без
+`id` — перекладається в `FacebookUnknownOutcome`: журнал отримує
+`unknown_outcome`, алерт категорії `unknown_outcome`, наступний запуск не
+повторює `create_post`. Визначені відмови (інші 4xx і явні Graph-помилки 100,
+190, 200, 10, 803…) лишаються `FacebookApiError` → `failed`, наступний запуск
+повторює канал. Rate-limit коди Graph `4, 17, 32, 613` — до 3 спроб; після
+вичерпання це `FacebookApiError`, не `unknown_outcome`.
+
+`upload_unpublished_photo` не створює видимого поста: будь-яка його помилка
+(зокрема HTTP 5xx, transient або таймаут) лишається retryable `failed`; intent
+створення поста з’являється лише перед `create_post`. Уже завантажені
+неопубліковані фото можуть лишитися сиротами, але дубль поста не створюється.
+
 ## 5. Увімкнення каналу
 
 Публікація у Facebook вмикається **явним прапорцем середовища**

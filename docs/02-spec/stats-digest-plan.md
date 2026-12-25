@@ -287,6 +287,17 @@ Publisher-SvitloSk-2
   відсутній канал доганяється для тієї самої ревізії.
 - Визначена відмова каналу (`channel_failed`) дає алерт із ключем
   `digest:channel-failed:...` і повторну спробу каналу наступним запуском.
+- **Facebook `create_post` (з 2026-12-25):** неоднозначні помилки — HTTP 5xx,
+  `error.is_transient=true`, Graph code 1/2, транспортний таймаут, нечитабельна
+  відповідь або відсутній `id` — дають `unknown_outcome` (`FacebookUnknownOutcome`)
+  без автоповтору. Інші 4xx та явні Graph-помилки (100, 190, 200, 10, 803…)
+  лишаються `failed` (`FacebookApiError`) і повторюються наступним запуском.
+  Явні rate-limit коди Graph `4, 17, 32, 613` повторюються до 3 спроб; після
+  вичерпання — `FacebookApiError`, не `unknown_outcome`. Будь-яка помилка
+  `upload_unpublished_photo` (видимого поста ще немає) — retryable `failed`,
+  навіть якщо фото лишилися сиротами. `FacebookApiError` несе `http_status` і
+  `is_transient`; `_publish_to_channel()` не змінює семантику:
+  `FacebookUnknownOutcome` → `unknown_outcome`, інші винятки → `failed`.
 - Помилка матеріалів/рендера (`materials_error`) — блок, алерт
   `digest:materials-error:...`, нічого не публікується.
 
@@ -347,6 +358,12 @@ Publisher-SvitloSk-2
 - **Facebook:** та сама картинка + розширений текст із методикою («накладення
   аварій на ГПВ виключено, щоб не рахувати двічі») і ширшим списком населених
   пунктів.
+- **Надійність створення у Facebook (з 2026-12-25):** та сама класифікація
+  помилок діє для одиночного поста й тижневої каруселі: неоднозначний
+  `create_post` → `unknown_outcome` (алерт `unknown_outcome`, без автоповтору);
+  визначена відмова → `failed`; помилка `upload_unpublished_photo` завжди
+  retryable `failed`. У звіті `alerts[].category` для неоднозначного створення —
+  `unknown_outcome`, а не `channel_failed`.
 - **Картка:** одна на випуск, **1080×1350**, детермінований PNG (Pillow; палітра,
   шрифти й QR — з `design/design.json`). Тижневий — 7 стовпчиків
   `gpv.days[].avg_outage_hours`; місячний — 4–6 стовпчиків `weeks[]`. Той самий

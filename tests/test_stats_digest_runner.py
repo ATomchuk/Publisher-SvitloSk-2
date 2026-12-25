@@ -31,7 +31,7 @@ from publisher.digest_state import (
     write_digest_state,
 )
 from publisher.errors import SourceUnavailable
-from publisher.facebook_client import FacebookApiError, FacebookUnknownOutcome
+from publisher.facebook_client import FacebookApiError, FacebookUnknownOutcome, RealFacebookClient
 from publisher.source import MANIFEST_PATH
 from publisher.stats_digest import period_bounds
 from publisher.stats_digest_runner import (
@@ -1764,7 +1764,7 @@ def test_partial_channel_failure_catches_up_only_missing_channel(tmp_path: Path)
     state_file = state_dir / "digest-state.json"
     source = make_source({("weekly", WEEKLY_W51): weekly_payload(WEEKLY_W51)})
     tg = FakeTelegram(photo_ids=["tg-1"])
-    fb_bad = FakeFacebook(post_error=FacebookApiError(500, "graph down"))
+    fb_bad = FakeFacebook(post_error=FacebookApiError(190, "invalid token", http_status=400))
     alert = FakeTelegram()
 
     result = _run(
@@ -1906,7 +1906,9 @@ def test_facebook_upload_timeout_retries_and_create_post_timeout_is_unknown(tmp_
     # 1. Timeout on unpublished photo upload: no feed post created -> retryable failed/partial.
     up_dir = tmp_path / "state-upload"
     tg_up = FakeTelegram(photo_ids=["tg-1"])
-    fb_up_bad = FakeFacebook(upload_error=FacebookUnknownOutcome("upload timeout"))
+    fb_up_bad = FakeFacebook(
+        upload_error=FacebookApiError(1, "upload 503", http_status=503, is_transient=True)
+    )
     alert_up = FakeTelegram()
     res_up = _run(
         now=MON_0900,
@@ -1969,6 +1971,102 @@ def test_facebook_upload_timeout_retries_and_create_post_timeout_is_unknown(tmp_
     )
     assert again.exit_code == 1
     assert tg2.photos == [] and fb2.uploads == [] and fb2.posts == []
+
+
+class _GraphResponse:
+    def __init__(self, body: dict[str, Any], status_code: int = 200) -> None:
+        self._body = body
+        self.status_code = status_code
+
+    def json(self) -> dict[str, Any]:
+        return self._body
+
+
+class _GraphSession:
+    """Minimal Graph session: four photo uploads, then a 500 on /feed."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def post(self, url: str, **kwargs: Any) -> _GraphResponse:
+        self.calls.append(url)
+        if url.endswith("/photos"):
+            return _GraphResponse({"id": f"photo-{sum('/photos' in c for c in self.calls)}"})
+        if url.endswith("/feed"):
+            return _GraphResponse({"error": {"code": 2, "message": "temporary server error"}}, 500)
+        raise AssertionError(f"unexpected Graph call: {url}")
+
+
+def test_runner_ambiguous_create_post_500_is_unknown_and_never_retried(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state"
+    state_file = state_dir / "digest-state.json"
+    source = make_source({("weekly", WEEKLY_W51): weekly_payload(WEEKLY_W51)})
+    session = _GraphSession()
+    fb = RealFacebookClient(
+        "111",
+        "tok",
+        session=session,  # type: ignore[arg-type]
+        min_interval_s=0,
+        sleeper=lambda _seconds: None,
+    )
+    alert = FakeTelegram()
+
+    result = _run(
+        now=MON_0900,
+        kind="weekly",
+        state_dir=state_dir,
+        source=source,
+        tg=None,
+        fb=fb,
+        alert=alert,
+    )
+
+    assert result.exit_code == 1
+    assert result.report["result"] == "failed"
+    item = _item(result)
+    assert item["state"] == "unknown_outcome"
+    assert item["channels"]["facebook"]["state"] == "unknown_outcome"
+    assert sum(url.endswith("/photos") for url in session.calls) == 4
+    assert sum(url.endswith("/feed") for url in session.calls) == 1  # no blind retry
+    assert len(alert.messages) == 1
+    assert item["alerts"][0]["category"] == "unknown_outcome"
+    assert item["alerts"][0]["status"] == "sent"
+
+    state = load_digest_state(state_file)
+    assert state["last_weekly"] is None
+    record = state["publications"][0]
+    assert record["status"] == "unknown_outcome"
+    assert record["facebook"] == {
+        "remote_id": None,
+        "status": "unknown_outcome",
+        "unknown_at": iso(MON_0900),
+    }
+    assert any("unknown-outcome" in key for key in state["alerts_sent"])
+
+    # Next run must not upload the photos again or call create_post; alert deduped.
+    second_session = _GraphSession()
+    fb2 = RealFacebookClient(
+        "111",
+        "tok",
+        session=second_session,  # type: ignore[arg-type]
+        min_interval_s=0,
+        sleeper=lambda _seconds: None,
+    )
+    alert2 = FakeTelegram()
+    again = _run(
+        now=kyiv_dt(2026, 12, 21, 10, 0),
+        kind="weekly",
+        state_dir=state_dir,
+        source=source,
+        tg=None,
+        fb=fb2,
+        alert=alert2,
+    )
+    assert again.exit_code == 1
+    assert _item(again)["state"] == "unknown_outcome"
+    assert second_session.calls == []
+    assert alert2.messages == []
+    assert _item(again)["alerts"][0]["status"] == "deduped"
 
 
 # --------------------------------------------------------------------------- #
