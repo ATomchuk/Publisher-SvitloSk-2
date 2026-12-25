@@ -18,7 +18,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-25T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Діброва",
                 "вул. Кооперативна",
@@ -51,5 +51,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-25T12:05:40.545234+02:00"
+  "updated_at": "2026-12-25T16:21:10.795462+02:00"
 }
