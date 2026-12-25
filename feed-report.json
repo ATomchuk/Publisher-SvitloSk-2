@@ -7,41 +7,13 @@
     "telegram": "not-configured"
   },
   "datasets": {
-    "emergency/today": {
-      "error": null,
-      "sha256": "99db0f5907a34840fa79b7e12e7fc50143bc24f6fedf94d3ddb90c89eb2d6c3b",
-      "status": "ok"
-    },
-    "emergency/tomorrow": {
-      "error": null,
-      "sha256": "1fed6a64aa81fb71df2cda26b74509c67829c9fd470c091cdfaaae68c6256e83",
-      "status": "ok"
-    },
-    "gpv/today": {
-      "error": null,
-      "sha256": "6ca1ee45973d5e1a569a1a5c73c08a9a1f36bf9b5e5c03eade4337e8aaa13e84",
-      "status": "initial",
-      "unparsed_notice": null
-    },
-    "gpv/tomorrow": {
-      "error": null,
-      "sha256": "2877868c6f3504cd67a981085ef09df826a0f48c60cfb49321519e3b4c3aabbb",
-      "status": "waiting",
-      "unparsed_notice": null
-    },
-    "planned/today": {
-      "error": null,
-      "sha256": "3d70165ce74e376ce1e5631f1114abe3eb2bdd54f4e5a2749efdba3c647d51da",
-      "status": "ok"
-    },
-    "planned/tomorrow": {
-      "error": null,
-      "sha256": "01a02805c8e4b4df8001930d5e95762f5b98079401d1af03d93fd20103eedb3f",
-      "status": "waiting"
+    "profile": {
+      "error": "fetch failed for data/manifest.json: 503 Server Error: Backend.max_conn reached for url: https://raw.githubusercontent.com/ATomchuk/Parser-Svitlosk-2/data/data/manifest.json",
+      "status": "unavailable"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-26T00:05:41.756170+02:00",
+  "finished_at": "2026-12-26T00:48:11.264623+02:00",
   "frozen_materials": [],
   "mode": "feed-only",
   "outputs": {
@@ -55,7 +27,7 @@
       "created": 0,
       "deleted": 0,
       "edited": 0,
-      "skipped": 1
+      "skipped": 0
     },
     "telegram": {
       "created": 0,
@@ -64,23 +36,9 @@
       "skipped": 0
     }
   },
-  "result": "ok",
-  "run_id": "20261225T220541Z-3280450a",
-  "started_at": "2026-12-26T00:05:41.755652+02:00",
-  "unknown_datasets": [
-    "display/summary",
-    "display/today",
-    "display/tomorrow",
-    "planned/upcoming",
-    "stats/daily",
-    "stats/ops-weekly",
-    "stats/weekly",
-    "stats/weekly/2026-W49",
-    "stats/weekly/2026-W50",
-    "stats/weekly/2026-W51",
-    "subqueues/changes",
-    "subqueues/registry",
-    "subqueues/tree"
-  ],
+  "result": "failed",
+  "run_id": "20261225T224811Z-0469fe6e",
+  "started_at": "2026-12-26T00:48:11.264048+02:00",
+  "unknown_datasets": [],
   "unknown_outcomes": []
 }
