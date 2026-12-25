@@ -1,14 +1,28 @@
 {
-  "alerts": [],
+  "alerts": [
+    {
+      "category": "post_publish_change",
+      "key": "digest:post-publish-change:weekly:2026-W51:r2:6f5ced947d30e4f0",
+      "status": "sent",
+      "text": "⚠️ Статистичний дайджест — потрібна увага\n• джерело змінилося після публікації: weekly 2026-W51\n• джерело змінилося після публікації (rev 1 -&gt; 2); пост не редагуємо; для нового поста потрібен явний --replace\n• run_id: 20261225T063058Z-f7e80257"
+    }
+  ],
   "command": "stats-digest",
   "dry_run": false,
-  "duration_ms": 1252,
+  "duration_ms": 607,
   "exit_code": 0,
-  "finished_at": "2026-12-24T17:00:20.944196+02:00",
+  "finished_at": "2026-12-25T08:30:59.038083+02:00",
   "force": false,
   "items": [
     {
-      "alerts": [],
+      "alerts": [
+        {
+          "category": "post_publish_change",
+          "key": "digest:post-publish-change:weekly:2026-W51:r2:6f5ced947d30e4f0",
+          "status": "sent",
+          "text": "⚠️ Статистичний дайджест — потрібна увага\n• джерело змінилося після публікації: weekly 2026-W51\n• джерело змінилося після публікації (rev 1 -&gt; 2); пост не редагуємо; для нового поста потрібен явний --replace\n• run_id: 20261225T063058Z-f7e80257"
+        }
+      ],
       "channels": {
         "facebook": {
           "published_at": "2026-12-23T13:25:03.071911+02:00",
@@ -30,14 +44,20 @@
         "reasons": []
       },
       "image_out": null,
+      "image_outs": [],
       "kind": "weekly",
       "period": "2026-W51",
-      "post_publish_change": null,
-      "reason": "already published; source revision/SHA unchanged",
-      "revision": 1,
-      "source_sha256": "2bbbfc144f1372a7be90659011cb979d1aa7ccffef52fb6b88d0aa437c6f7975",
-      "state": "already_published",
-      "state_changed": false,
+      "post_publish_change": {
+        "alerted": true,
+        "observed_at": "2026-12-25T08:30:58.430222+02:00",
+        "revision": 2,
+        "source_sha256": "6f5ced947d30e4f02b019e0145496f4eaa34a829dcf1ee5256dbe9cecbdeae51"
+      },
+      "reason": "source changed after publication: rev 1 -> 2; post left untouched (use --replace to republish as a new post)",
+      "revision": 2,
+      "source_sha256": "6f5ced947d30e4f02b019e0145496f4eaa34a829dcf1ee5256dbe9cecbdeae51",
+      "state": "post_publish_change",
+      "state_changed": true,
       "window": {
         "end": "2026-12-23T08:30:00+02:00",
         "open": false,
@@ -60,6 +80,7 @@
       "error": null,
       "gate": null,
       "image_out": null,
+      "image_outs": [],
       "kind": "monthly",
       "period": "2026-11",
       "post_publish_change": null,
@@ -85,7 +106,7 @@
   "replace": false,
   "requested_period": null,
   "result": "ok",
-  "run_id": "20261224T150019Z-14517770",
+  "run_id": "20261225T063058Z-f7e80257",
   "schema_version": 1,
-  "started_at": "2026-12-24T17:00:19.691255+02:00"
+  "started_at": "2026-12-25T08:30:58.430222+02:00"
 }
