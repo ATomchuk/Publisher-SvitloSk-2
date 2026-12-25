@@ -44,12 +44,12 @@
       "date": "2026-12-26",
       "label": "tomorrow",
       "localities": [],
-      "status": "waiting"
+      "status": "ready"
     }
   ],
   "kind": "svitlosk.daily",
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-25T11:21:14.280004+02:00"
+  "updated_at": "2026-12-25T12:05:40.545234+02:00"
 }
