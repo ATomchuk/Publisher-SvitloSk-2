@@ -25,8 +25,8 @@
     },
     "gpv/tomorrow": {
       "error": null,
-      "sha256": "19c5233fd1c4acc18844505de8e7bff100da4ba0f7a9d60d3fb416e3def95967",
-      "status": "waiting",
+      "sha256": "b2f708025673df8938ab4fa717c5b5ae3294b85d0dab9a77115290ed513ad385",
+      "status": "initial",
       "unparsed_notice": null
     },
     "planned/today": {
@@ -41,7 +41,7 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-25T21:21:17.355103+02:00",
+  "finished_at": "2026-12-25T21:23:56.257850+02:00",
   "frozen_materials": [],
   "mode": "feed-only",
   "outputs": {
@@ -54,8 +54,8 @@
     "feed": {
       "created": 0,
       "deleted": 0,
-      "edited": 0,
-      "skipped": 1
+      "edited": 1,
+      "skipped": 0
     },
     "telegram": {
       "created": 0,
@@ -65,9 +65,12 @@
     }
   },
   "result": "ok",
-  "run_id": "20261225T192117Z-e9993d31",
-  "started_at": "2026-12-25T21:21:17.354535+02:00",
+  "run_id": "20261225T192356Z-4ca9806c",
+  "started_at": "2026-12-25T21:23:56.257187+02:00",
   "unknown_datasets": [
+    "display/summary",
+    "display/today",
+    "display/tomorrow",
     "planned/upcoming",
     "stats/daily",
     "stats/ops-weekly",
