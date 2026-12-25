@@ -37,6 +37,7 @@ from test_stats_digest_materials import (
 
 from publisher import stats_digest_materials as materials
 from publisher.graphics import stats_digest as gfx
+from publisher.graphics import stats_digest_facebook as fb_gfx
 from publisher.graphics.stats_digest import (
     CARD_HEIGHT,
     CARD_WIDTH,
@@ -197,11 +198,12 @@ def test_digest_modules_do_not_import_qt_browser_or_network() -> None:
     for relative in (
         "src/publisher/stats_digest_materials.py",
         "src/publisher/graphics/stats_digest.py",
+        "src/publisher/graphics/stats_digest_facebook.py",
     ):
         roots = _imported_roots(ROOT / relative)
         assert roots.isdisjoint(forbidden), roots & forbidden
         assert "publisher" in roots
-    for module in (gfx, materials):
+    for module in (gfx, fb_gfx, materials):
         assert not hasattr(module, "sync_playwright")
         assert not hasattr(module, "QApplication")
         assert not hasattr(module, "requests")
@@ -762,3 +764,181 @@ def test_weekly_okrugs_4a1_comparison_order_and_city_dedup() -> None:
     ]
     assert starostyn_names[0] == "м. Старокостянтинів"
     assert starostyn_names.count("м. Старокостянтинів") == 1
+
+
+# ---------------------------------------------------------------------------
+# Orange "найменше без світла" label & Facebook 4-square carousel (1440x1440)
+# ---------------------------------------------------------------------------
+
+
+def _box_has_color(
+    image: Image.Image,
+    box: DigestTextBox,
+    target_rgb: tuple[int, int, int],
+    *,
+    tolerance: int = 24,
+) -> bool:
+    x0, y0 = max(0, box.x0 - 2), max(0, box.y0 - 2)
+    x1, y1 = min(image.width, box.x1 + 2), min(image.height, box.y1 + 2)
+    crop = image.crop((x0, y0, x1, y1))
+    tr, tg, tb = target_rgb
+    for r, g, b in crop.get_flattened_data():
+        if abs(r - tr) <= tolerance and abs(g - tg) <= tolerance and abs(b - tb) <= tolerance:
+            return True
+    return False
+
+
+def _assert_fb_no_overlaps(boxes: tuple[DigestTextBox, ...]) -> None:
+    size = fb_gfx.FB_CARD_SIZE
+    for idx, first in enumerate(boxes):
+        assert first.x0 >= 36 and first.x1 <= size - 36, first
+        assert first.y0 >= 24 and first.y1 <= size - 16, first
+        assert first.text.strip(), first
+        for second in boxes[idx + 1 :]:
+            overlap = (
+                first.x0 < second.x1
+                and second.x0 < first.x1
+                and first.y0 < second.y1
+                and second.y0 < first.y1
+            )
+            assert not overlap, (first, second)
+
+
+def test_okrugs_lightest_divider_label_is_orange_on_telegram_and_facebook() -> None:
+    payload = _weekly_payload()
+    tg_img = gfx.render_weekly_card("okrugs", WEEKLY_PERIOD, payload, theme=gfx.THEME_DARK_TG)
+    tg_boxes = gfx.layout_weekly_card("okrugs", WEEKLY_PERIOD, payload, theme=gfx.THEME_DARK_TG)
+    tg_label = next(b for b in tg_boxes if b.slot == "okrugs_comparison_label")
+    assert _box_has_color(tg_img, tg_label, gfx.THEME_DARK_TG.accent_num)
+
+    fb_img = fb_gfx.render_facebook_weekly_card("okrugs", WEEKLY_PERIOD, payload)
+    fb_boxes = fb_gfx.layout_facebook_weekly_card("okrugs", WEEKLY_PERIOD, payload)
+    fb_label = next(b for b in fb_boxes if b.slot == "okrugs_comparison_label")
+    assert _box_has_color(fb_img, fb_label, gfx.THEME_LIGHT_FB.accent_num)
+
+
+def test_facebook_weekly_carousel_4_squares_deterministic_and_no_overlaps() -> None:
+    payload = _weekly_payload()
+    first = fb_gfx.render_facebook_weekly_carousel_pngs(WEEKLY_PERIOD, payload)
+    second = fb_gfx.render_facebook_weekly_carousel_pngs(WEEKLY_PERIOD, payload)
+    assert first == second
+    assert [slot for slot, _png in first] == ["summary", "gpv", "outages", "okrugs"]
+    for slot, png_bytes in first:
+        assert png_bytes[:8] == b"\x89PNG\r\n\x1a\n"
+        with Image.open(io.BytesIO(png_bytes)) as img:
+            assert img.size == (1440, 1440)
+            assert img.mode == "RGB"
+            assert img.getpixel((4, 4)) == gfx.THEME_LIGHT_FB.bg
+            assert img.getpixel((4, 4)) != (255, 255, 255)
+        boxes = fb_gfx.layout_facebook_weekly_card(slot, WEEKLY_PERIOD, payload)
+        _assert_fb_no_overlaps(boxes)
+
+    # Slide 1 teasers use full wording (no "ГПВ").
+    s1_boxes = fb_gfx.layout_facebook_weekly_card("summary", WEEKLY_PERIOD, payload)
+    s1_text = " ".join(b.text for b in s1_boxes)
+    assert "02 · ГРАФІК" in s1_text
+    assert "03 · ПОДІЇ" in s1_text
+    assert "04 · ОКРУГИ" in s1_text
+    assert "гпв" not in s1_text.lower()
+
+    # Slide 3 shows TOP-4 settlements in both bands.
+    s3_boxes = fb_gfx.layout_facebook_weekly_card("outages", WEEKLY_PERIOD, payload)
+    em_top = [b.text for b in s3_boxes if b.slot.startswith("em_st_name_")]
+    pl_top = [b.text for b in s3_boxes if b.slot.startswith("pl_st_name_")]
+    assert len(em_top) == 4 and len(pl_top) == 4
+
+    # Slide 4 city-first ordering and clean note wording.
+    s4_boxes = fb_gfx.layout_facebook_weekly_card("okrugs", WEEKLY_PERIOD, payload)
+    city_box = next(b for b in s4_boxes if b.slot == "okrug_city_name")
+    top0_box = next(b for b in s4_boxes if b.slot == "okrug_0_name")
+    light_box = next(b for b in s4_boxes if b.slot == "okrug_lightest_name")
+    note_box = next(b for b in s4_boxes if b.slot == "okrugs_note")
+    assert city_box.y0 < top0_box.y0 < light_box.y0
+    assert "гпв" not in note_box.text.lower()
+    assert "без подвійного підрахунку" not in note_box.text.lower()
+
+
+def test_facebook_weekly_carousel_edge_cases() -> None:
+    # Frozen pre-1.3 archive without optional subqueue fields.
+    frozen = _weekly_payload()
+    frozen["gpv"].pop("houses_by_subqueue", None)
+    frozen["gpv"].pop("total_hours_by_subqueue", None)
+    for day_row in frozen["gpv"]["days"]:
+        day_row.pop("hours_by_subqueue", None)
+    for slot in fb_gfx.FB_WEEKLY_SLOTS:
+        _assert_fb_no_overlaps(fb_gfx.layout_facebook_weekly_card(slot, WEEKLY_PERIOD, frozen))
+    gpv_img = fb_gfx.render_facebook_weekly_card("gpv", WEEKLY_PERIOD, frozen)
+    # Missing weekly bar must stay neutral, not brand orange.
+    assert gpv_img.getpixel((1180, 355)) != gfx.THEME_LIGHT_FB.bar_on
+
+    # Zero week & extreme 4-digit events.
+    zero = _weekly_payload()
+    for sec in ("emergency", "planned"):
+        zero[sec].update(
+            events_count=0,
+            affected_settlements=0,
+            unique_houses_week=0,
+            affected_addresses_pct=0.0,
+            total_house_hours=0.0,
+            avg_hours_per_affected_house=0.0,
+            peak_day=None,
+            top_settlements=[],
+        )
+    zero["gpv"].update(
+        avg_daily_outage_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+        total_house_hours=0.0,
+        total_hours_by_subqueue={sq: 0.0 for sq in zero["gpv"]["total_hours_by_subqueue"]},
+    )
+    for day_row in zero["gpv"]["days"]:
+        day_row["avg_outage_hours"] = 0.0
+        day_row["hours_by_subqueue"] = {sq: 0.0 for sq in day_row["hours_by_subqueue"]}
+    zero["combined"].update(
+        affected_houses_week=0,
+        affected_addresses_pct=0.0,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+    )
+    for row in zero["combined"]["by_okruh"]:
+        row.update(
+            affected_houses=0,
+            affected_addresses_pct=0.0,
+            total_house_hours=0.0,
+            avg_hours_per_house=0.0,
+        )
+    for slot in fb_gfx.FB_WEEKLY_SLOTS:
+        _assert_fb_no_overlaps(fb_gfx.layout_facebook_weekly_card(slot, WEEKLY_PERIOD, zero))
+    zero_s3 = fb_gfx.layout_facebook_weekly_card("outages", WEEKLY_PERIOD, zero)
+    assert any(b.text == "За тиждень не зафіксовано" for b in zero_s3)
+
+    extreme = _weekly_payload()
+    extreme["emergency"]["events_count"] = 1234
+    extreme["emergency"]["affected_settlements"] = 105
+    _assert_fb_no_overlaps(fb_gfx.layout_facebook_weekly_card("outages", WEEKLY_PERIOD, extreme))
+
+    # City-center in top-3 appears only once; missing city_center handled cleanly.
+    top_city = _weekly_payload()
+    city_row = next(
+        row for row in top_city["combined"]["by_okruh"] if row["okruh_id"] == "city_center"
+    )
+    city_row["avg_hours_per_house"] = 99.0
+    city_row["total_house_hours"] = round(city_row["affected_houses"] * 99.0, 1)
+    top_city["combined"]["total_house_hours"] = sum(
+        row["total_house_hours"] for row in top_city["combined"]["by_okruh"]
+    )
+    top_city["combined"]["avg_hours_per_affected_house"] = round(
+        top_city["combined"]["total_house_hours"] / top_city["combined"]["affected_houses_week"],
+        1,
+    )
+    dedup_boxes = fb_gfx.layout_facebook_weekly_card("okrugs", WEEKLY_PERIOD, top_city)
+    _assert_fb_no_overlaps(dedup_boxes)
+    assert [b.text for b in dedup_boxes].count("м. Старокостянтинів") == 1
+
+    no_city = _weekly_payload()
+    for row in no_city["combined"]["by_okruh"]:
+        if row["okruh_id"] == "city_center":
+            row["okruh_id"] = "other_okruh"
+            row["okruh_name"] = "Інший старостинський округ"
+    no_city_boxes = fb_gfx.layout_facebook_weekly_card("okrugs", WEEKLY_PERIOD, no_city)
+    _assert_fb_no_overlaps(no_city_boxes)
+    assert not any(b.slot == "okrug_city_name" for b in no_city_boxes)

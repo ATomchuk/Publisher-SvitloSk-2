@@ -972,3 +972,59 @@ def test_series_stops_on_unknown_outcome_and_never_resends(tmp_path: Path) -> No
     assert outcome2.item_state == "unknown_outcome"
     assert tg2.calls == []
     assert alert2.messages == []
+
+
+def test_facebook_carousel_uploads_4_photos_and_creates_single_post(tmp_path: Path) -> None:
+    fb_imgs = (b"png-1", b"png-2", b"png-3", b"png-4")
+    mat = DigestMaterials(
+        title="title",
+        telegram_caption="tg",
+        facebook_text="fb carousel text",
+        image_png=PNG,
+        facebook_images=fb_imgs,
+    )
+    fb = FakeFacebook(post_ids=["fb-carousel-1"])
+    outcome, path = _apply(tmp_path, materials=mat, tg=None, fb=fb, alert=FakeAlert())
+
+    assert outcome.item_state == "published"
+    assert fb.uploads == list(fb_imgs)
+    assert fb.posts == [("fb carousel text", ["photo-1", "photo-2", "photo-3", "photo-4"])]
+    assert _record(path)["facebook"]["remote_id"] == "fb-carousel-1"
+
+
+def test_facebook_carousel_upload_failure_and_unknown_outcome(tmp_path: Path) -> None:
+    fb_imgs = (b"png-1", b"png-2", b"png-3", b"png-4")
+    mat = DigestMaterials(
+        title="title",
+        telegram_caption="tg",
+        facebook_text="fb carousel text",
+        image_png=PNG,
+        facebook_images=fb_imgs,
+    )
+
+    class FailOnThirdFacebook(FakeFacebook):
+        def __init__(self, error: Exception) -> None:
+            super().__init__()
+            self._error = error
+
+        def upload_unpublished_photo(self, image_bytes: bytes) -> str:
+            if len(self.uploads) == 2:
+                raise self._error
+            return super().upload_unpublished_photo(image_bytes)
+
+    fb_fail = FailOnThirdFacebook(FacebookApiError(500, "upload boom"))
+    outcome, _path = _apply(
+        tmp_path / "fail", materials=mat, tg=None, fb=fb_fail, alert=FakeAlert()
+    )
+    assert outcome.item_state == "partial"
+    assert outcome.channels["facebook"]["state"] == "failed"
+    assert fb_fail.posts == []
+
+    fb_unk = FailOnThirdFacebook(FacebookUnknownOutcome("upload timeout"))
+    outcome_unk, path_unk = _apply(
+        tmp_path / "unk", materials=mat, tg=None, fb=fb_unk, alert=FakeAlert()
+    )
+    assert outcome_unk.item_state == "unknown_outcome"
+    assert outcome_unk.channels["facebook"]["state"] == "unknown_outcome"
+    assert fb_unk.posts == []
+    assert _record(path_unk)["facebook"]["status"] == "unknown_outcome"

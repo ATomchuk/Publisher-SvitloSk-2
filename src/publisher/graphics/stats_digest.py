@@ -2216,7 +2216,7 @@ def _render_weekly_okrugs(
             comp_label,
             font=spec.fonts.semibold,
             size=24,
-            fill=theme.text_muted,
+            fill=theme.accent_num,
             slot="okrugs_comparison_label",
         )
         p.draw.line((label_end_x + 18, comp_div_y, right, comp_div_y), fill=theme.divider, width=2)

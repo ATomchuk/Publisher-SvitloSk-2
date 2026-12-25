@@ -1245,6 +1245,7 @@ def _weekly_series_gpv_caption(data: DigestData, period: str) -> str:
         notes.append(
             msg(
                 f"{base}.multi_subqueue_note",
+                subqueues_sum=format_int(sum(houses_by_sq.values())),
                 total=format_int(data.total_registry_houses),
             )
         )
@@ -1368,6 +1369,300 @@ def _build_weekly_telegram_posts(data: DigestData) -> tuple[WeeklyTelegramPostTe
             )
         posts.append(WeeklyTelegramPostText(slot=slot, caption=caption))
     return tuple(posts)
+
+
+def _facebook_weekly_text(data: DigestData) -> str:
+    """Build the unified plain-text Facebook post for the 4-square weekly carousel."""
+    period = period_label(data.kind, data.period)
+    base = "stats_digest.facebook.weekly_series"
+    tg_gpv = "stats_digest.telegram.weekly_series.gpv"
+    lines = [
+        msg(f"{base}.headline", period=period),
+        msg(f"{base}.community"),
+        "",
+    ]
+    totals = data.gpv_total_hours_by_subqueue or {}
+    is_zero_all = (
+        data.avg_hours_per_house == 0
+        and data.emergency.events_count == 0
+        and data.planned.events_count == 0
+        and data.gpv_avg_daily_hours == 0
+    )
+    if is_zero_all:
+        lines.append(msg(f"{base}.lead_zero", period=period))
+    else:
+        off_pct = min(100, max(0, round(data.avg_daily_hours / 24.0 * 100.0)))
+        light_pct = 100 - off_pct
+        lines.append(
+            msg(
+                f"{base}.lead",
+                avg_daily=format_duration_uk(data.avg_daily_hours),
+                avg_week=format_duration_uk(data.avg_hours_per_house),
+                light_pct=light_pct,
+            )
+        )
+
+    # Slide 2: hourly outage schedule (written out in full, never abbreviated).
+    lines.extend(["", msg(f"{base}.gpv_title")])
+    is_zero_gpv = data.gpv_avg_daily_hours == 0 and all(val == 0 for val in totals.values())
+    houses_by_sq = data.gpv_houses_by_subqueue
+    if is_zero_gpv:
+        lines.append(msg(f"{base}.gpv_zero", period=period))
+    else:
+        gpv_houses = data.gpv_affected_houses
+        total_houses = (
+            gpv_houses if gpv_houses is not None and gpv_houses > 0 else data.total_registry_houses
+        )
+        if data.gpv_avg_hours_per_house is not None:
+            gpv_week_hours = data.gpv_avg_hours_per_house
+            gpv_daily_hours = gpv_week_hours / data.expected_days if data.expected_days else 0.0
+        else:
+            gpv_daily_hours = data.gpv_avg_daily_hours
+            gpv_week_hours = gpv_daily_hours * data.expected_days
+        lines.append(
+            msg(
+                f"{base}.gpv_addresses",
+                total_houses=plural_houses(total_houses),
+                gpv_daily=format_duration_uk(gpv_daily_hours),
+                gpv_week=format_duration_uk(gpv_week_hours),
+            )
+        )
+        sq_values = [(sq, totals[sq]) for sq in SUBQUEUE_ORDER if sq in totals]
+        if sq_values:
+            min_hours = min(val for _, val in sq_values)
+            max_hours = max(val for _, val in sq_values)
+            min_sqs = [sq for sq, val in sq_values if val == min_hours]
+            max_sqs = [sq for sq, val in sq_values if val == max_hours]
+
+            def _houses_label(sqs: list[str]) -> str | None:
+                if houses_by_sq is None or not all(sq in houses_by_sq for sq in sqs):
+                    return None
+                if len(sqs) == 1:
+                    return plural_houses(houses_by_sq[sqs[0]])
+                return (
+                    _join_uk([format_int(houses_by_sq[sq]) for sq in sqs])
+                    + " "
+                    + plural_word("houses", houses_by_sq[sqs[-1]])
+                )
+
+            min_h_label = _houses_label(min_sqs)
+            min_suffix = msg(f"{tg_gpv}.houses_paren", houses=min_h_label) if min_h_label else ""
+            if len(min_sqs) == 1:
+                lines.append(
+                    msg(
+                        f"{base}.gpv_min_single",
+                        subqueue=min_sqs[0],
+                        hours=format_duration_uk(min_hours),
+                        houses_suffix=min_suffix,
+                    )
+                )
+            else:
+                lines.append(
+                    msg(
+                        f"{base}.gpv_min_tie",
+                        subqueues=_join_uk(min_sqs),
+                        hours=format_duration_uk(min_hours),
+                        houses_suffix=min_suffix,
+                    )
+                )
+
+            max_h_label = _houses_label(max_sqs)
+            diff = max_hours - min_hours
+            if max_h_label and diff > 0:
+                meta_suffix = msg(
+                    f"{tg_gpv}.houses_diff_paren",
+                    houses=max_h_label,
+                    diff=format_duration_uk(diff),
+                )
+            elif max_h_label:
+                meta_suffix = msg(f"{tg_gpv}.houses_paren", houses=max_h_label)
+            elif diff > 0:
+                meta_suffix = msg(f"{tg_gpv}.diff_only_paren", diff=format_duration_uk(diff))
+            else:
+                meta_suffix = ""
+            if len(max_sqs) == 1:
+                lines.append(
+                    msg(
+                        f"{base}.gpv_max_single",
+                        subqueue=max_sqs[0],
+                        hours=format_duration_uk(max_hours),
+                        meta_suffix=meta_suffix,
+                    )
+                )
+            else:
+                lines.append(
+                    msg(
+                        f"{base}.gpv_max_tie",
+                        subqueues=_join_uk(max_sqs),
+                        hours=format_duration_uk(max_hours),
+                        meta_suffix=meta_suffix,
+                    )
+                )
+
+        if data.gpv_peak_day is not None:
+            peak_day_data = next(
+                (item for item in data.gpv_days if item.day == data.gpv_peak_day),
+                None,
+            )
+            peak_label = day_month_label(data.gpv_peak_day)
+            if peak_day_data is not None and peak_day_data.hours_by_subqueue:
+                p_vals = list(peak_day_data.hours_by_subqueue.values())
+                p_min, p_max = min(p_vals), max(p_vals)
+                if p_min == p_max:
+                    lines.append(
+                        msg(
+                            f"{base}.gpv_peak_equal",
+                            day=peak_label,
+                            hours=format_duration_uk(p_max),
+                        )
+                    )
+                else:
+                    lines.append(
+                        msg(
+                            f"{base}.gpv_peak_range",
+                            day=peak_label,
+                            min_h=format_compact_hours(p_min),
+                            max_h=format_compact_hours(p_max),
+                        )
+                    )
+            elif data.gpv_peak_hours is not None:
+                lines.append(
+                    msg(
+                        f"{base}.gpv_peak_avg",
+                        day=peak_label,
+                        avg=format_duration_uk(data.gpv_peak_hours),
+                    )
+                )
+
+    # Slide 3: emergency & planned outages.
+    lines.extend(["", msg(f"{base}.outages_title")])
+    has_outages = data.emergency.events_count > 0 or data.planned.events_count > 0
+    for section, line_key, zero_key in (
+        (data.emergency, f"{base}.emergency_line", f"{base}.emergency_zero"),
+        (data.planned, f"{base}.planned_line", f"{base}.planned_zero"),
+    ):
+        if section.events_count == 0:
+            lines.append(msg(zero_key))
+            continue
+        top = section.top_settlements[:4]
+        top_suffix = ""
+        if top:
+            items = ", ".join(
+                msg(
+                    f"{base}.settlement_item",
+                    name=item.settlement,
+                    events=plural_events(item.events_count),
+                )
+                for item in top
+            )
+            top_suffix = msg(f"{base}.top_settlements_suffix", count=len(top), items=items)
+        lines.append(
+            msg(
+                line_key,
+                events=plural_events(section.events_count),
+                settlements=plural_settlements(section.affected_settlements),
+                houses=plural_houses(section.unique_houses),
+                pct=format_pct(section.affected_pct),
+                avg=format_duration_uk(section.avg_hours_per_house),
+                peak=_day_or_dash(section.peak_day),
+                top_suffix=top_suffix,
+            )
+        )
+
+    # Slide 4: okrugs.
+    lines.extend(["", msg(f"{base}.okrugs_title")])
+    if not data.okrugs or all(item.avg_hours_per_house == 0 for item in data.okrugs):
+        lines.append(msg(f"{base}.okrugs_zero", period=period))
+    else:
+        city = next((item for item in data.okrugs if item.okrug_id == "city_center"), None)
+        starostyn = [item for item in data.okrugs if item.okrug_id != "city_center"]
+        top_starostyn = starostyn[:3]
+        if city is not None:
+            city_daily = (
+                city.avg_hours_per_house / data.expected_days if data.expected_days else 0.0
+            )
+            lines.append(
+                msg(
+                    f"{base}.okrug_city_line",
+                    name=city.name,
+                    houses=plural_houses(city.total_houses),
+                    duration=format_duration_uk(city.avg_hours_per_house),
+                    daily=format_duration_uk(city_daily),
+                )
+            )
+        if top_starostyn:
+            top_items = ", ".join(
+                msg(
+                    f"{base}.okrug_top_item",
+                    name=item.name,
+                    duration=format_duration_uk(item.avg_hours_per_house),
+                )
+                for item in top_starostyn
+            )
+            lines.append(msg(f"{base}.okrug_top_line", items=top_items))
+        lightest_starostyn = (
+            min(
+                starostyn,
+                key=lambda item: (item.avg_hours_per_house, item.total_houses, item.name),
+            )
+            if starostyn
+            else None
+        )
+        show_lightest = lightest_starostyn is not None and (
+            len(starostyn) > 3 or lightest_starostyn not in top_starostyn
+        )
+        if show_lightest:
+            overall_lightest = min(
+                data.okrugs,
+                key=lambda item: (item.avg_hours_per_house, item.total_houses, item.name),
+            )
+            diff = data.okrugs[0].avg_hours_per_house - overall_lightest.avg_hours_per_house
+            if diff > 0:
+                lines.append(
+                    msg(
+                        f"{base}.okrug_lightest_line",
+                        name=overall_lightest.name,
+                        duration=format_duration_uk(overall_lightest.avg_hours_per_house),
+                        diff=format_duration_uk(diff),
+                    )
+                )
+            else:
+                lines.append(
+                    msg(
+                        f"{base}.okrug_lightest_equal",
+                        name=overall_lightest.name,
+                        duration=format_duration_uk(overall_lightest.avg_hours_per_house),
+                    )
+                )
+
+    # Methodology & conditional M1 multi-subqueue note.
+    note_parts = [
+        msg(f"{base}.methodology_note" if has_outages else f"{base}.methodology_note_gpv_only")
+    ]
+    if (
+        not is_zero_gpv
+        and houses_by_sq is not None
+        and data.total_registry_houses > 0
+        and sum(houses_by_sq.values()) > data.total_registry_houses
+    ):
+        note_parts.append(
+            msg(
+                f"{base}.gpv_multi_subqueue_note",
+                subqueues_sum=format_int(sum(houses_by_sq.values())),
+                total=format_int(data.total_registry_houses),
+            )
+        )
+    lines.extend(["", " ".join(note_parts), "", msg(f"{base}.footer")])
+    url = load_qr_url()
+    if url:
+        lines.append(msg("stats_digest.facebook.link", url=url))
+    return "\n".join(lines)
+
+
+def build_facebook_weekly_text(period: str, payload: Mapping[str, Any]) -> str:
+    """Build the unified plain-text Facebook post for the 4-square weekly carousel."""
+    data = extract_digest_data("weekly", period, payload)
+    return _facebook_weekly_text(data)
 
 
 def build_weekly_telegram_posts(

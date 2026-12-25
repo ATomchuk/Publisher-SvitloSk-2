@@ -859,6 +859,7 @@ def test_no_cyrillic_string_literals_in_digest_modules() -> None:
     for relative in (
         "src/publisher/stats_digest_materials.py",
         "src/publisher/graphics/stats_digest.py",
+        "src/publisher/graphics/stats_digest_facebook.py",
     ):
         tree = ast.parse((ROOT / relative).read_text(encoding="utf-8"))
         docstrings: set[int] = set()
@@ -930,22 +931,27 @@ def test_weekly_telegram_4post_series_w51_content_and_limits() -> None:
         assert "будинко-год" not in post.caption.lower()
 
     summary, gpv, outages, okrugs = (post.caption for post in posts)
-    # Post 1: summary
+    for caption in (summary, gpv, outages, okrugs):
+        assert "гпв" not in caption.lower()
+
+    # Post 1: summary (Variant A overlap wording)
     assert "7 год 30 хв на добу" in summary
     assert "52 год 30 хв за тиждень" in summary
     assert "<blockquote>" in summary
     assert "Хмельницькобленерго" in summary
+    assert "якщо різні відключення збігалися в часі, ці години враховано один раз" in summary
     assert "2. графік погодинних відключень" in summary
     assert "3. аварійні та планові відключення" in summary
     assert "4. округи з найбільшими відключеннями" in summary
 
-    # Post 2: gpv (real houses_by_subqueue sum=14920 > 14884 -> multi-subqueue note)
+    # Post 2: gpv (Variant M1 exact sum=14920 > 14884)
     assert "фактичн" not in gpv.lower()
     assert "Хмельницькобленерго" in gpv
     assert "3.2" in gpv and "41 год" in gpv and "1 120 будинків" in gpv
     assert "6.1" in gpv and "59 год" in gpv and "1 340 будинків" in gpv
     assert "17 грудня" in gpv and "10" in gpv and "16 год" in gpv
-    assert "двох або більше підчерг" in gpv
+    assert "сума по 12 підчергах (14 920)" in gpv
+    assert "(14 884)" in gpv
     assert "<blockquote>" in gpv
 
     # Post 3: outages (top-4 settlements with events count)
@@ -1068,3 +1074,111 @@ def test_weekly_telegram_series_zero_week_all_4_posts() -> None:
     assert "не застосовувався" in posts[1].caption
     assert "за тиждень не зафіксовано" in posts[2].caption
     assert "у жодному з округів громади" in posts[3].caption
+
+
+# ---------------------------------------------------------------------------
+# Weekly Facebook unified carousel text
+# ---------------------------------------------------------------------------
+
+
+def test_facebook_weekly_text_w51_plain_no_gpv_variant_a_and_m1() -> None:
+    from publisher.stats_digest_materials import build_facebook_weekly_text
+
+    text = build_facebook_weekly_text(WEEKLY_PERIOD, _weekly_payload())
+    assert "<" not in text and ">" not in text
+    assert "гпв" not in text.lower()
+    assert "фактичн" not in text.lower()
+    assert "будинко-год" not in text.lower()
+    assert "2️⃣" not in text and "3️⃣" not in text and "4️⃣" not in text
+    for fragment in (
+        "Статистика електропостачання за тиждень · 14–20 грудня 2026",
+        "Старокостянтинівська міська територіальна громада",
+        "якщо різні відключення збігалися в часі, ці години враховано один раз",
+        "Графік погодинних відключень (слайд 2):",
+        "3.2 — 41 год за тиждень (1 120 будинків)",
+        "6.1 — 59 год за тиждень (1 340 будинків; різниця — 18 год)",
+        "17 грудня — від 10 до 16 год",
+        "Аварійні та планові відключення (слайд 3):",
+        "м. Старокостянтинів (7 подій)",
+        "с. Пашківці (4 події)",
+        "Округи громади (слайд 4):",
+        "м. Старокостянтинів (6 277 будинків): 52 год за тиждень",
+        "Самчиківський старостинський округ — 47 год 30 хв (різниця з найважчим округом — 19 год)",
+        "сума по 12 підчергах (14 920) перевищує загальну кількість адрес у громаді (14 884)",
+        "Джерело: аналітика SvitloSk",
+        APP_URL,
+    ):
+        assert fragment in text, fragment
+
+
+def test_facebook_weekly_text_frozen_archive_ties_and_zero_week() -> None:
+    from publisher.stats_digest_materials import build_facebook_weekly_text
+
+    # Frozen pre-1.3 archive: no M1 note, uses peak_avg fallback.
+    frozen = _weekly_payload()
+    frozen["gpv"].pop("houses_by_subqueue", None)
+    for day_row in frozen["gpv"]["days"]:
+        day_row.pop("hours_by_subqueue", None)
+    frozen_text = build_facebook_weekly_text(WEEKLY_PERIOD, frozen)
+    assert "двох або більше підчерг" not in frozen_text
+    assert "у середньому 13 год 18 хв на будинок" in frozen_text
+    assert "гпв" not in frozen_text.lower()
+
+    # Ties + equal sum (no multi-subqueue note).
+    ties = _weekly_payload()
+    ties["gpv"]["total_hours_by_subqueue"]["2.2"] = 41.0
+    ties["gpv"]["total_hours_by_subqueue"]["1.2"] = 59.0
+    ties["gpv"]["days"][0]["hours_by_subqueue"]["2.2"] -= 1.0
+    ties["gpv"]["days"][0]["hours_by_subqueue"]["1.2"] += 1.0
+    base = 14884 // 12
+    rem = 14884 - base * 12
+    ties["gpv"]["houses_by_subqueue"] = {
+        sq: base + (1 if idx < rem else 0)
+        for idx, sq in enumerate(ties["gpv"]["total_hours_by_subqueue"])
+    }
+    ties_text = build_facebook_weekly_text(WEEKLY_PERIOD, ties)
+    assert "підчерги 2.2 і 3.2" in ties_text
+    assert "підчерги 1.2 і 6.1" in ties_text
+    assert "двох або більше підчерг" not in ties_text
+
+    # Zero week.
+    zero = _weekly_payload()
+    for sec in ("emergency", "planned"):
+        zero[sec].update(
+            events_count=0,
+            affected_settlements=0,
+            unique_houses_week=0,
+            affected_addresses_pct=0.0,
+            total_house_hours=0.0,
+            avg_hours_per_affected_house=0.0,
+            peak_day=None,
+            top_settlements=[],
+        )
+    zero["gpv"].update(
+        avg_daily_outage_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+        total_house_hours=0.0,
+        total_hours_by_subqueue={sq: 0.0 for sq in zero["gpv"]["total_hours_by_subqueue"]},
+    )
+    for day_row in zero["gpv"]["days"]:
+        day_row["avg_outage_hours"] = 0.0
+        day_row["hours_by_subqueue"] = {sq: 0.0 for sq in day_row["hours_by_subqueue"]}
+    zero["combined"].update(
+        affected_houses_week=0,
+        affected_addresses_pct=0.0,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+    )
+    for row in zero["combined"]["by_okruh"]:
+        row.update(
+            affected_houses=0,
+            affected_addresses_pct=0.0,
+            total_house_hours=0.0,
+            avg_hours_per_house=0.0,
+        )
+    zero_text = build_facebook_weekly_text(WEEKLY_PERIOD, zero)
+    assert "відключень електроенергії не зафіксовано" in zero_text
+    assert "не застосовувався" in zero_text
+    assert "Аварійні: за тиждень не зафіксовано." in zero_text
+    assert "Планові: за тиждень не зафіксовано." in zero_text
+    assert "у жодному з округів громади" in zero_text

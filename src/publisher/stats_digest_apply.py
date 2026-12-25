@@ -85,6 +85,7 @@ class DigestMaterials:
     facebook_text: str
     image_png: bytes
     telegram_series: tuple[TelegramPostMaterial, ...] = ()
+    facebook_images: tuple[bytes, ...] = ()
 
 
 @dataclass
@@ -512,9 +513,10 @@ def _publish_to_channel(
     """
     if target == "telegram":
         return _publish_telegram_photo(client, materials.image_png, materials.telegram_caption)
+    fb_images = materials.facebook_images if materials.facebook_images else (materials.image_png,)
     try:
-        photo_id = client.upload_unpublished_photo(materials.image_png)
-        remote_id: Any = client.create_post(materials.facebook_text, [photo_id])
+        photo_ids = [client.upload_unpublished_photo(img) for img in fb_images]
+        remote_id: Any = client.create_post(materials.facebook_text, photo_ids)
     except FacebookUnknownOutcome as exc:
         return UNKNOWN_OUTCOME, None, str(exc) or exc.__class__.__name__
     except Exception as exc:  # noqa: BLE001 - definitive channel failure is reportable

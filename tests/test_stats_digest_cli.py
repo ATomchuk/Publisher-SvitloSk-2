@@ -579,7 +579,8 @@ def test_cli_live_run_builds_clients_from_env_and_publishes(
     facebook_client = facebook_clients[0]
     assert len(post_client.photos) == 4 and post_client.messages == []
     assert post_client.photo_silent == [False, True, True, True]
-    assert len(facebook_client.uploads) == 1 and len(facebook_client.posts) == 1
+    assert len(facebook_client.uploads) == 4 and len(facebook_client.posts) == 1
+    assert facebook_client.posts[0][1] == ["photo-1", "photo-2", "photo-3", "photo-4"]
     assert alert_client.messages == []
 
     # State written to <state-dir>/digest-state.json; default report next to it.

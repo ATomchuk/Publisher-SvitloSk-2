@@ -39,6 +39,7 @@ from publisher.stats_digest_runner import (
 )
 from publisher.stats_source import StatsSource
 from publisher.telegram_client import TelegramUnknownOutcome
+from publisher.telegram_materials import visible_len
 from publisher.timectx import KYIV, iso
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -382,18 +383,22 @@ def test_weekly_publish_inside_window_writes_state_and_default_report(tmp_path: 
     assert item["state_changed"] is True
     assert item["image_out"] is None
 
-    # Telegram: 4 dark-graphite photo posts (posts 2-4 silent); Facebook: 1 transitional card.
+    # Telegram: 4 dark-graphite photo posts (posts 2-4 silent); Facebook: 4-square carousel.
     assert len(tg.photos) == 4
     assert tg.photo_silent == [False, True, True, True]
     for image_bytes, caption in tg.photos:
         assert image_bytes.startswith(b"\x89PNG\r\n\x1a\n")
-        assert caption.strip() and len(caption) <= 1024
+        assert caption.strip() and visible_len(caption) <= 1024
     assert tg.messages == []
-    assert len(fb.uploads) == 1
-    assert fb.uploads[0].startswith(b"\x89PNG\r\n\x1a\n")
+    assert len(fb.uploads) == 4
+    for uploaded in fb.uploads:
+        assert uploaded.startswith(b"\x89PNG\r\n\x1a\n")
+        with Image.open(io.BytesIO(uploaded)) as img:
+            assert img.size == (1440, 1440)
     assert len(fb.posts) == 1
-    assert fb.posts[0][1] == ["photo-1"]
+    assert fb.posts[0][1] == ["photo-1", "photo-2", "photo-3", "photo-4"]
     assert fb.posts[0][0].strip()
+    assert "гпв" not in fb.posts[0][0].lower()
     assert alert.messages == []
 
     state = load_digest_state(state_dir / "digest-state.json")
@@ -1656,7 +1661,7 @@ def test_partial_channel_failure_catches_up_only_missing_channel(tmp_path: Path)
     assert item["state"] == "partial"
     assert item["channels"]["telegram"]["state"] == "published"
     assert item["channels"]["facebook"]["state"] == "failed"
-    assert len(tg.photos) == 4 and len(fb_bad.uploads) == 1 and fb_bad.posts == []
+    assert len(tg.photos) == 4 and len(fb_bad.uploads) == 4 and fb_bad.posts == []
     assert len(alert.messages) == 1
     assert "facebook" in alert.messages[0]
     state = load_digest_state(state_file)
@@ -1684,7 +1689,7 @@ def test_partial_channel_failure_catches_up_only_missing_channel(tmp_path: Path)
     assert caught_up.report["result"] == "ok"
     assert _item(caught_up)["state"] == "published"
     assert tg2.photos == []
-    assert len(fb2.uploads) == 1 and len(fb2.posts) == 1
+    assert len(fb2.uploads) == 4 and len(fb2.posts) == 1
     assert alert2.messages == []
     state = load_digest_state(state_file)
     record = state["publications"][0]

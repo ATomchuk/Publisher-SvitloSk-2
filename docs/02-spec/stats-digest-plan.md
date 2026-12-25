@@ -1,6 +1,6 @@
 # Статистичні дайджести (`stats_digest`)
 
-> **Статус:** `implemented` · **Рішення:** ухвалено власником 2026-12-21 · **Оновлено:** 2026-12-24 · **Стан:** реалізовано 2026-12-22/23 + тижнева серія Telegram із 4 безрамкових темних постів (Варіант С2, `THEME_DARK_TG`, `data_contract 1.3`) реалізовано 2026-12-24; Facebook тимчасово лишається на 1-картковій публікації (1-А)
+> **Статус:** `implemented` · **Рішення:** ухвалено власником 2026-12-21 · **Оновлено:** 2026-12-25 · **Стан:** реалізовано 2026-12-22/23 + тижнева серія Telegram із 4 безрамкових темних постів (Варіант С2, `THEME_DARK_TG`, `data_contract 1.3`) реалізовано 2026-12-24 + тижнева карусель Facebook із 4 квадратних карток 1440×1440 (`THEME_LIGHT_FB`, «Швейцарська типографіка») і крос-канальні правки текстів реалізовано 2026-12-25
 
 Це нормативна специфікація **модуля статистичних дайджестів** у
 `Publisher-SvitloSk-2`: тижневий і місячний випуски в наявних каналах Telegram і
@@ -30,7 +30,10 @@ Facebook. Історія рішень і етапів — у розділі [13]
 
 - щотижневий дайджест за завершений ISO-тиждень (Пн–Нд);
 - щомісячний дайджест за завершений календарний місяць;
-- одна спільна картинка 1080×1350 для Telegram і Facebook на випуск;
+- тижневий дайджест: 4 окремі безрамкові картки `THEME_DARK_TG` у Telegram
+  (Варіант С2) і 4 квадратні картки 1440×1440 `THEME_LIGHT_FB` у єдиній
+  каруселі Facebook; місячний дайджест лишається на одній спільній картці
+  1080×1350;
 - різні підписи: короткий для Telegram, розширений для Facebook;
 - суворий гейт якості, ідемпотентність і журнал публікацій;
 - окремий workflow `stats-digest.yml` із ручним запуском і зовнішнім тригером
@@ -138,7 +141,8 @@ Publisher-SvitloSk-2
 | `src/publisher/stats_digest_runner.py` | оркестрація: період, вікно/доганяння, гейт, тексти, картка, виклик apply, звіт, коди виходу | ✅ |
 | `src/publisher/stats_digest_apply.py` | публікація в наявні клієнти, часткова публікація по каналах, `unknown_outcome`, `post_publish_changes`, `--replace` | ✅ |
 | `src/publisher/stats_digest_materials.py` | підписи Telegram і Facebook із `messages/uk.yml`, українські числа | ✅ |
-| [`src/publisher/graphics/stats_digest.py`](../../src/publisher/graphics/stats_digest.py) | детермінована картка 1080×1350 (Pillow), PNG-байти | ✅ |
+| [`src/publisher/graphics/stats_digest.py`](../../src/publisher/graphics/stats_digest.py) | детермінована картка 1080×1350 (місячний) і 4 безрамкові картки `THEME_DARK_TG` (тижневий Telegram), Pillow | ✅ |
+| [`src/publisher/graphics/stats_digest_facebook.py`](../../src/publisher/graphics/stats_digest_facebook.py) | 4 квадратні картки 1440×1440 `THEME_LIGHT_FB` («Швейцарська типографіка») для тижневої каруселі Facebook, Pillow | ✅ |
 | [`src/publisher/cli.py`](../../src/publisher/cli.py) | підкоманда `stats-digest` | ✅ |
 | `schemas/DIGEST_STATE_v1.schema.json` | схема журналу публікацій дайджестів | ✅ |
 | `.github/workflows/stats-digest.yml` | ручний запуск + резервний розклад; коміт лише гілки `state` | ✅ |
@@ -499,19 +503,32 @@ Facebook-клієнта) дає елемент `failed` з `error: "no_channels"
   `skipped_before_bootstrap`, exit 0; живий W51 — runs `51320289780` (partial
   Telegram), `51321198726` (catch-up success), `51321854880` (`already_published`).
 
-- **Тижнева серія Telegram (Варіант С2, 2026-12-24):** для `kind="weekly"` у
-  Telegram публікуються 4 окремі безрамкові картки `THEME_DARK_TG` (`#1E293B`,
-  чистий силует лампочки з `design/assets/etalon-bulb-path.svg` без фону,
-  футер `Джерело: аналітика SvitloSk` + `1 / 4`…`4 / 4`) у суворому порядку
-  `summary → gpv → outages → okrugs` (`disable_notification=true` для постів
-  2–4, без `reply_to_message_id`, зупинка при `failed`/`unknown_outcome` на
-  будь-якому слоті). Журнал `DIGEST_STATE_v1` розширено зворотно-сумісним
-  `telegramSeriesResult` (`posts: {summary, gpv, outages, okrugs}`).
-  Підписи живуть у `messages/uk.yml` (`stats_digest.telegram.weekly_series.*`,
-  `<blockquote>`, `2./3./4.`, без слова «фактичні» щодо ГПВ, без посилання у
-  Пості 4). Facebook тимчасово лишається на чинному 1-картковому рендерері
-  (1-А); перехід Facebook на 4-карткову світлу карусель `THEME_LIGHT_FB`
-  (`#F6F2EA`) винесено в окрему фазу. Місячний дайджест не змінювався.
+- **Тижнева серія Telegram і карусель Facebook (2026-12-24/25):**
+  - Telegram (`kind="weekly"`): 4 окремі безрамкові картки `THEME_DARK_TG`
+    (`#1E293B`, чистий силует лампочки з `design/assets/etalon-bulb-path.svg`
+    без фону, футер `Джерело: аналітика SvitloSk` + `1 / 4`…`4 / 4`) у суворому
+    порядку `summary → gpv → outages → okrugs` (`disable_notification=true` для
+    постів 2–4, без `reply_to_message_id`, зупинка при `failed`/`unknown_outcome`
+    на будь-якому слоті). Журнал `DIGEST_STATE_v1` розширено зворотно-сумісним
+    `telegramSeriesResult` (`posts: {summary, gpv, outages, okrugs}`).
+  - Facebook (`kind="weekly"`): окремий pure-Pillow рендерер
+    [`src/publisher/graphics/stats_digest_facebook.py`](../../src/publisher/graphics/stats_digest_facebook.py)
+    на 4 квадратні картки `1440×1440` (`THEME_LIGHT_FB`, `#F6F2EA`, «Швейцарська
+    типографіка»): слайд 1 із 3 компактними тизерами (`02 · ГРАФІК`, `03 · ПОДІЇ`,
+    `04 · ОКРУГИ`), слайд 2 зі світлою тепловою матрицею 12×7, слайд 3 із
+    горизонтальними смугами та підсіткою топ-4 н.п. 2×2, слайд 4 «місто першим →
+    старостинські округи → помаранчевий розділювач `найменше без світла`». Усі 4
+    фото завантажуються через `upload_unpublished_photo` і публікуються одним
+    `create_post(message, [id1..id4])` без змін схеми `DIGEST_STATE_v1`.
+  - Крос-канальні правила тижневих текстів (`messages/uk.yml`, без HTML у
+    Facebook, без абревіатури «ГПВ» — повна форма «графік погодинних
+    відключень», без слова «фактичні» щодо графіків обленерго): формулювання
+    перетину Варіант А («якщо різні відключення збігалися в часі, ці години
+    враховано один раз»), умовна примітка Варіант М1 із точною сумою адрес по 12
+    підчергах, помаранчевий підпис `найменше без світла` на обох каналах
+    (`#FF8A3D` у Telegram, `#C24D0D` у Facebook). Посилання на застосунок
+    залишено у Facebook і прибрано в Telegram Пості 4. Місячний дайджест не
+    змінювався.
 
 **Що ще не зроблено (не вважати виконаним):**
 
