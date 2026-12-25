@@ -5,87 +5,8 @@
   },
   "days": [
     {
-      "date": "2026-12-25",
-      "label": "today",
-      "localities": [
-        {
-          "events": [
-            {
-              "end_time": "24:00",
-              "ends_after_day": true,
-              "ends_at": "2026-12-26T17:30:00+02:00",
-              "id": "em-UA68040390240069418-20261225T1915-02ecdf",
-              "start_time": "19:15",
-              "starts_at": "2026-12-25T19:15:00+02:00",
-              "starts_before_day": false,
-              "state": "active",
-              "streets": [
-                "вул. Дружби",
-                "вул. Європейська",
-                "вул. Загірнянська",
-                "пров. Праці"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            },
-            {
-              "end_time": "24:00",
-              "ends_after_day": true,
-              "ends_at": "2026-12-26T03:17:00+02:00",
-              "id": "em-UA68040390240069418-20261225T2117-02ecdf",
-              "start_time": "21:17",
-              "starts_at": "2026-12-25T21:17:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Дружби",
-                "вул. Європейська",
-                "вул. Загірнянська",
-                "пров. Праці"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390240069418",
-          "name": "с. Загірне",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "16:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-25T16:00:00+02:00",
-              "id": "pl-UA68040390390071245-20261225T0900-556778",
-              "start_time": "09:00",
-              "starts_at": "2026-12-25T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "completed",
-              "streets": [
-                "вул. Діброва",
-                "вул. Кооперативна",
-                "вул. Лісова",
-                "вул. Молодіжна",
-                "вул. Перемоги",
-                "вул. Сковороди",
-                "вул. Ясельна",
-                "пров. Свободи"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            }
-          ],
-          "id": "UA68040390390071245",
-          "name": "с. Малий Чернятин",
-          "type": "starostynskyi_okrug"
-        }
-      ],
-      "status": "ready"
-    },
-    {
       "date": "2026-12-26",
-      "label": "tomorrow",
+      "label": "today",
       "localities": [
         {
           "events": [
@@ -132,11 +53,17 @@
         }
       ],
       "status": "ready"
+    },
+    {
+      "date": "2026-12-27",
+      "label": "tomorrow",
+      "localities": [],
+      "status": "waiting"
     }
   ],
   "kind": "svitlosk.daily",
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-25T22:02:54.650813+02:00"
+  "updated_at": "2026-12-26T00:03:58.236302+02:00"
 }
