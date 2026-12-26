@@ -1,0 +1,173 @@
+{
+  "date": "2026-12-26",
+  "entries": [
+    {
+      "category": "emergency",
+      "date": "2026-12-26",
+      "event": {
+        "addresses": [
+          {
+            "address_status": "verified",
+            "houses": [
+              "4",
+              "7",
+              "8",
+              "16",
+              "18",
+              "19",
+              "21",
+              "32",
+              "36",
+              "45"
+            ],
+            "houses_display": "4, 7, 8, 16, 18, 19, 21, 32, 36, 45",
+            "street": "вул. Європейська"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "1/1",
+              "17",
+              "19",
+              "23",
+              "25",
+              "28",
+              "36",
+              "37",
+              "69",
+              "78",
+              "79",
+              "83",
+              "85"
+            ],
+            "houses_display": "1, 1/1, 17, 19, 23, 25, 28, 36, 37, 69, 78, 79, 83, 85",
+            "street": "вул. Дружби"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "3",
+              "5",
+              "17"
+            ],
+            "houses_display": "3, 5, 17",
+            "street": "вул. Загірнянська"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1"
+            ],
+            "houses_display": "1",
+            "street": "пров. Праці"
+          }
+        ],
+        "ends_at": "2026-12-26T22:00:00+02:00",
+        "event_id": "em-UA68040390240069418-20261225T1915-02ecdf",
+        "event_uid": "em-UA68040390240069418-20261225T1915-02ecdf",
+        "is_overdue": false,
+        "kind": "emergency",
+        "resolved_at": "2026-12-26T21:32:32+02:00",
+        "starts_at": "2026-12-25T19:15:00+02:00",
+        "state": "restored",
+        "territory": {
+          "community_id": "UA68040390000011141",
+          "okrug_id": "baglaivskyi",
+          "okrug_name": "Баглаївський старостинський округ",
+          "settlement": "с. Загірне",
+          "settlement_id": "UA68040390240069418",
+          "unit_type": "starostynskyi_okrug"
+        }
+      },
+      "event_uid": "em-UA68040390240069418-20261225T1915-02ecdf",
+      "first_seen_at": "2026-12-25T22:02:54.650813+02:00",
+      "last_seen_at": "2026-12-26T23:33:11.698410+02:00"
+    },
+    {
+      "category": "emergency",
+      "date": "2026-12-26",
+      "event": {
+        "addresses": [
+          {
+            "address_status": "verified",
+            "houses": [
+              "4",
+              "7",
+              "8",
+              "16",
+              "18",
+              "19",
+              "21",
+              "32",
+              "36",
+              "45"
+            ],
+            "houses_display": "4, 7, 8, 16, 18, 19, 21, 32, 36, 45",
+            "street": "вул. Європейська"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "1/1",
+              "17",
+              "19",
+              "23",
+              "25",
+              "28",
+              "36",
+              "37",
+              "69",
+              "78",
+              "79",
+              "83",
+              "85"
+            ],
+            "houses_display": "1, 1/1, 17, 19, 23, 25, 28, 36, 37, 69, 78, 79, 83, 85",
+            "street": "вул. Дружби"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "3",
+              "5",
+              "17"
+            ],
+            "houses_display": "3, 5, 17",
+            "street": "вул. Загірнянська"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1"
+            ],
+            "houses_display": "1",
+            "street": "пров. Праці"
+          }
+        ],
+        "ends_at": "2026-12-26T03:17:00+02:00",
+        "event_id": "em-UA68040390240069418-20261225T2117-02ecdf",
+        "event_uid": "em-UA68040390240069418-20261225T2117-02ecdf",
+        "is_overdue": false,
+        "kind": "emergency",
+        "resolved_at": "2026-12-25T22:02:32+02:00",
+        "starts_at": "2026-12-25T21:17:00+02:00",
+        "state": "restored",
+        "territory": {
+          "community_id": "UA68040390000011141",
+          "okrug_id": "baglaivskyi",
+          "okrug_name": "Баглаївський старостинський округ",
+          "settlement": "с. Загірне",
+          "settlement_id": "UA68040390240069418",
+          "unit_type": "starostynskyi_okrug"
+        }
+      },
+      "event_uid": "em-UA68040390240069418-20261225T2117-02ecdf",
+      "first_seen_at": "2026-12-25T21:33:10.500137+02:00",
+      "last_seen_at": "2026-12-26T23:33:11.698410+02:00"
+    }
+  ],
+  "kind": "svitlosk.journal",
+  "schema_version": 1
+}
