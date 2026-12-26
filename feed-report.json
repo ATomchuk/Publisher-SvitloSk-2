@@ -9,7 +9,7 @@
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "6ff73e7b309d35d184d90e0eefb88bbb317a5c9350f74d455f034e73c3aec3df",
+      "sha256": "46d261142bb1818f7424b3d143bc9e55ee204219cd5c3564316b7de4b9b29b5d",
       "status": "ok"
     },
     "emergency/tomorrow": {
@@ -41,7 +41,7 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-26T08:05:53.583182+02:00",
+  "finished_at": "2026-12-26T08:33:07.294906+02:00",
   "frozen_materials": [],
   "mode": "feed-only",
   "outputs": {
@@ -54,8 +54,8 @@
     "feed": {
       "created": 0,
       "deleted": 0,
-      "edited": 0,
-      "skipped": 1
+      "edited": 1,
+      "skipped": 0
     },
     "telegram": {
       "created": 0,
@@ -65,8 +65,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20261226T060553Z-f300d789",
-  "started_at": "2026-12-26T08:05:53.582739+02:00",
+  "run_id": "20261226T063307Z-7ae9965b",
+  "started_at": "2026-12-26T08:33:07.294458+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",
