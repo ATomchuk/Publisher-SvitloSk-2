@@ -2069,6 +2069,135 @@ def test_runner_ambiguous_create_post_500_is_unknown_and_never_retried(tmp_path:
     assert _item(again)["alerts"][0]["status"] == "deduped"
 
 
+def _write_unresolved_in_flight_state(state_dir: Path, payload: dict[str, Any]) -> Path:
+    state_dir.mkdir(parents=True, exist_ok=True)
+    path = state_dir / "digest-state.json"
+    state = empty_digest_state()
+    record = ensure_publication(
+        state,
+        kind="weekly",
+        period=WEEKLY_W51,
+        revision=1,
+        source_sha256=sha256_of_dataset(payload),
+        now_iso=iso(MON_0900),
+    )
+    record.update(
+        {
+            "status": "partial",
+            "telegram": None,
+            "facebook": None,
+            "first_published_at": None,
+            "in_flight": {
+                "channel": "telegram",
+                "slot": None,
+                "started_at": iso(MON_0900),
+                "run_id": "crashed-run",
+                "revision": 1,
+                "source_sha256": sha256_of_dataset(payload),
+            },
+        }
+    )
+    write_digest_state(path, state)
+    return path
+
+
+def test_unresolved_in_flight_recovers_before_window_and_fetch(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state"
+    payload = weekly_payload(WEEKLY_W51)
+    state_file = _write_unresolved_in_flight_state(state_dir, payload)
+    before = state_file.read_bytes()
+    tg = FakeTelegram()
+    alert = FakeTelegram()
+
+    # Thursday: weekly window closed, and the source is missing entirely.
+    result = _run(
+        now=kyiv_dt(2026, 12, 24, 10, 0),
+        kind="weekly",
+        state_dir=state_dir,
+        source=make_source({}),
+        tg=tg,
+        fb=None,
+        alert=alert,
+    )
+
+    assert result.exit_code == 1
+    assert result.report["result"] == "failed"
+    item = _item(result)
+    assert item["state"] == "unknown_outcome"
+    assert item["channels"]["telegram"]["state"] == "unknown_outcome"
+    assert item["channels"]["telegram"]["remote_id"] is None
+    assert item["state_changed"] is True
+    assert item["alerts"][0]["category"] == "unknown_outcome"
+    assert item["alerts"][0]["status"] == "sent"
+    assert tg.photos == [] and tg.messages == []
+    assert len(alert.messages) == 1
+    assert "telegram" in alert.messages[0]
+    assert state_file.read_bytes() != before
+
+    state = load_digest_state(state_file)
+    assert state["last_weekly"] is None
+    record = state["publications"][0]
+    assert "in_flight" not in record
+    assert record["status"] == "unknown_outcome"
+    assert record["telegram"] == {
+        "remote_id": None,
+        "status": "unknown_outcome",
+        "unknown_at": iso(kyiv_dt(2026, 12, 24, 10, 0)),
+    }
+    assert any("unknown-outcome" in key for key in state["alerts_sent"])
+
+    # A second run is also never allowed to send; the alert is deduped.
+    tg2 = FakeTelegram()
+    alert2 = FakeTelegram()
+    again = _run(
+        now=kyiv_dt(2026, 12, 24, 10, 5),
+        kind="weekly",
+        state_dir=state_dir,
+        source=make_source({("weekly", WEEKLY_W51): payload}),
+        tg=tg2,
+        fb=None,
+        alert=alert2,
+    )
+    assert again.exit_code == 1
+    assert _item(again)["state"] == "unknown_outcome"
+    assert tg2.photos == [] and tg2.messages == [] and alert2.messages == []
+    assert _item(again)["alerts"][0]["status"] == "deduped"
+
+
+def test_unresolved_in_flight_dry_run_reports_would_send_without_writing(
+    tmp_path: Path,
+) -> None:
+    state_dir = tmp_path / "state"
+    payload = weekly_payload(WEEKLY_W51)
+    state_file = _write_unresolved_in_flight_state(state_dir, payload)
+    before = state_file.read_bytes()
+    tg = FakeTelegram()
+    alert = FakeTelegram()
+
+    result = _run(
+        now=kyiv_dt(2026, 12, 24, 10, 0),
+        kind="weekly",
+        dry_run=True,
+        state_dir=state_dir,
+        source=make_source({}),
+        tg=tg,
+        fb=None,
+        alert=alert,
+    )
+
+    assert result.exit_code == 1
+    assert result.report["result"] == "failed"
+    item = _item(result)
+    assert item["state"] == "unknown_outcome"
+    assert item["would_publish"] is False
+    assert item["state_changed"] is False
+    assert item["channels"]["telegram"]["state"] == "unknown_outcome"
+    assert item["alerts"][0]["category"] == "unknown_outcome"
+    assert item["alerts"][0]["status"] == "would_send"
+    assert tg.photos == [] and tg.messages == [] and alert.messages == []
+    assert state_file.read_bytes() == before
+
+
 # --------------------------------------------------------------------------- #
 # Fail-closed: corrupt state, materials failure
 # --------------------------------------------------------------------------- #

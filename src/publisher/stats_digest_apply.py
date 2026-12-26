@@ -34,7 +34,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import html
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -103,6 +103,22 @@ class ApplyOutcome:
     would_publish: bool = False
     post_publish_change: dict[str, Any] | None = None
     error: str | None = None
+
+
+@dataclass
+class InFlightRecovery:
+    """Result of resolving a persisted write-ahead intent at startup."""
+
+    action: str = "none"  # none | confirmed | unknown_outcome
+    channel: str | None = None
+    slot: str | None = None
+    alert_target: str | None = None
+    alerts: list[dict[str, Any]] = field(default_factory=list)
+    changed: bool = False
+    state_changed: bool = False
+    error: str | None = None
+    revision: int | None = None
+    source_sha256: str | None = None
 
 
 # --------------------------------------------------------------------------- #
@@ -267,6 +283,48 @@ def _unknown_alert_targets(channel: str, entry: Any) -> list[str]:
     return [channel]
 
 
+def _in_flight_intent(record: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """Return a copy of the stored write-ahead intent, if any."""
+    if not isinstance(record, Mapping):
+        return None
+    intent = record.get("in_flight")
+    return dict(intent) if isinstance(intent, Mapping) else None
+
+
+def _in_flight_target_name(channel: str, slot: str | None) -> str:
+    return f"{channel}:{slot}" if slot else channel
+
+
+def _in_flight_target(record: Mapping[str, Any], channel: str, slot: str | None) -> Any:
+    """Return the channel/slot entry targeted by an intent, or ``None``."""
+    if channel == "telegram" and slot is not None:
+        entry = record.get("telegram")
+        if not isinstance(entry, Mapping):
+            return None
+        posts = entry.get("posts")
+        if not isinstance(posts, Mapping):
+            return None
+        return posts.get(slot)
+    return record.get(channel)
+
+
+def in_flight_target_confirmed(record: Mapping[str, Any] | None) -> bool:
+    """True when an existing intent's target already carries a confirmed remote id."""
+    intent = _in_flight_intent(record)
+    if intent is None or record is None:
+        return False
+    channel = intent.get("channel")
+    slot = intent.get("slot")
+    if channel not in CHANNELS:
+        return False
+    target = _in_flight_target(
+        record,
+        channel,
+        slot if isinstance(slot, str) and slot else None,
+    )
+    return isinstance(target, Mapping) and _remote_id(target) is not None
+
+
 def _series_posts_view(
     posts: Mapping[str, Any],
     *,
@@ -354,8 +412,9 @@ def reconcile_publication_state(
                 entry[field_name] = value
                 changed = True
     # With no configured channel (dry-run without credentials) there is no
-    # meaningful completeness verdict; leave the stored record status alone.
-    if configured:
+    # meaningful completeness verdict; an unknown outcome always wins, though.
+    has_unknown = any(_is_unknown(record.get(channel)) for channel in CHANNELS)
+    if configured or has_unknown:
         new_status = _record_status(record, configured)
         if record.get("status") != new_status:
             record["status"] = new_status
@@ -363,6 +422,149 @@ def reconcile_publication_state(
         if new_status == "published" and not dry_run and _advance_last(state, kind, period):
             changed = True
     return changed
+
+
+def recover_in_flight_intent(
+    record: dict[str, Any] | None,
+    state: dict[str, Any],
+    state_path: Path,
+    *,
+    kind: StatsKind,
+    period: str,
+    configured: tuple[str, ...],
+    now_iso: str,
+    run_id: str,
+    dry_run: bool,
+    alert_client: TelegramTextClient | None,
+) -> InFlightRecovery:
+    """Resolve a persisted write-ahead intent before any publish decision.
+
+    * target already confirmed (``remote_id`` present) → clear ``in_flight``,
+      normalize the journal and continue;
+    * otherwise → mark the single channel or the exact Telegram series slot as
+      ``unknown_outcome`` (preserving earlier confirmed slots), clear
+      ``in_flight``, send/dedup the ``unknown_outcome`` alert, persist once and
+      return ``action="unknown_outcome"``. No channel is called.
+
+    The function mutates ``record`` in place. For a dry run the caller passes a
+    detached copy; nothing is written, alerted or advanced. On a live write
+    failure the record is restored (intent stays in memory and on disk) and
+    ``error`` is reported. Uses the intent's own revision/SHA for the alert
+    key so a changed current source cannot lose the audit trail.
+    """
+    result = InFlightRecovery()
+    if record is None:
+        return result
+    intent = _in_flight_intent(record)
+    if intent is None:
+        return result
+    channel = intent.get("channel")
+    raw_slot = intent.get("slot")
+    slot = raw_slot if isinstance(raw_slot, str) and raw_slot else None
+    if channel not in CHANNELS:
+        result.error = f"in_flight: unsupported channel {channel!r}"
+        return result
+    revision = intent.get("revision")
+    source_sha256 = intent.get("source_sha256")
+    result.channel = channel
+    result.slot = slot
+    result.alert_target = _in_flight_target_name(channel, slot)
+    result.revision = revision if isinstance(revision, int) and revision >= 1 else 1
+    result.source_sha256 = source_sha256 if isinstance(source_sha256, str) else ""
+    snapshot = copy.deepcopy(record)
+
+    target = _in_flight_target(record, channel, slot)
+    confirmed = isinstance(target, Mapping) and _remote_id(target) is not None
+    if confirmed:
+        result.action = "confirmed"
+        del record["in_flight"]
+    else:
+        result.action = UNKNOWN_OUTCOME
+        existing_unknown_at = (
+            target.get("unknown_at")
+            if isinstance(target, Mapping) and _is_unknown(target)
+            else None
+        )
+        unknown_at = (
+            existing_unknown_at
+            if isinstance(existing_unknown_at, str) and existing_unknown_at
+            else now_iso
+        )
+        unknown = {
+            "remote_id": None,
+            "status": UNKNOWN_OUTCOME,
+            "unknown_at": unknown_at,
+        }
+        if channel == "telegram" and slot is not None:
+            entry = record.get("telegram")
+            if not isinstance(entry, dict) or not isinstance(entry.get("posts"), Mapping):
+                entry = {
+                    "status": "partial",
+                    "remote_id": None,
+                    "published_at": None,
+                    "unknown_at": None,
+                    "posts": {series_slot: None for series_slot in TELEGRAM_SERIES_SLOTS},
+                }
+                record["telegram"] = entry
+            posts = entry["posts"]
+            if not isinstance(posts, dict):
+                posts = dict(posts)
+                entry["posts"] = posts
+            posts.setdefault(slot, None)
+            posts[slot] = unknown
+        else:
+            record[channel] = unknown
+        del record["in_flight"]
+
+    changed = True
+    if reconcile_publication_state(
+        record,
+        state,
+        kind,
+        period,
+        configured,
+        dry_run=dry_run,
+    ):
+        changed = True
+
+    if result.action == UNKNOWN_OUTCOME:
+        target_name = result.alert_target or channel
+        key = unknown_outcome_alert_key(
+            kind,
+            period,
+            target_name,
+            result.revision,
+            result.source_sha256,
+        )
+        text = alert_text(
+            "unknown_outcome",
+            kind=kind,
+            period=period,
+            detail=msg("stats_digest.alerts.unknown_outcome", channel=target_name),
+            run_id=run_id,
+        )
+        result.alerts.append(
+            dispatch_alert(
+                state=state,
+                alert_client=alert_client,
+                key=key,
+                category="unknown_outcome",
+                text=text,
+                dry_run=dry_run,
+            )
+        )
+
+    result.changed = changed
+    if not dry_run and changed:
+        try:
+            write_digest_state(state_path, state)
+        except (PublisherError, OSError) as exc:
+            record.clear()
+            record.update(snapshot)
+            result.error = f"state_write: {exc}"
+            return result
+        result.state_changed = True
+    return result
 
 
 def has_any_post(record: Mapping[str, Any] | None) -> bool:
@@ -667,6 +869,8 @@ def _publish_to_channel(
     target: str,
     client: Any,
     materials: DigestMaterials,
+    *,
+    before_visible: Callable[[], bool] | None = None,
 ) -> tuple[str, str | None, str | None]:
     """Attempt one channel; return ``(publish_status, remote_id, error)``.
 
@@ -677,6 +881,8 @@ def _publish_to_channel(
     ``create_post`` is treated as ``unknown_outcome``.
     """
     if target == "telegram":
+        if before_visible is not None and not before_visible():
+            return "failed", None, "state_write: in_flight intent was not persisted"
         return _publish_telegram_photo(client, materials.image_png, materials.telegram_caption)
     fb_images = materials.facebook_images if materials.facebook_images else (materials.image_png,)
     photo_ids: list[str] = []
@@ -688,6 +894,10 @@ def _publish_to_channel(
             photo_ids.append(uploaded_id.strip())
     except Exception as exc:  # noqa: BLE001 - unpublished photo upload never creates a feed post
         return "failed", None, f"{exc.__class__.__name__}: {_clip(str(exc), 200)}"
+    # Uploads are not visible posts: only now, immediately before create_post,
+    # write the write-ahead intent.
+    if before_visible is not None and not before_visible():
+        return "failed", None, "state_write: in_flight intent was not persisted"
     try:
         remote_id: Any = client.create_post(materials.facebook_text, photo_ids)
     except FacebookUnknownOutcome as exc:
@@ -781,6 +991,67 @@ def apply_digest(
             return False
         return True
 
+    def write_in_flight(channel: str, slot: str | None) -> bool:
+        """Persist a write-ahead intent before the visible creation call."""
+        if record is None:
+            return False
+        record["in_flight"] = {
+            "channel": channel,
+            "slot": slot,
+            "started_at": now_iso,
+            "run_id": run_id,
+            "revision": revision,
+            "source_sha256": source_sha256,
+        }
+        if not commit():
+            record.pop("in_flight", None)
+            return False
+        return True
+
+    # A dry run works on a detached record only; the journal on disk and
+    # ``state`` are never mutated.
+    if record is not None and dry_run:
+        record = copy.deepcopy(record)
+
+    # Recovery comes before any source/replace/pending/window decision. A
+    # persisted intent is either cleared (target confirmed) or converted to
+    # unknown_outcome with one alert and a single live write.
+    reconciled = False
+    recovery_checked = False
+    if record is not None and isinstance(record.get("in_flight"), Mapping):
+        recovery_checked = True
+        recovery = recover_in_flight_intent(
+            record,
+            state,
+            state_path,
+            kind=kind,
+            period=period,
+            configured=configured,
+            now_iso=now_iso,
+            run_id=run_id,
+            dry_run=dry_run,
+            alert_client=alert_client,
+        )
+        outcome.alerts.extend(recovery.alerts)
+        if recovery.error is not None:
+            outcome.item_state = "failed"
+            outcome.error = recovery.error
+            outcome.reason = recovery.error
+            outcome.channels = channel_view(record, configured=configured, dry_run=dry_run)
+            return outcome
+        if recovery.action == UNKNOWN_OUTCOME:
+            outcome.item_state = UNKNOWN_OUTCOME
+            outcome.reason = (
+                f"unresolved in_flight intent for {recovery.alert_target}; "
+                "marked unknown_outcome, manual review required; not resent"
+            )
+            outcome.channels = channel_view(record, configured=configured, dry_run=dry_run)
+            outcome.would_publish = False
+            outcome.state_changed = recovery.state_changed
+            return outcome
+        if recovery.state_changed:
+            outcome.state_changed = True
+
     # A live run without any channel cannot publish anything: fail closed.
     if not dry_run and not configured:
         outcome.item_state = "failed"
@@ -790,19 +1061,18 @@ def apply_digest(
         return outcome
 
     # Derive weekly Telegram series bookkeeping from the slots before any
-    # source/replace/pending decision. Dry-run normalizes a detached copy for
-    # the report only; a live run persists the correction at the next write
-    # (or in the already-published branch below, once).
-    if record is not None and dry_run:
-        record = copy.deepcopy(record)
-    reconciled = reconcile_publication_state(
-        record,
-        state,
-        kind,
-        period,
-        configured,
-        dry_run=dry_run,
-    )
+    # source/replace/pending decision. Recovery above already normalized and
+    # persisted its target; without an intent the correction is folded into the
+    # next write (or the already-published branch below, once).
+    if not recovery_checked:
+        reconciled = reconcile_publication_state(
+            record,
+            state,
+            kind,
+            period,
+            configured,
+            dry_run=dry_run,
+        )
 
     same_source = (
         record is not None
@@ -1054,6 +1324,7 @@ def apply_digest(
                 step_status: str,
                 step_rid: str | None,
                 step_err: str | None,
+                step_snapshot: dict[str, Any],
                 *,
                 entry_ref: dict[str, Any] = tg_entry,
                 posts_ref: dict[str, Any] = posts,
@@ -1061,6 +1332,21 @@ def apply_digest(
             ) -> bool:
                 """Persist one Telegram series slot outcome; return True to continue."""
                 nonlocal series_error, series_failed
+
+                def restore_and_fail() -> bool:
+                    record.clear()
+                    record.update(step_snapshot)
+                    restored_view = channel_view(record, configured=configured, dry_run=False).get(
+                        channel_name, {}
+                    )
+                    view[channel_name] = {
+                        **restored_view,
+                        "state": "failed",
+                        "error": outcome.error,
+                    }
+                    outcome.channels = view
+                    return False
+
                 if step_status == "published":
                     assert step_rid is not None
                     posts_ref[step_slot] = {"remote_id": step_rid, "published_at": now_iso}
@@ -1086,16 +1372,9 @@ def apply_digest(
                     )
                     entry_ref["status"] = _series_summary_status(posts_ref)
                     record["status"] = _record_status(record, configured)
+                    record.pop("in_flight", None)
                     if not commit():
-                        view[channel_name] = {
-                            "state": UNKNOWN_OUTCOME,
-                            "remote_id": entry_ref.get("remote_id"),
-                            "unknown_at": now_iso,
-                            "posts": _series_posts_view(
-                                posts_ref, is_configured=True, dry_run=False
-                            ),
-                        }
-                        outcome.channels = view
+                        return restore_and_fail()
                     return False
                 else:
                     series_failed = True
@@ -1118,16 +1397,9 @@ def apply_digest(
                     )
                     entry_ref["status"] = _series_summary_status(posts_ref)
                     record["status"] = _record_status(record, configured)
+                    record.pop("in_flight", None)
                     if not commit():
-                        view[channel_name] = {
-                            "state": "failed",
-                            "remote_id": entry_ref.get("remote_id"),
-                            "error": step_err,
-                            "posts": _series_posts_view(
-                                posts_ref, is_configured=True, dry_run=False
-                            ),
-                        }
-                        outcome.channels = view
+                        return restore_and_fail()
                     return False
                 entry_ref["status"] = _series_summary_status(posts_ref)
                 if entry_ref["status"] == "published":
@@ -1135,9 +1407,9 @@ def apply_digest(
                 record["status"] = _record_status(record, configured)
                 if record["status"] == "published":
                     _advance_last(state, kind, period)
+                record.pop("in_flight", None)
                 if not commit():
-                    outcome.channels = view
-                    return False
+                    return restore_and_fail()
                 return True
 
             for post in materials.telegram_series:
@@ -1145,13 +1417,26 @@ def apply_digest(
                 if _is_unknown(existing_slot):
                     break
                 if _remote_id(existing_slot) is None:
+                    if not write_in_flight(channel, post.slot):
+                        view[channel] = {
+                            **channel_view(record, configured=configured, dry_run=False).get(
+                                channel, {}
+                            ),
+                            "state": "failed",
+                            "error": outcome.error,
+                        }
+                        outcome.channels = view
+                        return outcome
+                    step_snapshot = copy.deepcopy(record)
                     publish_status, remote_id, error = _publish_telegram_photo(
                         clients[channel],
                         post.image_png,
                         post.caption,
                         disable_notification=post.disable_notification,
                     )
-                    if not _commit_series_step(post.slot, publish_status, remote_id, error):
+                    if not _commit_series_step(
+                        post.slot, publish_status, remote_id, error, step_snapshot
+                    ):
                         if outcome.error is not None:
                             return outcome
                         break
@@ -1161,12 +1446,25 @@ def apply_digest(
                     if _is_unknown(existing_followup):
                         break
                     if _remote_id(existing_followup) is None:
+                        if not write_in_flight(channel, followup_slot):
+                            view[channel] = {
+                                **channel_view(record, configured=configured, dry_run=False).get(
+                                    channel, {}
+                                ),
+                                "state": "failed",
+                                "error": outcome.error,
+                            }
+                            outcome.channels = view
+                            return outcome
+                        step_snapshot = copy.deepcopy(record)
                         f_status, f_rid, f_error = _publish_telegram_text(
                             clients[channel],
                             post.followup_text,
                             disable_notification=True,
                         )
-                        if not _commit_series_step(followup_slot, f_status, f_rid, f_error):
+                        if not _commit_series_step(
+                            followup_slot, f_status, f_rid, f_error, step_snapshot
+                        ):
                             if outcome.error is not None:
                                 return outcome
                             break
@@ -1202,7 +1500,31 @@ def apply_digest(
                 view[channel]["unknown_at"] = tg_entry.get("unknown_at")
             continue
 
-        publish_status, remote_id, error = _publish_to_channel(channel, clients[channel], materials)
+        single_intent_snapshot: dict[str, Any] | None = None
+
+        def before_single_visible(channel_name: str = channel) -> bool:
+            nonlocal single_intent_snapshot
+            if not write_in_flight(channel_name, None):
+                return False
+            single_intent_snapshot = copy.deepcopy(record)
+            return True
+
+        publish_status, remote_id, error = _publish_to_channel(
+            channel,
+            clients[channel],
+            materials,
+            before_visible=before_single_visible,
+        )
+        if outcome.error is not None and single_intent_snapshot is None:
+            # Intent write failed before any visible post: no channel_failed
+            # alert, no channel result; the next run may retry the channel.
+            view[channel] = {
+                **channel_view(record, configured=configured, dry_run=False).get(channel, {}),
+                "state": "failed",
+                "error": outcome.error,
+            }
+            outcome.channels = view
+            return outcome
         if publish_status == "published":
             assert remote_id is not None
             record[channel] = {"remote_id": remote_id, "published_at": now_iso}
@@ -1244,10 +1566,19 @@ def apply_digest(
                     error=error or msg("stats_digest.alerts.unknown_error"),
                 ),
             )
+        record.pop("in_flight", None)
         record["status"] = _record_status(record, configured)
         if record["status"] == "published":
             _advance_last(state, kind, period)
         if not commit():
+            if single_intent_snapshot is not None:
+                record.clear()
+                record.update(single_intent_snapshot)
+            view[channel] = {
+                **channel_view(record, configured=configured, dry_run=False).get(channel, {}),
+                "state": "failed",
+                "error": outcome.error,
+            }
             outcome.channels = view
             return outcome
 

@@ -1,6 +1,6 @@
 # Runbook оператора
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-23 · **Межі:** описує поточну
+> **Статус:** `implemented` · **Оновлено:** 2026-12-26 · **Межі:** описує поточну
 > поведінку коду.
 
 Операторські процедури паблішера: як запускати, що робити з алертами, як
@@ -320,6 +320,22 @@ W51 лишається старим одиночним постом `telegram: {
 `null`, наступний запуск опублікував лише Telegram (`2086`), а повторний —
 `already_published` без дубля.
 
+**Перерване створення (`in_flight`, з 2026-12-26).** Перед кожним видимим
+`sendPhoto`/`sendMessage` (включно з `gpv_followup`) і Facebook `create_post`
+журнал атомарно зберігає `in_flight` (`channel`, `slot`, `started_at`, `run_id`,
+`revision`, `source_sha256`). Якщо після цього процес упав або запис результату
+не вдався, **не видаляйте `in_flight` і не запускайте канал вручну**: наступний
+запуск сам переведе ціль у `unknown_outcome` (для серії — лише відповідний
+слот), надішле/дедуплікує алерт і не викличе `sendPhoto`/`sendMessage`/
+`create_post` для цієї цілі. Далі — ручна звірка каналу й виправлення слота за
+абзацом вище. Якщо `in_flight` не вдалося записати до виклику каналу, елемент
+завершується `failed` без поста, а наступний запуск може повторити канал.
+`--dry-run` лише показує `unknown_outcome`/`would_send` і нічого не змінює.
+**Залишковий ризик:** workflow комітить стан наприкінці прогону, тому зникнення
+runner до commit/push може втратити `in_flight` на ефемерному диску; повний
+zero-gap потребує per-call push у `state` або зовнішнього durable store (окреме
+рішення, не в цьому PR).
+
 **Відновити `digest-state.json`.** Взяти попередній коміт гілки `state`,
 скопіювати `digest-state.json` (і `stats-digest-report.json`) у робочу копію,
 закомітити й запустити `stats-digest`. Порожній або відновлений навмання журнал
@@ -327,7 +343,8 @@ W51 лишається старим одиночним постом `telegram: {
 
 **Перевірити, що публікувалося.** `digest-state.json` на гілці `state`
 (`publications[]`: `kind`, `period`, `revision`, `source_sha256`, `status`,
-`telegram`/`facebook`, `post_publish_changes`, `previous_remote_ids`) і
+`telegram`/`facebook`, `post_publish_changes`, `previous_remote_ids`,
+`in_flight`) і
 `stats-digest-report.json` останнього запуску. Для порівняння з поточним
 джерелом — `revision`/SHA з `manifest.json` парсера.
 

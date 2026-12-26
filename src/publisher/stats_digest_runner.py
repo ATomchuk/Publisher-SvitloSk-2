@@ -44,6 +44,7 @@ Semantics at a glance
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 from dataclasses import dataclass
@@ -83,9 +84,11 @@ from publisher.stats_digest_apply import (
     dispatch_alert,
     gate_alert_key,
     has_any_post,
+    in_flight_target_confirmed,
     materials_alert_key,
     monthly_overdue_alert_key,
     needs_materials,
+    recover_in_flight_intent,
 )
 from publisher.stats_digest_materials import (
     build_digest_texts,
@@ -540,6 +543,61 @@ def _run_item(
     deadline = (
         monthly_completion_deadline(period, monthly_grace_days) if kind == "monthly" else None
     )
+
+    # ---- unresolved write-ahead intent on startup ----------------------- #
+    # This must run before bootstrap/window/fetch decisions: an interrupted
+    # visible creation must surface as unknown_outcome even if the current
+    # source is missing or the period is outside its window. Confirmed targets
+    # are left to apply_digest(), which clears the intent and continues.
+    if (
+        record is not None
+        and isinstance(record.get("in_flight"), dict)
+        and not in_flight_target_confirmed(record)
+    ):
+        recovery_target = copy.deepcopy(record) if dry_run else record
+        recovery = recover_in_flight_intent(
+            recovery_target,
+            state,
+            state_path,
+            kind=kind,
+            period=period,
+            configured=configured,
+            now_iso=now_iso,
+            run_id=run_id,
+            dry_run=dry_run,
+            alert_client=alert_client,
+        )
+        recovery_channels = channel_view(recovery_target, configured=configured, dry_run=dry_run)
+        if recovery.error is not None:
+            return _item(
+                kind=kind,
+                period=period,
+                item_state="failed",
+                reason=recovery.error,
+                error=recovery.error,
+                channels=recovery_channels,
+                alerts=recovery.alerts,
+                revision=recovery.revision,
+                source_sha256=recovery.source_sha256,
+                window=window,
+                state_changed=recovery.state_changed,
+            )
+        if recovery.action == UNKNOWN_OUTCOME:
+            return _item(
+                kind=kind,
+                period=period,
+                item_state=UNKNOWN_OUTCOME,
+                reason=(
+                    f"unresolved in_flight intent for {recovery.alert_target}; "
+                    "marked unknown_outcome, manual review required; not resent"
+                ),
+                channels=recovery_channels,
+                alerts=recovery.alerts,
+                revision=recovery.revision,
+                source_sha256=recovery.source_sha256,
+                window=window,
+                state_changed=recovery.state_changed,
+            )
 
     def record_view() -> dict[str, dict[str, Any]]:
         return channel_view(record, configured=configured, dry_run=dry_run)

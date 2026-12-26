@@ -165,6 +165,47 @@
         "okrugs": { "type": ["string", "null"], "minLength": 1 }
       }
     },
+    "inFlightIntent": {
+      "description": "Write-ahead intent: записується й атомарно зберігається перед кожним видимим створенням поста (Telegram sendPhoto/sendMessage або Facebook create_post після upload). На старті наступного запуску підтверджена ціль очищає intent, а невідома — стає unknown_outcome без автоповтору.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel",
+        "slot",
+        "started_at",
+        "run_id",
+        "revision",
+        "source_sha256"
+      ],
+      "properties": {
+        "channel": { "enum": ["telegram", "facebook"] },
+        "slot": {
+          "description": "Конкретний слот тижневої Telegram-серії; null для одиночного Telegram-поста або Facebook.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "enum": [
+                "summary",
+                "gpv",
+                "gpv_followup",
+                "outages",
+                "okrugs"
+              ]
+            }
+          ]
+        },
+        "started_at": {
+          "description": "Час початку спроби створення (ISO date-time).",
+          "$ref": "#/$defs/isoDateTime"
+        },
+        "run_id": { "type": "string", "minLength": 1 },
+        "revision": { "type": "integer", "minimum": 1 },
+        "source_sha256": {
+          "description": "SHA-256 джерела, для якого створювався пост (аудит-звірка після зміни джерела).",
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
     "postPublishChange": {
       "description": "Зміна джерела після публікації: пост не редагується, фіксуємо факт і одноразовий алерт.",
       "type": "object",
@@ -246,6 +287,10 @@
         "previous_remote_ids": {
           "type": "array",
           "items": { "$ref": "#/$defs/previousRemoteIds" }
+        },
+        "in_flight": {
+          "description": "Необовʼязковий write-ahead intent поточного створення поста; відсутній у старих журналах і очищається після запису результату.",
+          "$ref": "#/$defs/inFlightIntent"
         }
       },
       "allOf": [

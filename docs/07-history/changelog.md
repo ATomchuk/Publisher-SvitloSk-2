@@ -1,12 +1,58 @@
 # Історія змін
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-25
+> **Статус:** `implemented` · **Оновлено:** 2026-12-26
 > **Не є нормативним.** Актуальні вимоги — [реєстр вимог](../_data/requirements.yml),
 > [специфікації](../02-spec/) і [рішення](../05-decisions/README.md).
 
 Історія змін документації, дизайну й коду паблішера. Записи новіші — зверху.
 Цей файл замінює кореневий `CHANGELOG.md`: блок «стан готовності пакета» не
 перенесено, бо він суперечив коду на момент перенесення.
+
+---
+
+## 2026-12-26 — write-ahead intent перед створенням поста (п. 4)
+
+- **Схема:** `publications[].in_flight` — необовʼязкове адитивне поле
+  `DIGEST_STATE_v1` (`channel`, `slot`, `started_at`, `run_id`, `revision`,
+  `source_sha256`; `additionalProperties: false`). Старі журнали й W51 без
+  поля валідні; `schema_version` лишився `1`.
+- **Порядок створення:** intent атомарно пишеться перед кожним видимим
+  `sendPhoto`/`sendMessage` Telegram (включно з `gpv_followup`) і перед
+  Facebook `create_post` після завантаження неопублікованих фото. Якщо intent
+  не записався — канал не викликається, елемент `failed`, поста немає. Після
+  відповіді оновлюються слот/канал, intent очищається і все зберігається одним
+  атомарним записом. Якщо запис результату не вдався після успішного поста,
+  intent лишається на диску й у памʼяті; серія/канал зупиняється.
+- **Відновлення:** `recover_in_flight_intent()` викликається в runner до
+  bootstrap/вікна/fetch/гейту (для невирішених intent) і в `apply_digest()` до
+  `same_source`/`replace`/`pending`. Підтверджена ціль очищає intent і
+  нормалізує статуси; непідтверджена стає `unknown_outcome` (для серії — лише
+  `telegram.posts[slot]`, попередні підтверджені слоти не змінюються), intent
+  очищається, статуси перераховуються, `unknown_outcome`-алерт
+  надсилається/дедуплікується, журнал зберігається один раз, канали не
+  викликаються. `--dry-run` показує `unknown_outcome`/`would_send` і нічого не
+  пише/не алертить. Старі журнали без `in_flight` працюють без змін.
+- **Залишковий ризик GitHub Actions:** workflow комітить стан наприкінці прогону
+  (`if: always()`); якщо runner зникне до commit/push, intent на ефемерному
+  диску втратиться. Повний zero-gap потребує per-call push у `state` або
+  зовнішнього durable store — окреме архітектурне рішення, не в цьому PR.
+  Зафіксовано в [state](../02-spec/state.md),
+  [stats-digest-plan](../02-spec/stats-digest-plan.md),
+  [runbook](../03-operations/runbook.md) і [recovery](../03-operations/recovery.md).
+- **Тести:** додано schema/roundtrip і invalid-intent тести; fake-клієнт бачить
+  intent під час `sendPhoto`/`sendMessage`/`create_post` (uploads — без intent);
+  успіх атомарно очищає intent; збій запису результату після успішного поста й
+  падіння процесу після API-відповіді лишають intent, наступні два запуски не
+  викликають канал; recovery на `gpv_followup` маркує лише слот; Facebook
+  upload-помилка не створює intent, intent-write failure не викликає
+  `create_post`; dry-run не змінює журнал; runner відновлює intent до
+  вікна/fetch. `test_digest_state.py`, `test_stats_digest_apply.py`,
+  `test_stats_digest_runner.py` — **175 passed**; ruff/format зелені.
+- **Документація:** [state](../02-spec/state.md),
+  [stats-digest-plan](../02-spec/stats-digest-plan.md),
+  [runbook](../03-operations/runbook.md),
+  [recovery](../03-operations/recovery.md),
+  [monitoring](../03-operations/monitoring.md).
 
 ---
 

@@ -1674,3 +1674,524 @@ def test_facebook_upload_5xx_is_failed_retryable_not_unknown_outcome(tmp_path: P
     assert fb_ok.posts == [("facebook text", ["photo-1"])]
     assert alert2.messages == []
     assert load_digest_state(path2)["publications"][0]["facebook"]["remote_id"] == "fb-after-upload"
+
+
+# --------------------------------------------------------------------------- #
+# p.4 — write-ahead in_flight intent and recovery
+# --------------------------------------------------------------------------- #
+def _intent(
+    channel: str = "telegram",
+    slot: str | None = None,
+    *,
+    revision: int = 1,
+    sha: str = SHA_A,
+) -> dict[str, Any]:
+    return {
+        "channel": channel,
+        "slot": slot,
+        "started_at": NOW_ISO,
+        "run_id": RUN_ID,
+        "revision": revision,
+        "source_sha256": sha,
+    }
+
+
+def _seed_intent_state(
+    tmp_path: Path,
+    *,
+    in_flight: dict[str, Any],
+    telegram: Any = None,
+    facebook: Any = None,
+    record_status: str = "partial",
+    last_weekly: str | None = None,
+    revision: int = 1,
+    sha: str = SHA_A,
+    first_published_at: str | None = None,
+) -> Path:
+    path = tmp_path / "digest-state.json"
+    state = empty_digest_state()
+    record = ensure_publication(
+        state,
+        kind=KIND,
+        period=PERIOD,
+        revision=revision,
+        source_sha256=sha,
+        now_iso=NOW_ISO,
+    )
+    record.update(
+        {
+            "status": record_status,
+            "telegram": telegram,
+            "facebook": facebook,
+            "first_published_at": first_published_at,
+            "in_flight": in_flight,
+        }
+    )
+    state["last_weekly"] = last_weekly
+    write_digest_state(path, state)
+    return path
+
+
+class _JournalCheckingTelegram(FakeTelegram):
+    """Fake Telegram that asserts the on-disk journal intent at sendPhoto time."""
+
+    def __init__(self, journal_path: Path) -> None:
+        super().__init__()
+        self.journal_path = journal_path
+        self.intents_at_send: list[dict[str, Any] | None] = []
+
+    def send_photo(
+        self, photo_bytes: bytes, caption: str, *, disable_notification: bool = False
+    ) -> str:
+        record = load_digest_state(self.journal_path)["publications"][0]
+        self.intents_at_send.append(record.get("in_flight"))
+        return super().send_photo(photo_bytes, caption)
+
+
+class _JournalCheckingFacebook(FakeFacebook):
+    """Fake Facebook recording the intent seen during upload vs create_post."""
+
+    def __init__(self, journal_path: Path) -> None:
+        super().__init__()
+        self.journal_path = journal_path
+        self.intents_at_upload: list[dict[str, Any] | None] = []
+        self.intents_at_create: list[dict[str, Any] | None] = []
+
+    def upload_unpublished_photo(self, image_bytes: bytes) -> str:
+        record = load_digest_state(self.journal_path)["publications"][0]
+        self.intents_at_upload.append(record.get("in_flight"))
+        return super().upload_unpublished_photo(image_bytes)
+
+    def create_post(self, message: str, photo_ids: list[str]) -> str:
+        record = load_digest_state(self.journal_path)["publications"][0]
+        self.intents_at_create.append(record.get("in_flight"))
+        return super().create_post(message, photo_ids)
+
+
+def test_fake_telegram_sees_in_flight_and_success_clears_it_atomically(tmp_path: Path) -> None:
+    path = _state_path(tmp_path)
+    tg = _JournalCheckingTelegram(path)
+    outcome, _ = _apply(tmp_path, tg=tg, fb=None, alert=FakeAlert())
+
+    assert outcome.item_state == "published"
+    assert len(tg.intents_at_send) == 1
+    assert tg.intents_at_send[0] == _intent("telegram", None)
+    state = load_digest_state(path)
+    record = state["publications"][0]
+    assert "in_flight" not in record
+    assert record["telegram"] == {"remote_id": "tg-1", "published_at": NOW_ISO}
+    assert record["status"] == "published"
+    assert state["last_weekly"] == PERIOD
+
+
+def test_fake_series_sees_in_flight_for_followup_and_each_slot(tmp_path: Path) -> None:
+    posts = {
+        "summary": _confirmed_slot("101", "2026-12-25T19:30:00+02:00"),
+        "gpv": _confirmed_slot("102", "2026-12-25T19:31:00+02:00"),
+        "gpv_followup": None,
+        "outages": None,
+        "okrugs": None,
+    }
+    path = _seed_series_record(
+        tmp_path,
+        telegram_status="partial",
+        posts=posts,
+        remote_id="101",
+        published_at=None,
+        unknown_at=None,
+        record_status="partial",
+        first_published_at="2026-12-25T19:30:00+02:00",
+    )
+
+    class InspectingSeries(SeriesFakeTelegram):
+        def __init__(self) -> None:
+            super().__init__(photo_ids=["103", "104"], text_ids=["102b"])
+            self.intents: list[tuple[str, str, dict[str, Any] | None]] = []
+
+        def send_photo(
+            self,
+            photo_bytes: bytes,
+            caption: str,
+            *,
+            disable_notification: bool = False,
+        ) -> str:
+            record = load_digest_state(path)["publications"][0]
+            self.intents.append(("photo", caption, record.get("in_flight")))
+            return super().send_photo(
+                photo_bytes, caption, disable_notification=disable_notification
+            )
+
+        def send_message(self, text: str, *, disable_notification: bool = False) -> str:
+            record = load_digest_state(path)["publications"][0]
+            self.intents.append(("text", text, record.get("in_flight")))
+            return super().send_message(text, disable_notification=disable_notification)
+
+    tg = InspectingSeries()
+    outcome, _ = _apply(
+        tmp_path, materials=_series_materials_with_followup(), tg=tg, fb=None, alert=FakeAlert()
+    )
+
+    assert outcome.item_state == "published"
+    assert [(kind, payload) for kind, payload, _intent_seen in tg.intents] == [
+        ("text", "gpv detail followup"),
+        ("photo", "caption outages"),
+        ("photo", "caption okrugs"),
+    ]
+    assert [seen for _, _, seen in tg.intents] == [
+        _intent("telegram", "gpv_followup"),
+        _intent("telegram", "outages"),
+        _intent("telegram", "okrugs"),
+    ]
+    record = _record(path)
+    assert "in_flight" not in record
+    assert record["telegram"]["posts"]["gpv_followup"]["remote_id"] == "102b"
+    assert record["telegram"]["posts"]["outages"]["remote_id"] == "103"
+    assert record["telegram"]["posts"]["okrugs"]["remote_id"] == "104"
+    assert record["status"] == "published"
+
+
+def test_fake_facebook_uploads_have_no_intent_and_create_post_does(tmp_path: Path) -> None:
+    path = _state_path(tmp_path)
+    fb = _JournalCheckingFacebook(path)
+    outcome, _ = _apply(tmp_path, tg=None, fb=fb, alert=FakeAlert())
+
+    assert outcome.item_state == "published"
+    assert len(fb.intents_at_upload) == 1
+    assert fb.intents_at_upload == [None]
+    assert fb.intents_at_create == [_intent("facebook", None)]
+    state = load_digest_state(path)
+    record = state["publications"][0]
+    assert "in_flight" not in record
+    assert record["facebook"] == {"remote_id": "fb-1", "published_at": NOW_ISO}
+    assert state["last_weekly"] == PERIOD
+
+
+def test_result_write_failure_leaves_intent_and_next_runs_never_resend(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _state_path(tmp_path)
+    real_write = write_digest_state
+    writes: list[Path] = []
+
+    def fail_on_result_write(target: Path, payload: dict[str, Any]) -> None:
+        writes.append(target)
+        if len(writes) == 3:  # preflight, intent, then result
+            raise OSError("disk full after successful sendPhoto")
+        real_write(target, payload)
+
+    monkeypatch.setattr("publisher.stats_digest_apply.write_digest_state", fail_on_result_write)
+    tg = FakeTelegram(photo_ids=["tg-created"])
+    alert = FakeAlert()
+    outcome, _ = _apply(tmp_path, tg=tg, fb=None, alert=alert)
+
+    assert outcome.item_state == "failed"
+    assert outcome.error is not None and outcome.error.startswith("state_write:")
+    assert len(writes) == 3
+    assert len(tg.photos) == 1  # the visible post was created
+    assert alert.messages == []
+    # Disk has only the intent: no remote_id was persisted.
+    disk = load_digest_state(path)
+    record = disk["publications"][0]
+    assert record["in_flight"] == _intent("telegram", None)
+    assert record["telegram"] is None
+    assert record["status"] == "partial"
+    assert disk["last_weekly"] is None
+
+    # Next run: recovery converts the target to unknown and does not sendPhoto.
+    monkeypatch.undo()
+    tg2 = FakeTelegram()
+    alert2 = FakeAlert()
+    recovered, _ = _apply(tmp_path, materials=None, tg=tg2, fb=None, alert=alert2)
+    assert recovered.item_state == "unknown_outcome"
+    assert tg2.photos == [] and tg2.messages == []
+    assert len(alert2.messages) == 1
+    assert "telegram" in alert2.messages[0]
+    state2 = load_digest_state(path)
+    record2 = state2["publications"][0]
+    assert "in_flight" not in record2
+    assert record2["telegram"] == {
+        "remote_id": None,
+        "status": "unknown_outcome",
+        "unknown_at": NOW_ISO,
+    }
+    assert record2["status"] == "unknown_outcome"
+    assert state2["last_weekly"] is None
+
+    # And the run after that also never resends; the alert is deduped.
+    tg3 = FakeTelegram()
+    alert3 = FakeAlert()
+    again, _ = _apply(tmp_path, materials=None, tg=tg3, fb=None, alert=alert3)
+    assert again.item_state == "unknown_outcome"
+    assert tg3.photos == [] and tg3.messages == []
+    assert alert3.messages == []
+    assert again.alerts[0]["status"] == "deduped"
+
+
+def test_process_crash_after_api_response_keeps_intent_and_recovers_unknown(
+    tmp_path: Path,
+) -> None:
+    class CrashAfterSend(FakeTelegram):
+        def send_photo(
+            self, photo_bytes: bytes, caption: str, *, disable_notification: bool = False
+        ) -> str:
+            super().send_photo(photo_bytes, caption)
+            raise SystemExit("runner died after Telegram accepted the post")
+
+    with pytest.raises(SystemExit):
+        _apply(tmp_path, tg=CrashAfterSend(), fb=None, alert=FakeAlert())
+
+    path = _state_path(tmp_path)
+    crash_state = load_digest_state(path)
+    crash_record = crash_state["publications"][0]
+    assert crash_record["in_flight"] == _intent("telegram", None)
+    assert crash_record["telegram"] is None
+    assert crash_record["status"] == "partial"
+
+    tg = FakeTelegram()
+    alert = FakeAlert()
+    outcome, _ = _apply(tmp_path, materials=None, tg=tg, fb=None, alert=alert)
+    assert outcome.item_state == "unknown_outcome"
+    assert tg.photos == [] and tg.messages == []
+    assert len(alert.messages) == 1
+    record = _record(path)
+    assert "in_flight" not in record
+    assert record["telegram"]["status"] == "unknown_outcome"
+    assert record["status"] == "unknown_outcome"
+
+
+def test_series_recovery_marks_only_in_flight_followup_slot_unknown(tmp_path: Path) -> None:
+    posts = {
+        "summary": _confirmed_slot("101", "2026-12-25T19:30:00+02:00"),
+        "gpv": _confirmed_slot("102", "2026-12-25T19:31:00+02:00"),
+        "gpv_followup": None,
+        "outages": None,
+        "okrugs": None,
+    }
+    path = _seed_intent_state(
+        tmp_path,
+        in_flight=_intent("telegram", "gpv_followup"),
+        telegram={
+            "status": "partial",
+            "remote_id": "101",
+            "published_at": None,
+            "unknown_at": None,
+            "posts": posts,
+        },
+        record_status="partial",
+        first_published_at="2026-12-25T19:30:00+02:00",
+    )
+    tg = SeriesFakeTelegram()
+    alert = FakeAlert()
+    outcome, _ = _apply(
+        tmp_path, materials=_series_materials_with_followup(), tg=tg, fb=None, alert=alert
+    )
+
+    assert outcome.item_state == "unknown_outcome"
+    assert tg.events == []
+    assert len(alert.messages) == 1
+    assert "telegram:gpv_followup" in alert.messages[0]
+    record = _record(path)
+    assert "in_flight" not in record
+    assert record["telegram"]["posts"]["summary"] == posts["summary"]
+    assert record["telegram"]["posts"]["gpv"] == posts["gpv"]
+    assert record["telegram"]["posts"]["gpv_followup"] == {
+        "remote_id": None,
+        "status": "unknown_outcome",
+        "unknown_at": NOW_ISO,
+    }
+    assert record["telegram"]["posts"]["outages"] is None
+    assert record["telegram"]["posts"]["okrugs"] is None
+    assert record["telegram"]["status"] == "unknown_outcome"
+    assert record["telegram"]["unknown_at"] == NOW_ISO
+    assert record["status"] == "unknown_outcome"
+    assert record["first_published_at"] == "2026-12-25T19:30:00+02:00"
+    assert load_digest_state(path)["last_weekly"] is None
+
+    before = path.read_bytes()
+    tg2 = SeriesFakeTelegram()
+    alert2 = FakeAlert()
+    again, _ = _apply(
+        tmp_path, materials=_series_materials_with_followup(), tg=tg2, fb=None, alert=alert2
+    )
+    assert again.item_state == "unknown_outcome"
+    assert tg2.events == []
+    assert alert2.messages == []
+    assert path.read_bytes() == before
+
+
+def test_dry_run_in_flight_reports_would_send_unknown_without_writing(tmp_path: Path) -> None:
+    path = _seed_intent_state(
+        tmp_path,
+        in_flight=_intent("telegram", None),
+    )
+    before = path.read_bytes()
+    tg = FakeTelegram()
+    alert = FakeAlert()
+    outcome, _ = _apply(tmp_path, dry_run=True, materials=None, tg=tg, fb=None, alert=alert)
+
+    assert outcome.item_state == "unknown_outcome"
+    assert outcome.would_publish is False
+    assert outcome.state_changed is False
+    assert outcome.channels["telegram"]["state"] == "unknown_outcome"
+    assert len(outcome.alerts) == 1
+    assert outcome.alerts[0]["category"] == "unknown_outcome"
+    assert outcome.alerts[0]["status"] == "would_send"
+    assert alert.messages == []
+    assert tg.photos == [] and tg.messages == []
+    assert path.read_bytes() == before
+    assert load_digest_state(path)["last_weekly"] is None
+
+
+def test_confirmed_in_flight_is_cleared_and_pending_channel_continues(tmp_path: Path) -> None:
+    path = _seed_intent_state(
+        tmp_path,
+        in_flight=_intent("telegram", None),
+        telegram=_confirmed_slot("tg-old", "2026-12-25T19:30:00+02:00"),
+        facebook=None,
+        record_status="partial",
+        first_published_at="2026-12-25T19:30:00+02:00",
+    )
+    tg = FakeTelegram()
+    fb = FakeFacebook(post_ids=["fb-new"])
+    alert = FakeAlert()
+    outcome, _ = _apply(tmp_path, tg=tg, fb=fb, alert=alert)
+
+    assert outcome.item_state == "published"
+    assert tg.photos == [] and tg.messages == []
+    assert fb.posts == [("facebook text", ["photo-1"])]
+    assert alert.messages == []
+    record = _record(path)
+    assert "in_flight" not in record
+    assert record["telegram"]["remote_id"] == "tg-old"
+    assert record["facebook"]["remote_id"] == "fb-new"
+    assert record["status"] == "published"
+    assert load_digest_state(path)["last_weekly"] == PERIOD
+
+
+def test_intent_write_failure_calls_no_channel_and_leaves_no_intent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    label_dir = tmp_path / "telegram"
+    label_dir.mkdir()
+    real_write = write_digest_state
+    calls: list[int] = []
+
+    def fail_on_intent(target: Path, payload: dict[str, Any]) -> None:
+        calls.append(1)
+        if len(calls) == 2:  # preflight then intent
+            raise OSError("disk full before sendPhoto")
+        real_write(target, payload)
+
+    monkeypatch.setattr("publisher.stats_digest_apply.write_digest_state", fail_on_intent)
+    tg = FakeTelegram()
+    alert = FakeAlert()
+    outcome, path = _apply(label_dir, tg=tg, fb=None, alert=alert)
+
+    assert outcome.item_state == "failed"
+    assert outcome.error is not None and outcome.error.startswith("state_write:")
+    assert calls == [1, 1]
+    assert tg.photos == [] and tg.messages == []
+    assert alert.messages == []
+    disk = load_digest_state(path)
+    record = disk["publications"][0]
+    assert "in_flight" not in record
+    assert record["telegram"] is None
+    assert disk["last_weekly"] is None
+
+
+def test_facebook_intent_write_failure_after_uploads_skips_create_post(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_write = write_digest_state
+    calls: list[int] = []
+
+    def fail_on_intent(target: Path, payload: dict[str, Any]) -> None:
+        calls.append(1)
+        if len(calls) == 2:  # preflight then intent (uploads do not write state)
+            raise OSError("disk full before create_post")
+        real_write(target, payload)
+
+    monkeypatch.setattr("publisher.stats_digest_apply.write_digest_state", fail_on_intent)
+    fb = FakeFacebook(post_ids=["fb-never"])
+    alert = FakeAlert()
+    outcome, path = _apply(tmp_path, tg=None, fb=fb, alert=alert)
+
+    assert outcome.item_state == "failed"
+    assert outcome.error is not None and outcome.error.startswith("state_write:")
+    assert len(calls) == 2
+    assert fb.uploads == [PNG]  # unpublished orphan photos are allowed
+    assert fb.posts == []  # create_post was NOT called
+    assert alert.messages == []
+    record = _record(path)
+    assert "in_flight" not in record
+    assert record["facebook"] is None
+
+    # Next run retries the channel from the beginning (no intent existed).
+    monkeypatch.undo()
+    fb2 = FakeFacebook(post_ids=["fb-after"])
+    outcome2, _ = _apply(tmp_path, tg=None, fb=fb2, alert=FakeAlert())
+    assert outcome2.item_state == "published"
+    assert fb2.uploads == [PNG]
+    assert fb2.posts == [("facebook text", ["photo-1"])]
+
+
+def test_facebook_create_failure_after_intent_does_not_reupload_next_run(
+    tmp_path: Path,
+) -> None:
+    class InspectingAmbiguousFacebook(_JournalCheckingFacebook):
+        def create_post(self, message: str, photo_ids: list[str]) -> str:
+            record = load_digest_state(self.journal_path)["publications"][0]
+            self.intents_at_create.append(record.get("in_flight"))
+            raise FacebookUnknownOutcome("create outcome unknown: server error")
+
+    path = _state_path(tmp_path)
+    fb = InspectingAmbiguousFacebook(path)
+    outcome, _ = _apply(tmp_path, tg=None, fb=fb, alert=FakeAlert())
+
+    assert outcome.item_state == "unknown_outcome"
+    assert fb.intents_at_upload == [None]
+    assert fb.intents_at_create == [_intent("facebook", None)]
+    record = _record(path)
+    assert "in_flight" not in record
+    assert record["facebook"]["status"] == "unknown_outcome"
+
+    fb2 = FakeFacebook()
+    alert2 = FakeAlert()
+    outcome2, _ = _apply(tmp_path, tg=None, fb=fb2, alert=alert2)
+    assert outcome2.item_state == "unknown_outcome"
+    assert fb2.uploads == [] and fb2.posts == []
+    assert alert2.messages == []
+
+
+def test_recovery_write_failure_keeps_intent_on_disk_and_retries_next_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _seed_intent_state(
+        tmp_path,
+        in_flight=_intent("telegram", None),
+    )
+    before = path.read_bytes()
+
+    def fail_recovery(target: Path, payload: dict[str, Any]) -> None:
+        raise OSError("disk full during recovery")
+
+    monkeypatch.setattr("publisher.stats_digest_apply.write_digest_state", fail_recovery)
+    tg = FakeTelegram()
+    alert = FakeAlert()
+    outcome, _ = _apply(tmp_path, materials=None, tg=tg, fb=None, alert=alert)
+
+    assert outcome.item_state == "failed"
+    assert outcome.error is not None and "disk full during recovery" in outcome.error
+    assert tg.photos == [] and tg.messages == []
+    assert path.read_bytes() == before
+    assert _record(path)["in_flight"] == _intent("telegram", None)
+
+    monkeypatch.undo()
+    tg2 = FakeTelegram()
+    alert2 = FakeAlert()
+    outcome2, _ = _apply(tmp_path, materials=None, tg=tg2, fb=None, alert=alert2)
+    assert outcome2.item_state == "unknown_outcome"
+    assert tg2.photos == [] and tg2.messages == []
+    record = _record(path)
+    assert "in_flight" not in record
+    assert record["telegram"]["status"] == "unknown_outcome"

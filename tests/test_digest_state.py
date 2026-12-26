@@ -415,6 +415,127 @@ def _invalid_states() -> list[Any]:
             lambda s: s["publications"][0]["previous_remote_ids"].append({"telegram": "123"}),
             id="previous-remote-ids-missing-revision",
         ),
+        pytest.param(
+            lambda s: s["publications"][0].update(
+                in_flight={
+                    "channel": "telegram",
+                    "slot": None,
+                    "started_at": NOW,
+                    "run_id": "run-1",
+                    "revision": 1,
+                    "source_sha256": SHA_A,
+                    "extra": "no",
+                }
+            ),
+            id="in-flight-extra-field",
+        ),
+        pytest.param(
+            lambda s: s["publications"][0].update(
+                in_flight={
+                    "channel": "telegram",
+                    "slot": None,
+                    "started_at": NOW,
+                    "run_id": "run-1",
+                    "revision": 1,
+                }
+            ),
+            id="in-flight-missing-sha",
+        ),
+        pytest.param(
+            lambda s: s["publications"][0].update(
+                in_flight={
+                    "channel": "mastodon",
+                    "slot": None,
+                    "started_at": NOW,
+                    "run_id": "run-1",
+                    "revision": 1,
+                    "source_sha256": SHA_A,
+                }
+            ),
+            id="in-flight-bad-channel",
+        ),
+        pytest.param(
+            lambda s: s["publications"][0].update(
+                in_flight={
+                    "channel": "telegram",
+                    "slot": "unknown_slot",
+                    "started_at": NOW,
+                    "run_id": "run-1",
+                    "revision": 1,
+                    "source_sha256": SHA_A,
+                }
+            ),
+            id="in-flight-bad-slot",
+        ),
+        pytest.param(
+            lambda s: s["publications"][0].update(
+                in_flight={
+                    "channel": "telegram",
+                    "slot": 5,
+                    "started_at": NOW,
+                    "run_id": "run-1",
+                    "revision": 1,
+                    "source_sha256": SHA_A,
+                }
+            ),
+            id="in-flight-slot-not-string-or-null",
+        ),
+        pytest.param(
+            lambda s: s["publications"][0].update(
+                in_flight={
+                    "channel": "telegram",
+                    "slot": None,
+                    "started_at": "yesterday",
+                    "run_id": "run-1",
+                    "revision": 1,
+                    "source_sha256": SHA_A,
+                }
+            ),
+            id="in-flight-bad-started-at",
+        ),
+        pytest.param(
+            lambda s: s["publications"][0].update(
+                in_flight={
+                    "channel": "telegram",
+                    "slot": None,
+                    "started_at": NOW,
+                    "run_id": "",
+                    "revision": 1,
+                    "source_sha256": SHA_A,
+                }
+            ),
+            id="in-flight-empty-run-id",
+        ),
+        pytest.param(
+            lambda s: s["publications"][0].update(
+                in_flight={
+                    "channel": "telegram",
+                    "slot": None,
+                    "started_at": NOW,
+                    "run_id": "run-1",
+                    "revision": 0,
+                    "source_sha256": SHA_A,
+                }
+            ),
+            id="in-flight-revision-zero",
+        ),
+        pytest.param(
+            lambda s: s["publications"][0].update(
+                in_flight={
+                    "channel": "telegram",
+                    "slot": None,
+                    "started_at": NOW,
+                    "run_id": "run-1",
+                    "revision": 1,
+                    "source_sha256": "abc",
+                }
+            ),
+            id="in-flight-bad-sha",
+        ),
+        pytest.param(
+            lambda s: s["publications"][0].update(in_flight=None),
+            id="in-flight-null",
+        ),
         pytest.param(duplicate, id="duplicate-kind-period"),
     ]
 
@@ -944,3 +1065,57 @@ def test_telegram_series_state_v1_roundtrip_and_previous_ids(journal_dir: Path) 
     assert SchemaValidator().validate_own(DIGEST_STATE_SCHEMA, with_followup) == []
     write_digest_state(path, with_followup)
     assert load_digest_state(path) == with_followup
+
+
+def test_in_flight_intent_is_additive_optional_and_roundtrips(journal_dir: Path) -> None:
+    path = journal_dir / DIGEST_STATE_FILENAME
+    old_w51 = _published_state()
+    assert SchemaValidator().validate_own(DIGEST_STATE_SCHEMA, old_w51) == []
+    assert "in_flight" not in old_w51["publications"][0]
+    write_digest_state(path, old_w51)
+    assert load_digest_state(path) == old_w51
+    assert old_w51["schema_version"] == 1
+
+    base_intent = {
+        "channel": "telegram",
+        "slot": None,
+        "started_at": NOW,
+        "run_id": "20261225T174000Z-test",
+        "revision": 2,
+        "source_sha256": SHA_B,
+    }
+    single_telegram = copy.deepcopy(old_w51)
+    single_telegram["publications"][0]["in_flight"] = dict(base_intent)
+    assert SchemaValidator().validate_own(DIGEST_STATE_SCHEMA, single_telegram) == []
+    write_digest_state(path, single_telegram)
+    assert load_digest_state(path) == single_telegram
+
+    single_facebook = copy.deepcopy(old_w51)
+    single_facebook["publications"][0]["in_flight"] = {
+        **base_intent,
+        "channel": "facebook",
+    }
+    write_digest_state(path, single_facebook)
+    assert load_digest_state(path) == single_facebook
+
+    series = copy.deepcopy(old_w51)
+    series["publications"][0]["telegram"] = {
+        "status": "partial",
+        "remote_id": "101",
+        "published_at": None,
+        "unknown_at": None,
+        "posts": {
+            "summary": {"remote_id": "101", "published_at": PUBLISHED_AT},
+            "gpv": None,
+            "outages": None,
+            "okrugs": None,
+        },
+    }
+    series["publications"][0]["status"] = "partial"
+    series["publications"][0]["in_flight"] = {
+        **base_intent,
+        "slot": "gpv_followup",
+    }
+    assert SchemaValidator().validate_own(DIGEST_STATE_SCHEMA, series) == []
+    write_digest_state(path, series)
+    assert load_digest_state(path) == series
