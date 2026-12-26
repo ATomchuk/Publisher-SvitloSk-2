@@ -5,65 +5,21 @@
   },
   "days": [
     {
-      "date": "2026-12-26",
+      "date": "2026-12-27",
       "label": "today",
-      "localities": [
-        {
-          "events": [
-            {
-              "end_time": "22:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-26T22:00:00+02:00",
-              "id": "em-UA68040390240069418-20261225T1915-02ecdf",
-              "start_time": "00:00",
-              "starts_at": "2026-12-25T19:15:00+02:00",
-              "starts_before_day": true,
-              "state": "restored",
-              "streets": [
-                "вул. Дружби",
-                "вул. Європейська",
-                "вул. Загірнянська",
-                "пров. Праці"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            },
-            {
-              "end_time": "03:17",
-              "ends_after_day": false,
-              "ends_at": "2026-12-26T03:17:00+02:00",
-              "id": "em-UA68040390240069418-20261225T2117-02ecdf",
-              "start_time": "00:00",
-              "starts_at": "2026-12-25T21:17:00+02:00",
-              "starts_before_day": true,
-              "state": "restored",
-              "streets": [
-                "вул. Дружби",
-                "вул. Європейська",
-                "вул. Загірнянська",
-                "пров. Праці"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390240069418",
-          "name": "с. Загірне",
-          "type": "starostynskyi_okrug"
-        }
-      ],
+      "localities": [],
       "status": "ready"
     },
     {
-      "date": "2026-12-27",
+      "date": "2026-12-28",
       "label": "tomorrow",
       "localities": [],
-      "status": "ready"
+      "status": "waiting"
     }
   ],
   "kind": "svitlosk.daily",
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-26T21:32:58.732039+02:00"
+  "updated_at": "2026-12-27T00:03:52.844968+02:00"
 }
