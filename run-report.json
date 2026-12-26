@@ -9,7 +9,7 @@
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "607e520aa6f9f449e8e1fe9a4895cb7e108ffd690979b29405108107e56ee253",
+      "sha256": "4adedb955315058e9025c0bb085a9cd4579f8dc925776f8a06d95ca2f88104d3",
       "status": "ok"
     },
     "emergency/tomorrow": {
@@ -38,17 +38,11 @@
       "error": null,
       "sha256": "fc93521dd961d5b45cff21af3ed53732ad62dc5fdc0607392d6db64ddd2f47df",
       "status": "ok"
-    },
-    "profile": {
-      "error": "fetch: fetch failed for data/reference/community-profile.json: 503 Server Error: Backend.max_conn reached for url: https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/main/data/reference/community-profile.json",
-      "status": "unavailable"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-26T12:59:47.560260+02:00",
-  "frozen_materials": [
-    "feed:daily_contract"
-  ],
+  "finished_at": "2026-12-26T13:03:08.513937+02:00",
+  "frozen_materials": [],
   "mode": "full",
   "outputs": {
     "facebook": {
@@ -65,14 +59,14 @@
     },
     "telegram": {
       "created": 1,
-      "deleted": 1,
+      "deleted": 0,
       "edited": 0,
       "skipped": 4
     }
   },
-  "result": "partial",
-  "run_id": "20261226T105947Z-f0c806e1",
-  "started_at": "2026-12-26T12:59:47.559597+02:00",
+  "result": "ok",
+  "run_id": "20261226T110308Z-1d16f6dc",
+  "started_at": "2026-12-26T13:03:08.513300+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",
