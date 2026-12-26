@@ -18,7 +18,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-25T19:15:00+02:00",
               "starts_before_day": true,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Дружби",
                 "вул. Європейська",
@@ -65,5 +65,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-26T12:02:56.872982+02:00"
+  "updated_at": "2026-12-26T21:32:58.732039+02:00"
 }
