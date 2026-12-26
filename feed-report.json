@@ -8,9 +8,8 @@
   },
   "datasets": {
     "emergency/today": {
-      "error": null,
-      "sha256": "2625d3ba05f41e4e688432dc91e9bc4e3d536603fc64c4281df29e67e922b849",
-      "status": "ok"
+      "error": "fetch: fetch failed for data/emergency/today.json: 503 Server Error: Backend.max_conn reached for url: https://raw.githubusercontent.com/ATomchuk/Parser-Svitlosk-2/data/data/emergency/today.json",
+      "status": "unavailable"
     },
     "emergency/tomorrow": {
       "error": null,
@@ -18,16 +17,12 @@
       "status": "ok"
     },
     "gpv/today": {
-      "error": null,
-      "sha256": "6ca1ee45973d5e1a569a1a5c73c08a9a1f36bf9b5e5c03eade4337e8aaa13e84",
-      "status": "initial",
-      "unparsed_notice": null
+      "error": "fetch: fetch failed for data/gpv/today.json: 503 Server Error: Backend.max_conn reached for url: https://raw.githubusercontent.com/ATomchuk/Parser-Svitlosk-2/data/data/gpv/today.json",
+      "status": "unavailable"
     },
     "gpv/tomorrow": {
-      "error": null,
-      "sha256": "2877868c6f3504cd67a981085ef09df826a0f48c60cfb49321519e3b4c3aabbb",
-      "status": "waiting",
-      "unparsed_notice": null
+      "error": "fetch: fetch failed for data/gpv/tomorrow.json: 503 Server Error: Backend.max_conn reached for url: https://raw.githubusercontent.com/ATomchuk/Parser-Svitlosk-2/data/data/gpv/tomorrow.json",
+      "status": "unavailable"
     },
     "planned/today": {
       "error": null,
@@ -41,8 +36,10 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-26T06:32:50.724543+02:00",
-  "frozen_materials": [],
+  "finished_at": "2026-12-26T07:03:04.287265+02:00",
+  "frozen_materials": [
+    "feed:daily_contract"
+  ],
   "mode": "feed-only",
   "outputs": {
     "facebook": {
@@ -54,8 +51,8 @@
     "feed": {
       "created": 0,
       "deleted": 0,
-      "edited": 1,
-      "skipped": 0
+      "edited": 0,
+      "skipped": 1
     },
     "telegram": {
       "created": 0,
@@ -64,9 +61,9 @@
       "skipped": 0
     }
   },
-  "result": "ok",
-  "run_id": "20261226T043250Z-cd2f2f64",
-  "started_at": "2026-12-26T06:32:50.724171+02:00",
+  "result": "partial",
+  "run_id": "20261226T050304Z-a6c76621",
+  "started_at": "2026-12-26T07:03:04.286612+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",

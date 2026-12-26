@@ -9,7 +9,7 @@
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "2625d3ba05f41e4e688432dc91e9bc4e3d536603fc64c4281df29e67e922b849",
+      "sha256": "abbdb7da3bcf35714ca1479dddf84f497acbb5b893453aab51e4e19725304f42",
       "status": "ok"
     },
     "emergency/tomorrow": {
@@ -24,10 +24,8 @@
       "unparsed_notice": null
     },
     "gpv/tomorrow": {
-      "error": null,
-      "sha256": "2877868c6f3504cd67a981085ef09df826a0f48c60cfb49321519e3b4c3aabbb",
-      "status": "waiting",
-      "unparsed_notice": null
+      "error": "fetch: fetch failed for data/gpv/tomorrow.json: 503 Server Error: Backend.max_conn reached for url: https://raw.githubusercontent.com/ATomchuk/Parser-Svitlosk-2/data/data/gpv/tomorrow.json",
+      "status": "unavailable"
     },
     "planned/today": {
       "error": null,
@@ -41,7 +39,7 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-26T06:32:55.192809+02:00",
+  "finished_at": "2026-12-26T07:03:44.968010+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
@@ -54,8 +52,8 @@
     "feed": {
       "created": 0,
       "deleted": 0,
-      "edited": 0,
-      "skipped": 1
+      "edited": 1,
+      "skipped": 0
     },
     "telegram": {
       "created": 0,
@@ -64,9 +62,9 @@
       "skipped": 3
     }
   },
-  "result": "ok",
-  "run_id": "20261226T043255Z-ff59af9a",
-  "started_at": "2026-12-26T06:32:55.192412+02:00",
+  "result": "partial",
+  "run_id": "20261226T050344Z-27c1e691",
+  "started_at": "2026-12-26T07:03:44.967253+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",
