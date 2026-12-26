@@ -20027,7 +20027,7 @@
       },
       "event_uid": "em-UA68040390240069418-20261225T2117-02ecdf",
       "first_seen_at": "2026-12-25T21:33:10.500137+02:00",
-      "last_seen_at": "2026-12-26T21:05:48.372509+02:00"
+      "last_seen_at": "2026-12-26T21:33:14.496864+02:00"
     },
     {
       "category": "emergency",
@@ -20179,9 +20179,9 @@
         "event_uid": "em-UA68040390240069418-20261225T1915-02ecdf",
         "is_overdue": false,
         "kind": "emergency",
-        "resolved_at": null,
+        "resolved_at": "2026-12-26T21:32:32+02:00",
         "starts_at": "2026-12-25T19:15:00+02:00",
-        "state": "active",
+        "state": "restored",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "baglaivskyi",
@@ -20193,30 +20193,30 @@
       },
       "event_uid": "em-UA68040390240069418-20261225T1915-02ecdf",
       "first_seen_at": "2026-12-25T22:02:54.650813+02:00",
-      "last_seen_at": "2026-12-26T21:05:48.372509+02:00"
+      "last_seen_at": "2026-12-26T21:33:14.496864+02:00"
     }
   ],
   "day_log_started_at": "2026-12-16T10:48:31.782107+02:00",
   "last_rotation_date": "2026-12-26",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-26T21:05:48.372509+02:00",
-    "source:emergency/tomorrow": "2026-12-26T21:05:48.372509+02:00",
-    "source:gpv/today": "2026-12-26T21:05:48.372509+02:00",
+    "source:emergency/today": "2026-12-26T21:33:14.496864+02:00",
+    "source:emergency/tomorrow": "2026-12-26T21:33:14.496864+02:00",
+    "source:gpv/today": "2026-12-26T21:33:14.496864+02:00",
     "source:gpv/tomorrow": "2026-12-25T23:33:05.605058+02:00",
-    "source:planned/today": "2026-12-26T21:05:48.372509+02:00",
-    "source:planned/tomorrow": "2026-12-26T21:05:48.372509+02:00"
+    "source:planned/today": "2026-12-26T21:33:14.496864+02:00",
+    "source:planned/tomorrow": "2026-12-26T21:33:14.496864+02:00"
   },
   "materials": [
     {
       "channel": "feed",
       "cleanup_attempts": 0,
-      "content_hash": "ff2c39ef42afdd46b68338fa454290fcb66f4c4f411bb14d68dce886fd30d45c",
+      "content_hash": "0d18977e59cbc7c34ebea73cced14905a8c2c1302bde933e30a9945596726ee4",
       "event_uids": [
         "em-UA68040390240069418-20261225T1915-02ecdf",
         "em-UA68040390240069418-20261225T2117-02ecdf"
       ],
       "first_published_at": "2026-12-13T15:51:11.324943+02:00",
-      "last_edited_at": "2026-12-26T12:02:56.872982+02:00",
+      "last_edited_at": "2026-12-26T21:32:58.732039+02:00",
       "last_error": null,
       "material_key": "feed:daily_contract",
       "op_state": "active",
@@ -22278,14 +22278,14 @@
       "target_date": "2026-12-26"
     },
     {
-      "caption_hash": "4e8c86c3d74c4e5cb698dccd7afa0fcaef221df6e13f7b08fce0c33945dfaca6",
+      "caption_hash": "31f7db75acd2aa063b6f16982e1c046476b5bbecbf6b28a38fe7b31eb0c8980f",
       "channel": "telegram",
-      "cleanup_attempts": 80,
+      "cleanup_attempts": 84,
       "content_hash": "bd77a4ae65d0123b3150dce61d7a488fe968758e4abe36971d05717d7a39cb02",
       "design_version": "1.8",
       "event_uids": [],
       "first_published_at": "2026-12-26T00:04:05.128467+02:00",
-      "last_edited_at": "2026-12-26T21:05:48.372509+02:00",
+      "last_edited_at": "2026-12-26T21:33:14.496864+02:00",
       "last_error": null,
       "material_key": "telegram:monitor_status:2026-12-26",
       "op_state": "cleanup_pending",
