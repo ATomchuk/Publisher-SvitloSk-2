@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from typing import Any
 
+import requests
+
 from publisher.daylog import events_for_date
 from publisher.facebook_client import (
     FacebookApiError,
@@ -155,6 +157,11 @@ def _create_post(
     except FacebookApiError as exc:
         record["op_state"] = "frozen"
         record["last_error"] = f"facebook {exc.error_code}"
+        outcome.frozen.append(desired.material_key)
+        return None
+    except requests.RequestException as exc:
+        record["op_state"] = "frozen"
+        record["last_error"] = f"facebook transport: {exc.__class__.__name__}"
         outcome.frozen.append(desired.material_key)
         return None
 

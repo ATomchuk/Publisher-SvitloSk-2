@@ -581,3 +581,23 @@ def test_finalize_day_facebook_deletes_extra_part(
     assert all(
         m["material_key"] != "facebook:cover_post:2026-12-10:part2" for m in state["materials"]
     )
+
+
+def test_upload_transport_error_freezes_without_crashing_or_unknown() -> None:
+    """Upload transport loss occurs before create_post: freeze cleanly, not unknown_outcome."""
+    import requests
+
+    class TransportFailUploadClient(FakeFacebookClient):
+        def upload_unpublished_photo(self, image_bytes: bytes) -> str:
+            raise requests.ConnectionError("upload timeout")
+
+    state = empty_state()
+    desired = _desired()
+    client = TransportFailUploadClient()
+    outcome = apply_facebook(desireds=[desired], state=state, client=client, ctx=CTX, dry_run=False)
+    assert outcome.frozen == [desired.material_key]
+    assert outcome.unknown == []
+    assert client.posts == []
+    record = _record(state, desired.material_key)
+    assert record["op_state"] == "frozen"
+    assert record["last_error"] == "facebook transport: ConnectionError"
