@@ -13,11 +13,11 @@
     "expect_update_every_minutes": 60,
     "stale_after_minutes": 90
   },
-  "generated_at": "2026-12-27T05:05:41.816995+02:00",
+  "generated_at": "2026-12-27T06:03:04.759418+02:00",
   "publisher": {
-    "data_age_seconds": 15089,
+    "data_age_seconds": 18532,
     "result": "ok",
-    "run_id": "20261227T030541Z-d8ec678e"
+    "run_id": "20261227T040304Z-38528a48"
   },
   "schema_version": 2
 }
