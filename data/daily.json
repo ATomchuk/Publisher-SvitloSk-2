@@ -130,6 +130,36 @@
         {
           "events": [
             {
+              "end_time": "02:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T02:59:00+02:00",
+              "id": "em-UA68040390080057321-20261227T2107-a08728",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T21:05:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Ветеранів",
+                "вул. Вишнева",
+                "вул. Затишна",
+                "вул. Зелена",
+                "вул. Козацька",
+                "вул. Лісова",
+                "вул. Мирна",
+                "вул. Набережна",
+                "вул. Оболоня",
+                "вул. Польова",
+                "вул. Поштова",
+                "вул. Садова",
+                "вул. Центральна",
+                "вул. Шкільна",
+                "вул. Яблунева",
+                "пров. Садовий"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "03:07",
               "ends_after_day": false,
               "ends_at": "2026-12-28T03:07:00+02:00",
@@ -167,6 +197,44 @@
         {
           "events": [
             {
+              "end_time": "05:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T05:59:00+02:00",
+              "id": "em-UA68040390270037207-20261227T2359-1d54cd",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T23:59:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Вишнева",
+                "вул. Квітнева",
+                "вул. Лісова",
+                "вул. Миру",
+                "вул. Молодіжна",
+                "вул. Набережна",
+                "вул. Незалежності",
+                "вул. Польова",
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
+              "end_time": "05:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T05:59:00+02:00",
+              "id": "em-UA68040390270037207-20261227T2359-762bf3",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T23:59:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "02:55",
               "ends_after_day": false,
               "ends_at": "2026-12-28T02:55:00+02:00",
@@ -197,6 +265,28 @@
         {
           "events": [
             {
+              "end_time": "05:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T05:59:00+02:00",
+              "id": "em-UA68040390300062873-20261227T2359-bfabe2",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T23:59:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Лісова",
+                "вул. Миру",
+                "вул. Молодіжна",
+                "вул. Незалежності",
+                "вул. Новосілка",
+                "вул. Польова",
+                "вул. Центральна",
+                "вул. Шевченка"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "02:55",
               "ends_after_day": false,
               "ends_at": "2026-12-28T02:55:00+02:00",
@@ -226,6 +316,25 @@
         {
           "events": [
             {
+              "end_time": "02:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T02:59:00+02:00",
+              "id": "em-UA68040390340060015-20261227T2107-c8316a",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T21:05:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Лісова",
+                "вул. П'ятихатки",
+                "вул. Садова",
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "03:07",
               "ends_after_day": false,
               "ends_at": "2026-12-28T03:07:00+02:00",
@@ -252,6 +361,39 @@
         {
           "events": [
             {
+              "end_time": "05:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T05:59:00+02:00",
+              "id": "em-UA68040390400069739-20261227T2359-a9a31c",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T23:59:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Польова",
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
+              "end_time": "05:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T05:59:00+02:00",
+              "id": "em-UA68040390400069739-20261227T2359-e1bb80",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T23:59:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Лесі Українки",
+                "вул. Садова",
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "02:55",
               "ends_after_day": false,
               "ends_at": "2026-12-28T02:55:00+02:00",
@@ -276,6 +418,27 @@
         },
         {
           "events": [
+            {
+              "end_time": "02:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T02:59:00+02:00",
+              "id": "em-UA68040390410025607-20261227T2107-f0072a",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T21:05:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Березівського",
+                "вул. Зарічна",
+                "вул. Кущова",
+                "вул. Лісова",
+                "вул. Молодіжна",
+                "вул. Набережна",
+                "вул. Садова"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
             {
               "end_time": "03:07",
               "ends_after_day": false,
@@ -335,6 +498,21 @@
         {
           "events": [
             {
+              "end_time": "02:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T02:59:00+02:00",
+              "id": "em-UA68040390480061964-20261227T2107-baee98",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T21:05:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Молодіжна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "03:07",
               "ends_after_day": false,
               "ends_at": "2026-12-28T03:07:00+02:00",
@@ -384,6 +562,25 @@
         {
           "events": [
             {
+              "end_time": "05:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T05:59:00+02:00",
+              "id": "em-UA68040390580063555-20261227T2359-b530bf",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T23:59:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Заставна",
+                "вул. Річна",
+                "вул. Фесуна Ніканора",
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "02:55",
               "ends_after_day": false,
               "ends_at": "2026-12-28T02:55:00+02:00",
@@ -409,6 +606,27 @@
         },
         {
           "events": [
+            {
+              "end_time": "05:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T05:59:00+02:00",
+              "id": "em-UA68040390640019591-20261227T2359-c952af",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T23:59:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Доброчаєвої",
+                "вул. Доброчаєвої Дарини",
+                "вул. Зарічна",
+                "вул. Польова",
+                "вул. Технічна",
+                "вул. Центральна",
+                "вул. Центральний"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
             {
               "end_time": "02:55",
               "ends_after_day": false,
@@ -437,6 +655,25 @@
         },
         {
           "events": [
+            {
+              "end_time": "05:59",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T05:59:00+02:00",
+              "id": "em-UA68040390670086041-20261227T2359-864c94",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T23:59:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Вишнева",
+                "вул. Гуцалюка",
+                "вул. Зарічна",
+                "вул. Центральна",
+                "пров. Центральний"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
             {
               "end_time": "02:55",
               "ends_after_day": false,
@@ -475,5 +712,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-28T00:04:00.891834+02:00"
+  "updated_at": "2026-12-28T01:02:58.498594+02:00"
 }
