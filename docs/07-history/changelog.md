@@ -10,6 +10,26 @@
 
 ---
 
+## 2026-12-27 — run-aware time gate: без повторного heavy у вже успішному вікні
+
+- **Гейт:** `feed_fingerprint.py` тепер памʼятає успішний важкий запуск у
+  поточному вікні `00:00–00:30`, `12:00–12:30`, `20:00–20:30`: якщо
+  `run-report.json` має `result: ok` і `finished_at` у цьому ж вікні, хеші
+  наборів не змінилися, `state.json` читабельний і pending-причин немає,
+  `time_gate` не форсує повторну важку фазу. Нові хеші дають
+  `datasets_changed`; `today_pending`/`forecast_pending`/`gpv_pending`
+  продовжують форсувати heavy; `failed`/`partial`/`dry-run`, відсутній
+  `state.json` або старий/невалідний `finished_at` не пригнічують гейт.
+- **Тести:** `test_feed_fingerprint.py` — успішний запуск у вікні → skip;
+  `failed`/`partial` → `time_gate`; звіт із попереднього вікна → `time_gate`;
+  відсутній state або dry-run → `time_gate`; pending GPV після успішного
+  запуску → `gpv_pending`; нові хеші → `datasets_changed`.
+  `pytest tests/test_feed_fingerprint.py` — **24 passed**.
+- **Документація:** [runbook §1](../03-operations/runbook.md) і
+  [tools](../04-reference/tools.md).
+
+---
+
 ## 2026-12-27 — оптимізація запусків: бюджет fetch і таймаути job-ів
 
 - **Спільний бюджет джерела:** додано `FetchBudget` і

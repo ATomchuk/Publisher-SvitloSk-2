@@ -24,8 +24,20 @@ KYIV = ZoneInfo("Europe/Kyiv")
 SHAS = {key: f"{index:064x}" for index, key in enumerate(fingerprint.USED_KEYS, start=1)}
 
 
-def _report(path: Path) -> str:
+def _report(
+    path: Path,
+    *,
+    finished_at: str | None = None,
+    result: str | None = None,
+    mode: str | None = None,
+) -> str:
     payload = {"datasets": {key: {"sha256": sha} for key, sha in SHAS.items()}}
+    if finished_at is not None:
+        payload["finished_at"] = finished_at
+    if result is not None:
+        payload["result"] = result
+    if mode is not None:
+        payload["mode"] = mode
     path.write_text(json.dumps(payload), encoding="utf-8")
     return str(path)
 
@@ -46,9 +58,20 @@ def _gate(
     state_materials: list[tuple[str, str | None]] | None,
     tmp_path: Path,
     current: dict[str, str] | None = None,
+    report_finished_at: str | None = None,
+    report_result: str | None = None,
+    report_mode: str | None = None,
 ) -> dict[str, str]:
     monkeypatch.delenv("PUBLISHER_FORCE", raising=False)
-    argv = ["--previous-report", _report(tmp_path / "run-report.json")]
+    argv = [
+        "--previous-report",
+        _report(
+            tmp_path / "run-report.json",
+            finished_at=report_finished_at,
+            result=report_result,
+            mode=report_mode,
+        ),
+    ]
     if state_materials is not None:
         argv += ["--previous-state", _state(tmp_path / "state.json", state_materials)]
     shas = SHAS if current is None else current
@@ -272,3 +295,122 @@ def test_state_covers_unparsable_returns_none(tmp_path: Path) -> None:
     assert fingerprint._state_covers(str(broken)) is None
     assert fingerprint._state_covers(str(tmp_path / "missing.json")) is None
     assert fingerprint._state_covers(None) is None
+
+
+def test_successful_heavy_run_in_current_window_skips_repeat(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 12, 10, tzinfo=KYIV),
+        state_materials=EVENING_COVERS,
+        tmp_path=tmp_path,
+        report_finished_at="2026-12-15T12:05:00+02:00",
+        report_result="ok",
+        report_mode="full",
+    )
+    assert result == {"changed": "false", "reason": "datasets_unchanged"}
+
+
+@pytest.mark.parametrize("failed_result", ["failed", "partial"])
+def test_failed_or_partial_run_in_window_still_forces_retry(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    failed_result: str,
+) -> None:
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 12, 10, tzinfo=KYIV),
+        state_materials=EVENING_COVERS,
+        tmp_path=tmp_path,
+        report_finished_at="2026-12-15T12:05:00+02:00",
+        report_result=failed_result,
+        report_mode="full",
+    )
+    assert result == {"changed": "true", "reason": "time_gate"}
+
+
+def test_successful_run_from_previous_window_does_not_suppress_time_gate(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 12, 10, tzinfo=KYIV),
+        state_materials=EVENING_COVERS,
+        tmp_path=tmp_path,
+        report_finished_at="2026-12-15T11:25:00+02:00",
+        report_result="ok",
+        report_mode="full",
+    )
+    assert result == {"changed": "true", "reason": "time_gate"}
+
+
+def test_missing_state_still_forces_time_gate_even_after_ok_report(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 12, 10, tzinfo=KYIV),
+        state_materials=None,
+        tmp_path=tmp_path,
+        report_finished_at="2026-12-15T12:05:00+02:00",
+        report_result="ok",
+        report_mode="full",
+    )
+    assert result == {"changed": "true", "reason": "time_gate"}
+
+
+def test_dry_run_report_never_suppresses_time_gate(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 12, 10, tzinfo=KYIV),
+        state_materials=EVENING_COVERS,
+        tmp_path=tmp_path,
+        report_finished_at="2026-12-15T12:05:00+02:00",
+        report_result="ok",
+        report_mode="dry-run",
+    )
+    assert result == {"changed": "true", "reason": "time_gate"}
+
+
+def test_pending_gpv_still_forces_after_successful_run_in_evening_window(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 20, 10, tzinfo=KYIV),
+        state_materials=EVENING_COVERS,
+        tmp_path=tmp_path,
+        report_finished_at="2026-12-15T20:05:00+02:00",
+        report_result="ok",
+        report_mode="full",
+    )
+    assert result == {"changed": "true", "reason": "gpv_pending"}
+
+
+def test_changed_datasets_still_force_after_successful_run_in_window(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    changed = dict(SHAS)
+    changed["planned/tomorrow"] = "f" * 64
+    result = _gate(
+        capsys,
+        monkeypatch,
+        now=datetime(2026, 12, 15, 12, 10, tzinfo=KYIV),
+        state_materials=EVENING_COVERS,
+        tmp_path=tmp_path,
+        current=changed,
+        report_finished_at="2026-12-15T12:05:00+02:00",
+        report_result="ok",
+        report_mode="full",
+    )
+    assert result == {"changed": "true", "reason": "datasets_changed"}

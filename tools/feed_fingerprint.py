@@ -33,6 +33,7 @@ import sys
 import urllib.request
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 USED_KEYS = (
@@ -46,6 +47,7 @@ USED_KEYS = (
 DEFAULT_MANIFEST_URL = (
     "https://raw.githubusercontent.com/ATomchuk/Parser-SvitloSk-2/data/data/manifest.json"
 )
+KYIV = ZoneInfo("Europe/Kyiv")
 
 
 def _manifest_shas(url: str) -> dict[str, str] | None:
@@ -65,13 +67,20 @@ def _manifest_shas(url: str) -> dict[str, str] | None:
     return result
 
 
-def _previous_shas(report_path: str | None) -> dict[str, str] | None:
+def _read_previous_report(report_path: str | None) -> dict[str, Any] | None:
     if not report_path:
         return None
     try:
         with open(report_path, encoding="utf-8") as handle:
             report = json.loads(handle.read())
     except (OSError, ValueError):
+        return None
+    return report if isinstance(report, dict) else None
+
+
+def _previous_shas(report_path: str | None) -> dict[str, str] | None:
+    report = _read_previous_report(report_path)
+    if report is None:
         return None
     datasets = report.get("datasets")
     if not isinstance(datasets, dict):
@@ -86,6 +95,39 @@ def _previous_shas(report_path: str | None) -> dict[str, str] | None:
 
 def _in_gate_window(now: datetime) -> bool:
     return now.hour in (0, 12, 20) and now.minute < 30
+
+
+def _previous_run_ok_in_window(report_path: str | None, now: datetime) -> bool:
+    """True when a successful heavy run already finished in this gate window.
+
+    Inside the midnight/noon/evening windows the gate used to force the heavy
+    phase on every trigger. After one ``ok`` run in the same half-hour window
+    and unchanged dataset hashes there is nothing new to publish; pending state
+    reasons (``today_pending``/``forecast_pending``/``gpv_pending``) still force
+    a retry below. A failed/partial/dry-run report or a missing/invalid
+    timestamp never suppresses the gate.
+    """
+    if not _in_gate_window(now):
+        return False
+    report = _read_previous_report(report_path)
+    if report is None or report.get("result") != "ok":
+        return False
+    if report.get("mode") == "dry-run":
+        return False
+    raw_finished = report.get("finished_at")
+    if not isinstance(raw_finished, str):
+        return False
+    try:
+        finished = datetime.fromisoformat(raw_finished)
+    except ValueError:
+        return False
+    if finished.tzinfo is None:
+        return False
+    now_kyiv = now.astimezone(KYIV) if now.tzinfo is not None else now.replace(tzinfo=KYIV)
+    finished_kyiv = finished.astimezone(KYIV)
+    window_start = now_kyiv.replace(minute=0, second=0, microsecond=0)
+    window_end = window_start + timedelta(minutes=30)
+    return window_start <= finished_kyiv < window_end and finished_kyiv <= now_kyiv
 
 
 def _state_covers(state_path: str | None) -> dict[str, bool] | None:
@@ -171,10 +213,11 @@ def main(
     args = parser.parse_args(argv)
 
     force = args.force or os.environ.get("PUBLISHER_FORCE") == "true"
-    now_kyiv = now or datetime.now(ZoneInfo("Europe/Kyiv"))
+    now_kyiv = now or datetime.now(KYIV)
     current = fetch_shas(args.manifest_url)
     previous = _previous_shas(args.previous_report)
-    pending = _pending_reason(now_kyiv, _state_covers(args.previous_state))
+    covers = _state_covers(args.previous_state)
+    pending = _pending_reason(now_kyiv, covers)
 
     if force:
         changed, reason = True, "forced"
@@ -182,7 +225,9 @@ def main(
         changed, reason = True, "manifest_unavailable"
     elif previous is None:
         changed, reason = True, "no_previous_report"
-    elif _in_gate_window(now_kyiv):
+    elif _in_gate_window(now_kyiv) and not (
+        covers is not None and _previous_run_ok_in_window(args.previous_report, now_kyiv)
+    ):
         changed, reason = True, "time_gate"
     elif current != previous:
         changed, reason = True, "datasets_changed"
