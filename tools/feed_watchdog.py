@@ -21,7 +21,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import sys
+import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -32,6 +35,8 @@ META_URL_TEMPLATE = "https://raw.githubusercontent.com/{repo}/feed/data/meta.jso
 WORKFLOW_RUNS_URL_TEMPLATE = "https://api.github.com/repos/{repo}/actions/workflows/{workflow}/runs?status=completed&per_page=5"
 DEFAULT_STALE_AFTER_MINUTES = 90
 DEFAULT_MAX_DATA_AGE_MINUTES = 360
+DEFAULT_FETCH_RETRIES = 3
+DEFAULT_FETCH_BACKOFF_SECONDS: tuple[float, ...] = (2.0, 4.0, 8.0)
 
 
 def _parse_timestamp(raw: Any) -> datetime | None:
@@ -132,17 +137,40 @@ def build_error_alert_text(reason: str) -> str:
     )
 
 
-def fetch_meta(url: str) -> dict[str, Any]:
-    """GET the public feed ``meta.json`` (no token required)."""
+def _is_retryable_fetch_error(exc: Exception) -> bool:
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code == 429 or exc.code >= 500
+    return isinstance(exc, (urllib.error.URLError, TimeoutError, OSError))
+
+
+def fetch_meta(
+    url: str,
+    *,
+    retries: int = DEFAULT_FETCH_RETRIES,
+    backoff_seconds: tuple[float, ...] = DEFAULT_FETCH_BACKOFF_SECONDS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> dict[str, Any]:
+    """GET the public feed ``meta.json`` (no token required), retrying transient errors."""
     request = urllib.request.Request(
         url,
         headers={"User-Agent": "publisher-svitlosk2-watchdog"},
     )
-    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - fixed public host
-        payload = json.loads(response.read().decode("utf-8"))
-    if not isinstance(payload, dict):
-        raise ValueError("meta.json is not a JSON object")
-    return payload
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - fixed public host
+                payload = json.loads(response.read().decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("meta.json is not a JSON object")
+            return payload
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            if attempt < retries and _is_retryable_fetch_error(exc) and backoff_seconds:
+                delay = backoff_seconds[min(attempt, len(backoff_seconds) - 1)] * random.uniform(
+                    0.8, 1.2
+                )
+                sleep(delay)
+                continue
+            raise
+    raise ValueError("retries must be non-negative")
 
 
 def send_telegram(bot_token: str, chat_id: str, text: str) -> bool:

@@ -6,6 +6,7 @@ Traceability: INV-FEED-001, REQ-FEED-007, REQ-OPS-003, REQ-OPS-007
 import importlib.util
 import io
 import json
+import urllib.error
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
@@ -333,3 +334,103 @@ def test_fetch_previous_run_failed_skips_current_and_fails_open() -> None:
             )
             is False
         )
+
+
+def _http_error(
+    code: int, url: str = "https://example.invalid/meta.json"
+) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError(url, code, f"HTTP {code}", hdrs=None, fp=None)  # type: ignore[arg-type]
+
+
+def test_fetch_meta_retries_on_503_then_succeeds() -> None:
+    class _FakeResponse(io.BytesIO):
+        def __enter__(self) -> "_FakeResponse":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            self.close()
+
+    expected = _meta(NOW)
+    calls = 0
+    delays: list[float] = []
+
+    def _urlopen(request: object, timeout: int = 30) -> _FakeResponse:
+        nonlocal calls
+        calls += 1
+        if calls < 3:
+            raise _http_error(503)
+        return _FakeResponse(json.dumps(expected).encode("utf-8"))
+
+    with patch.object(watchdog.urllib.request, "urlopen", side_effect=_urlopen):
+        result = watchdog.fetch_meta("https://example.invalid/meta.json", sleep=delays.append)
+
+    assert result == expected
+    assert calls == 3
+    assert len(delays) == 2
+    for delay, base in zip(delays, watchdog.DEFAULT_FETCH_BACKOFF_SECONDS, strict=False):
+        assert base * 0.8 <= delay <= base * 1.2
+
+
+def test_fetch_meta_exhausts_retries_on_persistent_503() -> None:
+    calls = 0
+    delays: list[float] = []
+
+    def _urlopen(request: object, timeout: int = 30) -> object:
+        nonlocal calls
+        calls += 1
+        raise _http_error(503)
+
+    with (
+        patch.object(watchdog.urllib.request, "urlopen", side_effect=_urlopen),
+        pytest.raises(urllib.error.HTTPError) as exc_info,
+    ):
+        watchdog.fetch_meta("https://example.invalid/meta.json", sleep=delays.append)
+
+    assert exc_info.value.code == 503
+    assert calls == watchdog.DEFAULT_FETCH_RETRIES + 1
+    assert len(delays) == watchdog.DEFAULT_FETCH_RETRIES
+    for delay, base in zip(delays, watchdog.DEFAULT_FETCH_BACKOFF_SECONDS, strict=True):
+        assert base * 0.8 <= delay <= base * 1.2
+
+
+def test_fetch_meta_does_not_retry_on_404_or_non_object_json() -> None:
+    class _FakeResponse(io.BytesIO):
+        def __enter__(self) -> "_FakeResponse":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            self.close()
+
+    calls = 0
+    delays: list[float] = []
+
+    def _urlopen_404(request: object, timeout: int = 30) -> object:
+        nonlocal calls
+        calls += 1
+        raise _http_error(404)
+
+    with (
+        patch.object(watchdog.urllib.request, "urlopen", side_effect=_urlopen_404),
+        pytest.raises(urllib.error.HTTPError) as exc_info,
+    ):
+        watchdog.fetch_meta("https://example.invalid/meta.json", sleep=delays.append)
+
+    assert exc_info.value.code == 404
+    assert calls == 1
+    assert delays == []
+
+    calls = 0
+
+    def _urlopen_list(request: object, timeout: int = 30) -> _FakeResponse:
+        nonlocal calls
+        calls += 1
+        return _FakeResponse(b"[]")
+
+    with (
+        patch.object(watchdog.urllib.request, "urlopen", side_effect=_urlopen_list),
+        pytest.raises(ValueError, match="not a JSON object"),
+    ):
+        watchdog.fetch_meta("https://example.invalid/meta.json", sleep=delays.append)
+
+    assert calls == 1
+    assert delays == []

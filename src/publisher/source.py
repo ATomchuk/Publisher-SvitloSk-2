@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import random
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -18,6 +19,8 @@ from publisher.validation import SchemaValidator
 
 MANIFEST_PATH = "data/manifest.json"
 PROFILE_PATH = "data/reference/community-profile.json"
+RAW_FETCH_RETRIES = 4
+RAW_FETCH_BACKOFF_SECONDS: tuple[float, ...] = (2.0, 4.0, 8.0, 16.0)
 SUPPORTED_DATA_CONTRACT_MAJOR = 1
 USED_KEYS: tuple[str, ...] = (
     "emergency/today",
@@ -66,14 +69,19 @@ class RawFetcher:
         self,
         base_url: str,
         session: requests.Session | None = None,
-        retries: int = 3,
+        retries: int = RAW_FETCH_RETRIES,
+        *,
+        backoff_seconds: tuple[float, ...] = RAW_FETCH_BACKOFF_SECONDS,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._base = base_url.rstrip("/") + "/"
         self._session = session or requests.Session()
         self._retries = retries
+        self._backoff_seconds = backoff_seconds
+        self._sleep = sleep
 
     def fetch_json(self, path: str) -> Any:  # noqa: ANN401 - decoded JSON value
-        """GET ``base_url + path``; retry transport errors, then raise."""
+        """GET ``base_url + path``; retry transient errors, then raise."""
         last_error: Exception | None = None
         for attempt in range(self._retries + 1):
             try:
@@ -86,9 +94,18 @@ class RawFetcher:
                 return response.json()
             except (requests.RequestException, ValueError) as exc:
                 last_error = exc
-                if attempt < self._retries:
-                    delay = (1, 2, 4)[min(attempt, 2)] * random.uniform(0.8, 1.2)
-                    time.sleep(delay)
+                if (
+                    isinstance(exc, requests.HTTPError)
+                    and exc.response is not None
+                    and 400 <= exc.response.status_code < 500
+                    and exc.response.status_code != 429
+                ):
+                    break
+                if attempt < self._retries and self._backoff_seconds:
+                    delay = self._backoff_seconds[
+                        min(attempt, len(self._backoff_seconds) - 1)
+                    ] * random.uniform(0.8, 1.2)
+                    self._sleep(delay)
         raise SourceUnavailable(f"fetch failed for {path}: {last_error}") from last_error
 
 

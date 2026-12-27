@@ -10,12 +10,21 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+import requests
 
 from publisher.canonical import sha256_of_dataset
-from publisher.errors import SchemaInvalid
+from publisher.errors import SchemaInvalid, SourceUnavailable
 from publisher.model import parse_address_slice, parse_gpv_slice, parse_profile
 from publisher.runner import run_core
-from publisher.source import USED_KEYS, DataContract, FixtureFetcher, SourceClient
+from publisher.source import (
+    RAW_FETCH_BACKOFF_SECONDS,
+    RAW_FETCH_RETRIES,
+    USED_KEYS,
+    DataContract,
+    FixtureFetcher,
+    RawFetcher,
+    SourceClient,
+)
 from publisher.timectx import KYIV, RunContext
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -265,3 +274,83 @@ def test_schema_invalid_address_slice_rejected(tmp_path: Path) -> None:
     assert result.error is not None and "schema" in result.error
     assert result.integrity_ok is False
     assert result.usable is False
+
+
+class _FakeSession:
+    def __init__(self, responses: list[requests.Response]) -> None:
+        self._responses = list(responses)
+        self.calls = 0
+
+    def get(self, url: str, timeout: tuple[int, int], headers: dict[str, str]) -> requests.Response:
+        response = self._responses[min(self.calls, len(self._responses) - 1)]
+        self.calls += 1
+        return response
+
+
+def _make_response(status_code: int, payload: object = None) -> requests.Response:
+    response = requests.Response()
+    response.status_code = status_code
+    response.url = "https://example.invalid/data/gpv/today.json"
+    if payload is not None:
+        response._content = json.dumps(payload).encode("utf-8")
+    return response
+
+
+def test_raw_fetcher_retries_on_503_then_succeeds() -> None:
+    session = _FakeSession(
+        [
+            _make_response(503),
+            _make_response(503),
+            _make_response(503),
+            _make_response(200, {"ok": True}),
+        ]
+    )
+    delays: list[float] = []
+    fetcher = RawFetcher("https://example.invalid", session=session, sleep=delays.append)  # type: ignore[arg-type]
+
+    result = fetcher.fetch_json("data/gpv/today.json")
+
+    assert result == {"ok": True}
+    assert session.calls == 4
+    assert len(delays) == 3
+    for delay, base in zip(delays, RAW_FETCH_BACKOFF_SECONDS, strict=False):
+        assert base * 0.8 <= delay <= base * 1.2
+
+
+def test_raw_fetcher_exhausts_retries_on_persistent_503() -> None:
+    session = _FakeSession([_make_response(503)])
+    delays: list[float] = []
+    fetcher = RawFetcher("https://example.invalid", session=session, sleep=delays.append)  # type: ignore[arg-type]
+
+    with pytest.raises(SourceUnavailable, match="503"):
+        fetcher.fetch_json("data/gpv/today.json")
+
+    assert session.calls == RAW_FETCH_RETRIES + 1
+    assert len(delays) == RAW_FETCH_RETRIES
+    for delay, base in zip(delays, RAW_FETCH_BACKOFF_SECONDS, strict=True):
+        assert base * 0.8 <= delay <= base * 1.2
+
+
+def test_raw_fetcher_skips_retry_on_404_and_retries_on_429() -> None:
+    session_404 = _FakeSession([_make_response(404)])
+    delays_404: list[float] = []
+    fetcher_404 = RawFetcher(
+        "https://example.invalid", session=session_404, sleep=delays_404.append
+    )  # type: ignore[arg-type]
+
+    with pytest.raises(SourceUnavailable, match="404"):
+        fetcher_404.fetch_json("data/gpv/today.json")
+
+    assert session_404.calls == 1
+    assert delays_404 == []
+
+    session_429 = _FakeSession([_make_response(429), _make_response(200, {"ok": True})])
+    delays_429: list[float] = []
+    fetcher_429 = RawFetcher(
+        "https://example.invalid", session=session_429, sleep=delays_429.append
+    )  # type: ignore[arg-type]
+
+    assert fetcher_429.fetch_json("data/gpv/today.json") == {"ok": True}
+    assert session_429.calls == 2
+    assert len(delays_429) == 1
+    assert RAW_FETCH_BACKOFF_SECONDS[0] * 0.8 <= delays_429[0] <= RAW_FETCH_BACKOFF_SECONDS[0] * 1.2
