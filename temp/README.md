@@ -16,6 +16,7 @@
 | Файл | Про що |
 |---|---|
 | [cron-job-org-pat.md](cron-job-org-pat.md) | Покрокова інструкція: перевірка PAT і двох задач cron-job.org, нагадування, безпечна ротація токена, дії при помилках, опційний healthchecks.io |
+| [external-cron-optimization.md](external-cron-optimization.md) | Що перевірити/змінити у cron-job.org і Parser-dispatch для оптимізації запусків; перевірка, відкат, план |
 
 Актуальна точка продовження — [roadmap §0](../docs/00-roadmap.md); відкриті
 пункти — [roadmap §11](../docs/00-roadmap.md); звіт аудиту —

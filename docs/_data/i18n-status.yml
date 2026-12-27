@@ -22,7 +22,7 @@ pages:
   03-operations/monitoring.md: 2abe19ddea272278412d4f7c08440ee5cf59f4f7fc77b3f64d7fd9157492be57
   03-operations/new-community.md: 0407b6c0f0af3799503927d1ef7089c40b41fb2f06134efd1732d7dad463431a
   03-operations/recovery.md: 20c8c65aab9bc4995396f3b1bd358961fe8573b6d14de68c235ab872db998a91
-  03-operations/runbook.md: 7f4dcff2df2d6e978020ebaf56781a6950b6a1ed4a0e85abdfa2f25c09bd0ac4
+  03-operations/runbook.md: d3afeecc540472b7b607831c73dbe7925990bbd1507bf607ae58e1a276e0e77b
   04-reference/cli.md: 4bb07692de26880615583c6e2fe544a8f2b359bdb6ff3662cfa7f607758b6e11
   04-reference/configuration.md: a4ec4f132eeadc42fa99f5aeb3dad8dd889bd42ce523efdf66b42ad0db678fa3
   04-reference/generated/invariants.md: cb30103679315d9abc139f4709d7a2de54f005b50bf73119b2ad77ee856c9b88
@@ -42,9 +42,9 @@ pages:
   06-design/design-package.md: 1c294ccfbe19b028f56332b4e6ca28b25df813a33387d075609ac53cb1635e92
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
   07-history/audit-2026-12-20.md: e6d3a47efb9f302926135a31ee76149dcadf6f4e744494f8b0284e3aa14db6a2
-  07-history/changelog.md: 18b51ee72aa8edba567642d06a65ed428f8bdc03fe8361fbb278ea41ebb717a1
+  07-history/changelog.md: d3b380cd484f09e6aed79bec7e94124f94061d109e9691677e96b33878e91dcf
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: c34ed9e12da7ea063647f72d60c0e71bc75b6d3a6d8680a3577b175398fea7a3
+  07-history/worklog.md: b4b5bed85b23465dca7d5400e1adc156f46b2cd6b7c8c63a07d137528a42faf4
   README.md: 1df179776a9339544a23133963cfa6f7303b9bff27b6324d8dc183683255df2b
   terminology.md: d13e4e551cc929e4efde6f05b6e684f71f7abd4e4345ee4832ac73756935dec2
 schema_version: 1
