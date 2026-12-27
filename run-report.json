@@ -41,7 +41,7 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-27T20:06:06.065864+02:00",
+  "finished_at": "2026-12-27T20:59:36.151368+02:00",
   "frozen_materials": [
     "telegram:gpv:2026-12-27",
     "telegram:forecast:gpv:2026-12-28",
@@ -70,8 +70,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20261227T180606Z-edde5c7e",
-  "started_at": "2026-12-27T20:06:06.065318+02:00",
+  "run_id": "20261227T185936Z-716e1c0a",
+  "started_at": "2026-12-27T20:59:36.150837+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",
