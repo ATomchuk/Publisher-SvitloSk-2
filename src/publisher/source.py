@@ -21,6 +21,7 @@ MANIFEST_PATH = "data/manifest.json"
 PROFILE_PATH = "data/reference/community-profile.json"
 RAW_FETCH_RETRIES = 4
 RAW_FETCH_BACKOFF_SECONDS: tuple[float, ...] = (2.0, 4.0, 8.0, 16.0)
+DEFAULT_FETCH_BUDGET_SECONDS = 120.0
 SUPPORTED_DATA_CONTRACT_MAJOR = 1
 USED_KEYS: tuple[str, ...] = (
     "emergency/today",
@@ -62,6 +63,46 @@ class Fetcher(Protocol):
         ...
 
 
+@dataclass
+class FetchBudget:
+    """Shared time budget and circuit breaker for all source fetches in one run.
+
+    ``RawFetcher`` checks the budget before every attempt and before sleeping.
+    When retries of a transient error are exhausted (or the deadline is reached)
+    the budget is tripped, so ``SourceClient.collect()`` does not repeat the
+    same backoff for every remaining dataset. A definitive 4xx response does
+    not trip the shared budget: only that dataset fails.
+    """
+
+    timeout_seconds: float = DEFAULT_FETCH_BUDGET_SECONDS
+    clock: Callable[[], float] = time.monotonic
+    _deadline: float = field(init=False, repr=False)
+    _tripped_reason: str | None = field(default=None, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        if self.timeout_seconds < 0:
+            raise ValueError("fetch budget timeout must be non-negative")
+        self._deadline = self.clock() + self.timeout_seconds
+
+    @property
+    def tripped(self) -> bool:
+        return self._tripped_reason is not None
+
+    @property
+    def tripped_reason(self) -> str | None:
+        return self._tripped_reason
+
+    def remaining(self) -> float:
+        return max(0.0, self._deadline - self.clock())
+
+    def expired(self) -> bool:
+        return self.remaining() <= 0
+
+    def trip(self, reason: str) -> None:
+        if self._tripped_reason is None:
+            self._tripped_reason = reason
+
+
 class RawFetcher:
     """Fetches JSON over HTTPS with idempotent retries (TZ section 6.5)."""
 
@@ -73,17 +114,38 @@ class RawFetcher:
         *,
         backoff_seconds: tuple[float, ...] = RAW_FETCH_BACKOFF_SECONDS,
         sleep: Callable[[float], None] = time.sleep,
+        budget: FetchBudget | None = None,
     ) -> None:
         self._base = base_url.rstrip("/") + "/"
         self._session = session or requests.Session()
         self._retries = retries
         self._backoff_seconds = backoff_seconds
         self._sleep = sleep
+        self._budget = budget
+
+    @property
+    def budget(self) -> FetchBudget | None:
+        return self._budget
+
+    def set_budget(self, budget: FetchBudget | None) -> None:
+        """Attach or clear a shared run budget (used by ``SourceClient``)."""
+        self._budget = budget
 
     def fetch_json(self, path: str) -> Any:  # noqa: ANN401 - decoded JSON value
         """GET ``base_url + path``; retry transient errors, then raise."""
         last_error: Exception | None = None
+        definitive = False
         for attempt in range(self._retries + 1):
+            if self._budget is not None:
+                if self._budget.tripped:
+                    raise SourceUnavailable(
+                        f"fetch budget exhausted for {path}: {self._budget.tripped_reason}"
+                    )
+                if self._budget.expired():
+                    self._budget.trip("time budget exhausted")
+                    raise SourceUnavailable(
+                        f"fetch budget exhausted for {path}: {self._budget.tripped_reason}"
+                    )
             try:
                 response = self._session.get(
                     self._base + path,
@@ -100,13 +162,27 @@ class RawFetcher:
                     and 400 <= exc.response.status_code < 500
                     and exc.response.status_code != 429
                 ):
+                    definitive = True
+                    break
+                if self._budget is not None and self._budget.expired():
+                    self._budget.trip("time budget exhausted")
                     break
                 if attempt < self._retries and self._backoff_seconds:
                     delay = self._backoff_seconds[
                         min(attempt, len(self._backoff_seconds) - 1)
                     ] * random.uniform(0.8, 1.2)
+                    if self._budget is not None and delay > self._budget.remaining():
+                        self._budget.trip("time budget exhausted before next retry")
+                        break
                     self._sleep(delay)
-        raise SourceUnavailable(f"fetch failed for {path}: {last_error}") from last_error
+        if self._budget is not None and not definitive and last_error is not None:
+            self._budget.trip(f"retries exhausted for {path}: {last_error}")
+        suffix = (
+            f" ({self._budget.tripped_reason})"
+            if self._budget is not None and self._budget.tripped
+            else ""
+        )
+        raise SourceUnavailable(f"fetch failed for {path}: {last_error}{suffix}") from last_error
 
 
 class FixtureFetcher:
@@ -247,10 +323,13 @@ class SourceClient:
         data_fetcher: Fetcher,
         profile_fetcher: Fetcher,
         validator: SchemaValidator | None = None,
+        *,
+        fetch_budget_seconds: float | None = DEFAULT_FETCH_BUDGET_SECONDS,
     ) -> None:
         self._data = data_fetcher
         self._profile_fetcher = profile_fetcher
         self._validator = validator or SchemaValidator()
+        self._fetch_budget_seconds = fetch_budget_seconds
 
     def load_manifest(self) -> Manifest:
         """Fetch and schema-validate the manifest; raise on any failure."""
@@ -329,6 +408,25 @@ class SourceClient:
 
     def collect(self, ctx: RunContext) -> SourceSnapshot:
         """Verify all used datasets and load the profile (manifest errors raise)."""
+        raw_fetchers: list[RawFetcher] = []
+        for fetcher in (self._data, self._profile_fetcher):
+            if isinstance(fetcher, RawFetcher) and all(
+                fetcher is not existing for existing in raw_fetchers
+            ):
+                raw_fetchers.append(fetcher)
+        if self._fetch_budget_seconds is None or not raw_fetchers:
+            return self._collect(ctx)
+        budget = FetchBudget(timeout_seconds=self._fetch_budget_seconds)
+        previous = [(fetcher, fetcher.budget) for fetcher in raw_fetchers]
+        for fetcher in raw_fetchers:
+            fetcher.set_budget(budget)
+        try:
+            return self._collect(ctx)
+        finally:
+            for fetcher, old_budget in previous:
+                fetcher.set_budget(old_budget)
+
+    def _collect(self, ctx: RunContext) -> SourceSnapshot:
         manifest = self.load_manifest()
         snapshot = SourceSnapshot(
             unknown_datasets=sorted(set(manifest.entries) - set(USED_KEYS)),

@@ -160,3 +160,10 @@ def test_stats_digest_workflow_runs_auto_with_state_only_commit() -> None:
     assert "git push origin state" in commit_state["run"]
     assert all("upload-artifact" not in str(step.get("uses", "")) for step in steps)
     assert all("feed" not in str(step.get("path", "")) for step in steps)
+
+
+def test_workflow_jobs_have_bounded_timeouts() -> None:
+    """Retry widening must not let one hung run block the serialized publisher queue."""
+    assert _workflow(PUBLISHER)["jobs"]["publisher"]["timeout-minutes"] == 15
+    assert _workflow(STATS_DIGEST)["jobs"]["stats-digest"]["timeout-minutes"] == 10
+    assert _workflow(WATCHDOG)["jobs"]["watchdog"]["timeout-minutes"] == 5

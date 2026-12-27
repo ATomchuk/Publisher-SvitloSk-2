@@ -74,6 +74,10 @@
 | Параметр | Значення в коді | Де визначено |
 |---|---|---|
 | Зʼєднання з джерелом / відповідь | 10 с / 30 с | `src/publisher/source.py` |
+| Повтори завантаження Raw GitHub | до 4 повторів (5 спроб), backoff 2/4/8/16 с ±20%; 429/5xx/транспорт/невалідний JSON; інші 4xx — без повтору | `src/publisher/source.py` |
+| Спільний бюджет завантаження джерела | 120 с на весь `SourceClient.collect()`; після вичерпання retry або дедлайну решта fetch пропускається без нових спроб | `src/publisher/source.py`: `FetchBudget`, `DEFAULT_FETCH_BUDGET_SECONDS` |
+| Повтори `fetch_meta` сторожа | до 3 (4 спроби), backoff 2/4/8 с ±20%; 429/5xx/мережа; 404 та невалідний JSON — без повтору | `tools/feed_watchdog.py` |
+| Таймаути job-ів Actions | Publisher 15 хв, Stats digest 10 хв, Publisher watchdog 5 хв | `.github/workflows/{publisher,stats-digest,watchdog}.yml` |
 | Таймаут запиту до Telegram | 30 с | `src/publisher/telegram_client.py` |
 | Таймаут запиту до Facebook | 30 с | `src/publisher/facebook_client.py` |
 | Пауза між викликами Telegram | не менше 1 с | `src/publisher/telegram_client.py` |

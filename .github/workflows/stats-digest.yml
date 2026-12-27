@@ -51,6 +51,7 @@ concurrency:
 jobs:
   stats-digest:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout publisher code (main)
         uses: actions/checkout@v7

@@ -17,10 +17,12 @@ from publisher.errors import SchemaInvalid, SourceUnavailable
 from publisher.model import parse_address_slice, parse_gpv_slice, parse_profile
 from publisher.runner import run_core
 from publisher.source import (
+    DEFAULT_FETCH_BUDGET_SECONDS,
     RAW_FETCH_BACKOFF_SECONDS,
     RAW_FETCH_RETRIES,
     USED_KEYS,
     DataContract,
+    FetchBudget,
     FixtureFetcher,
     RawFetcher,
     SourceClient,
@@ -354,3 +356,119 @@ def test_raw_fetcher_skips_retry_on_404_and_retries_on_429() -> None:
     assert session_429.calls == 2
     assert len(delays_429) == 1
     assert RAW_FETCH_BACKOFF_SECONDS[0] * 0.8 <= delays_429[0] <= RAW_FETCH_BACKOFF_SECONDS[0] * 1.2
+
+
+def test_fetch_budget_expired_before_request_makes_no_http_call() -> None:
+    now = [0.0]
+    budget = FetchBudget(timeout_seconds=5.0, clock=lambda: now[0])
+    now[0] = 6.0
+    session = _FakeSession([_make_response(200, {"ok": True})])
+    fetcher = RawFetcher(
+        "https://example.invalid",
+        session=session,  # type: ignore[arg-type]
+        budget=budget,
+    )
+
+    with pytest.raises(SourceUnavailable, match="budget"):
+        fetcher.fetch_json("data/gpv/today.json")
+
+    assert session.calls == 0
+    assert budget.tripped
+    assert budget.tripped_reason == "time budget exhausted"
+
+
+def test_fetch_budget_stops_before_a_sleep_longer_than_remaining_time() -> None:
+    now = [0.0]
+    budget = FetchBudget(timeout_seconds=1.0, clock=lambda: now[0])
+    delays: list[float] = []
+    session = _FakeSession([_make_response(503), _make_response(200, {"ok": True})])
+    fetcher = RawFetcher(
+        "https://example.invalid",
+        session=session,  # type: ignore[arg-type]
+        sleep=delays.append,
+        budget=budget,
+    )
+
+    with pytest.raises(SourceUnavailable, match="budget"):
+        fetcher.fetch_json("data/gpv/today.json")
+
+    assert session.calls == 1
+    assert delays == []
+    assert budget.tripped_reason == "time budget exhausted before next retry"
+
+
+def test_fetch_budget_is_not_tripped_by_definitive_404() -> None:
+    budget = FetchBudget(timeout_seconds=120.0)
+    session = _FakeSession([_make_response(404)])
+    fetcher = RawFetcher(
+        "https://example.invalid",
+        session=session,  # type: ignore[arg-type]
+        budget=budget,
+    )
+
+    with pytest.raises(SourceUnavailable, match="404"):
+        fetcher.fetch_json("data/gpv/today.json")
+
+    assert session.calls == 1
+    assert not budget.tripped
+
+
+class _ManifestThenFailureSession:
+    """Returns the fixture manifest, then 503 for every dataset request."""
+
+    def __init__(self, manifest: dict[str, object]) -> None:
+        self._manifest = manifest
+        self.calls: list[str] = []
+
+    def get(self, url: str, timeout: tuple[int, int], headers: dict[str, str]) -> requests.Response:
+        del timeout, headers
+        self.calls.append(url)
+        if url.endswith("data/manifest.json"):
+            return _make_response(200, self._manifest)
+        return _make_response(503)
+
+
+def test_source_client_shared_budget_trips_after_first_exhausted_fetch() -> None:
+    """A persistent 503 on the first dataset must not replay backoff for every key."""
+    manifest = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
+    session = _ManifestThenFailureSession(manifest)
+    delays: list[float] = []
+    data_fetcher = RawFetcher(
+        "https://example.invalid/data",
+        session=session,  # type: ignore[arg-type]
+        sleep=delays.append,
+    )
+    profile_fetcher = RawFetcher(
+        "https://example.invalid/main",
+        session=session,  # type: ignore[arg-type]
+        sleep=delays.append,
+    )
+    client = SourceClient(data_fetcher, profile_fetcher, fetch_budget_seconds=120.0)
+
+    snapshot = client.collect(CTX)
+
+    # manifest + all attempts for the first dataset only
+    assert len(session.calls) == 1 + RAW_FETCH_RETRIES + 1
+    assert (
+        sum(url.endswith("data/emergency/today.json") for url in session.calls)
+        == RAW_FETCH_RETRIES + 1
+    )
+    assert len(delays) == RAW_FETCH_RETRIES
+    assert snapshot.datasets[USED_KEYS[0]].error is not None
+    assert snapshot.datasets[USED_KEYS[0]].error.startswith("fetch: fetch failed")
+    for key in USED_KEYS[1:]:
+        error = snapshot.datasets[key].error
+        assert error is not None and error.startswith("fetch: fetch budget exhausted")
+    assert snapshot.profile is None
+    assert snapshot.profile_error is not None
+    assert snapshot.profile_error.startswith("fetch: fetch budget exhausted")
+    # Budget is scoped to collect(); explicit RawFetcher budgets are restored.
+    assert data_fetcher.budget is None
+    assert profile_fetcher.budget is None
+
+
+def test_source_client_default_fetch_budget_is_documented_constant() -> None:
+    assert DEFAULT_FETCH_BUDGET_SECONDS == 120.0
+    assert FetchBudget().timeout_seconds == DEFAULT_FETCH_BUDGET_SECONDS
+    with pytest.raises(ValueError):
+        FetchBudget(timeout_seconds=-1)

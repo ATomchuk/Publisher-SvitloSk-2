@@ -42,6 +42,7 @@ concurrency:
 jobs:
   publisher:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check publisher branches exist
         id: branches
