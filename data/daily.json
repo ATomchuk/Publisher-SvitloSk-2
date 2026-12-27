@@ -13,6 +13,43 @@
             {
               "end_time": "24:00",
               "ends_after_day": true,
+              "ends_at": "2026-12-28T03:07:00+02:00",
+              "id": "em-UA68040390080057321-20261227T2107-a08728",
+              "start_time": "21:07",
+              "starts_at": "2026-12-27T21:07:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Ветеранів",
+                "вул. Вишнева",
+                "вул. Затишна",
+                "вул. Зелена",
+                "вул. Козацька",
+                "вул. Лісова",
+                "вул. Мирна",
+                "вул. Набережна",
+                "вул. Оболоня",
+                "вул. Польова",
+                "вул. Поштова",
+                "вул. Садова",
+                "вул. Центральна",
+                "вул. Шкільна",
+                "вул. Яблунева",
+                "пров. Садовий"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390080057321",
+          "name": "с. Великі Мацевичі",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "24:00",
+              "ends_after_day": true,
               "ends_at": "2026-12-28T02:55:00+02:00",
               "id": "em-UA68040390270037207-20261227T2055-1d54cd",
               "start_time": "20:55",
@@ -72,6 +109,32 @@
             {
               "end_time": "24:00",
               "ends_after_day": true,
+              "ends_at": "2026-12-28T03:07:00+02:00",
+              "id": "em-UA68040390340060015-20261227T2107-c8316a",
+              "start_time": "21:07",
+              "starts_at": "2026-12-27T21:07:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Лісова",
+                "вул. П'ятихатки",
+                "вул. Садова",
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390340060015",
+          "name": "с. Круча",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "24:00",
+              "ends_after_day": true,
               "ends_at": "2026-12-28T02:55:00+02:00",
               "id": "em-UA68040390400069739-20261227T2055-0f6373",
               "start_time": "20:55",
@@ -90,6 +153,56 @@
           ],
           "id": "UA68040390400069739",
           "name": "с. Малишівка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "24:00",
+              "ends_after_day": true,
+              "ends_at": "2026-12-28T03:07:00+02:00",
+              "id": "em-UA68040390410025607-20261227T2107-f0072a",
+              "start_time": "21:07",
+              "starts_at": "2026-12-27T21:07:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Березівського",
+                "вул. Зарічна",
+                "вул. Кущова",
+                "вул. Лісова",
+                "вул. Молодіжна",
+                "вул. Набережна",
+                "вул. Садова"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390410025607",
+          "name": "с. Малі Мацевичі",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "24:00",
+              "ends_after_day": true,
+              "ends_at": "2026-12-28T03:07:00+02:00",
+              "id": "em-UA68040390480061964-20261227T2107-baee98",
+              "start_time": "21:07",
+              "starts_at": "2026-12-27T21:07:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Молодіжна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390480061964",
+          "name": "с. Пашківці",
           "type": "starostynskyi_okrug"
         },
         {
@@ -301,6 +414,43 @@
         {
           "events": [
             {
+              "end_time": "03:07",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T03:07:00+02:00",
+              "id": "em-UA68040390080057321-20261227T2107-a08728",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T21:07:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Ветеранів",
+                "вул. Вишнева",
+                "вул. Затишна",
+                "вул. Зелена",
+                "вул. Козацька",
+                "вул. Лісова",
+                "вул. Мирна",
+                "вул. Набережна",
+                "вул. Оболоня",
+                "вул. Польова",
+                "вул. Поштова",
+                "вул. Садова",
+                "вул. Центральна",
+                "вул. Шкільна",
+                "вул. Яблунева",
+                "пров. Садовий"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390080057321",
+          "name": "с. Великі Мацевичі",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
               "end_time": "02:55",
               "ends_after_day": false,
               "ends_at": "2026-12-28T02:55:00+02:00",
@@ -360,6 +510,32 @@
         {
           "events": [
             {
+              "end_time": "03:07",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T03:07:00+02:00",
+              "id": "em-UA68040390340060015-20261227T2107-c8316a",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T21:07:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Зарічна",
+                "вул. Лісова",
+                "вул. П'ятихатки",
+                "вул. Садова",
+                "вул. Центральна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390340060015",
+          "name": "с. Круча",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
               "end_time": "02:55",
               "ends_after_day": false,
               "ends_at": "2026-12-28T02:55:00+02:00",
@@ -380,6 +556,34 @@
           ],
           "id": "UA68040390400069739",
           "name": "с. Малишівка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "03:07",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T03:07:00+02:00",
+              "id": "em-UA68040390410025607-20261227T2107-f0072a",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T21:07:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Березівського",
+                "вул. Зарічна",
+                "вул. Кущова",
+                "вул. Лісова",
+                "вул. Молодіжна",
+                "вул. Набережна",
+                "вул. Садова"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390410025607",
+          "name": "с. Малі Мацевичі",
           "type": "starostynskyi_okrug"
         },
         {
@@ -410,6 +614,28 @@
           ],
           "id": "UA68040390440017228",
           "name": "с. Немирівка",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": "03:07",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T03:07:00+02:00",
+              "id": "em-UA68040390480061964-20261227T2107-baee98",
+              "start_time": "00:00",
+              "starts_at": "2026-12-27T21:07:00+02:00",
+              "starts_before_day": true,
+              "state": "active",
+              "streets": [
+                "вул. Молодіжна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390480061964",
+          "name": "с. Пашківці",
           "type": "starostynskyi_okrug"
         },
         {
@@ -527,5 +753,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-27T21:05:39.289352+02:00"
+  "updated_at": "2026-12-27T21:32:59.575238+02:00"
 }
