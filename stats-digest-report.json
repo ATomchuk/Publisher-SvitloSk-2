@@ -2,9 +2,9 @@
   "alerts": [],
   "command": "stats-digest",
   "dry_run": false,
-  "duration_ms": 11810,
+  "duration_ms": 292,
   "exit_code": 0,
-  "finished_at": "2026-12-28T08:31:13.800852+02:00",
+  "finished_at": "2026-12-28T09:31:02.431300+02:00",
   "force": false,
   "items": [
     {
@@ -13,34 +13,34 @@
         "facebook": {
           "published_at": "2026-12-28T08:31:01.990663+02:00",
           "remote_id": "1358327224024741_122136878799479201",
-          "state": "published"
+          "state": "already_published"
         },
         "telegram": {
           "posts": {
             "gpv": {
               "published_at": "2026-12-28T08:31:01.990663+02:00",
               "remote_id": "2281",
-              "state": "published"
+              "state": "already_published"
             },
             "okrugs": {
               "published_at": "2026-12-28T08:31:01.990663+02:00",
               "remote_id": "2283",
-              "state": "published"
+              "state": "already_published"
             },
             "outages": {
               "published_at": "2026-12-28T08:31:01.990663+02:00",
               "remote_id": "2282",
-              "state": "published"
+              "state": "already_published"
             },
             "summary": {
               "published_at": "2026-12-28T08:31:01.990663+02:00",
               "remote_id": "2280",
-              "state": "published"
+              "state": "already_published"
             }
           },
           "published_at": "2026-12-28T08:31:01.990663+02:00",
           "remote_id": "2280",
-          "state": "published"
+          "state": "already_published"
         }
       },
       "error": null,
@@ -56,11 +56,11 @@
       "kind": "weekly",
       "period": "2026-W52",
       "post_publish_change": null,
-      "reason": "published to all configured channels",
+      "reason": "already published; source revision/SHA unchanged",
       "revision": 1,
       "source_sha256": "0507873c9abc8f641852ca97040143c524dd07d4f26d1b294ffc92005eef223a",
-      "state": "published",
-      "state_changed": true,
+      "state": "already_published",
+      "state_changed": false,
       "window": {
         "end": "2026-12-30T08:30:00+02:00",
         "open": true,
@@ -109,7 +109,7 @@
   "replace": false,
   "requested_period": null,
   "result": "ok",
-  "run_id": "20261228T063101Z-7f1b269a",
+  "run_id": "20261228T073102Z-ef51d8b6",
   "schema_version": 1,
-  "started_at": "2026-12-28T08:31:01.990663+02:00"
+  "started_at": "2026-12-28T09:31:02.138527+02:00"
 }
