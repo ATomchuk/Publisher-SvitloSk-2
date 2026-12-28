@@ -18,7 +18,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-28T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Авіаторів",
                 "вул. Барановича",
@@ -106,7 +106,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-28T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Грушевського",
                 "вул. Залужна",
@@ -421,7 +421,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-28T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Комсомольська",
                 "вул. Лесі Украінки",
@@ -473,7 +473,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-28T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "active",
               "streets": [
                 "вул. Зарічна",
                 "вул. Миру",
@@ -643,5 +643,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-28T09:32:58.936580+02:00"
+  "updated_at": "2026-12-28T11:21:16.327743+02:00"
 }
