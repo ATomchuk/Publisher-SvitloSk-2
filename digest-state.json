@@ -4,7 +4,7 @@
     "digest:post-publish-change:weekly:2026-W51:r2:6f5ced947d30e4f0"
   ],
   "last_monthly": null,
-  "last_weekly": "2026-W51",
+  "last_weekly": "2026-W52",
   "publications": [
     {
       "facebook": {
@@ -29,6 +29,44 @@
       "telegram": {
         "published_at": "2026-12-23T13:30:05.014506+02:00",
         "remote_id": "2086"
+      }
+    },
+    {
+      "facebook": {
+        "published_at": "2026-12-28T08:31:01.990663+02:00",
+        "remote_id": "1358327224024741_122136878799479201"
+      },
+      "first_published_at": "2026-12-28T08:31:01.990663+02:00",
+      "kind": "weekly",
+      "period": "2026-W52",
+      "post_publish_changes": [],
+      "previous_remote_ids": [],
+      "revision": 1,
+      "source_sha256": "0507873c9abc8f641852ca97040143c524dd07d4f26d1b294ffc92005eef223a",
+      "status": "published",
+      "telegram": {
+        "posts": {
+          "gpv": {
+            "published_at": "2026-12-28T08:31:01.990663+02:00",
+            "remote_id": "2281"
+          },
+          "okrugs": {
+            "published_at": "2026-12-28T08:31:01.990663+02:00",
+            "remote_id": "2283"
+          },
+          "outages": {
+            "published_at": "2026-12-28T08:31:01.990663+02:00",
+            "remote_id": "2282"
+          },
+          "summary": {
+            "published_at": "2026-12-28T08:31:01.990663+02:00",
+            "remote_id": "2280"
+          }
+        },
+        "published_at": "2026-12-28T08:31:01.990663+02:00",
+        "remote_id": "2280",
+        "status": "published",
+        "unknown_at": null
       }
     }
   ],
