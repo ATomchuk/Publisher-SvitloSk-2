@@ -31,25 +31,25 @@
     },
     "planned/today": {
       "error": null,
-      "sha256": "98335014ffed0fd2d8d6b6d76a6fb3d3c6e4d405812e654f0778e74eea5bcf69",
+      "sha256": "7b92a701f7627252f98aa790d5855167753b86fc93fb63d5d2954922eaeb86e6",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "893208444c80e4d8dbc600b614f897eca361c5acace586a1ba8f59b3ab408fce",
+      "sha256": "cb8d8689675a0203e354a888f2c5ca14fc7450d5011daa5207401c7164fa45e0",
       "status": "ok"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-28T12:05:47.335831+02:00",
+  "finished_at": "2026-12-28T15:32:18.517704+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
     "facebook": {
-      "created": 1,
+      "created": 0,
       "deleted": 0,
       "edited": 0,
-      "skipped": 2
+      "skipped": 3
     },
     "feed": {
       "created": 0,
@@ -58,15 +58,15 @@
       "skipped": 1
     },
     "telegram": {
-      "created": 5,
-      "deleted": 1,
+      "created": 0,
+      "deleted": 0,
       "edited": 1,
-      "skipped": 14
+      "skipped": 18
     }
   },
   "result": "ok",
-  "run_id": "20261228T100547Z-6dd99ff8",
-  "started_at": "2026-12-28T12:05:47.335237+02:00",
+  "run_id": "20261228T133218Z-572163ce",
+  "started_at": "2026-12-28T15:32:18.517131+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",
