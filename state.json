@@ -22273,7 +22273,7 @@
         "kind": "planned",
         "resolved_at": null,
         "starts_at": "2026-12-28T09:00:00+02:00",
-        "state": "upcoming",
+        "state": "active",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": null,
@@ -22285,7 +22285,7 @@
       },
       "event_uid": "pl-UA68040390010084208-20261228T0900-619144",
       "first_seen_at": "2026-12-27T11:21:19.465158+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "planned",
@@ -22522,7 +22522,7 @@
         "kind": "planned",
         "resolved_at": null,
         "starts_at": "2026-12-28T09:00:00+02:00",
-        "state": "upcoming",
+        "state": "active",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": null,
@@ -22534,7 +22534,7 @@
       },
       "event_uid": "pl-UA68040390010084208-20261228T0900-e97100",
       "first_seen_at": "2026-12-27T11:21:19.465158+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "planned",
@@ -22669,7 +22669,7 @@
         "kind": "planned",
         "resolved_at": null,
         "starts_at": "2026-12-28T09:00:00+02:00",
-        "state": "upcoming",
+        "state": "active",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "krasnosilskyi",
@@ -22681,7 +22681,7 @@
       },
       "event_uid": "pl-UA68040390440017228-20261228T0900-be2dec",
       "first_seen_at": "2026-12-27T11:21:19.465158+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "planned",
@@ -22843,7 +22843,7 @@
         "kind": "planned",
         "resolved_at": null,
         "starts_at": "2026-12-28T09:00:00+02:00",
-        "state": "upcoming",
+        "state": "active",
         "territory": {
           "community_id": "UA68040390000011141",
           "okrug_id": "pashkovetskyi",
@@ -22855,7 +22855,7 @@
       },
       "event_uid": "pl-UA68040390540018842-20261228T0900-1d928d",
       "first_seen_at": "2026-12-27T11:21:19.465158+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -24206,7 +24206,7 @@
       },
       "event_uid": "em-UA68040390270037207-20261227T2055-1d54cd",
       "first_seen_at": "2026-12-27T21:05:39.289352+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -24333,7 +24333,7 @@
       },
       "event_uid": "em-UA68040390400069739-20261227T2055-0f6373",
       "first_seen_at": "2026-12-27T21:05:39.289352+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -24519,7 +24519,7 @@
       },
       "event_uid": "em-UA68040390640019591-20261227T2055-c952af",
       "first_seen_at": "2026-12-27T21:05:39.289352+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -24646,7 +24646,7 @@
       },
       "event_uid": "em-UA68040390670086041-20261227T2055-864c94",
       "first_seen_at": "2026-12-27T21:05:39.289352+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -24806,7 +24806,7 @@
       },
       "event_uid": "em-UA68040390580063555-20261227T2055-b530bf",
       "first_seen_at": "2026-12-27T21:05:39.289352+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -25015,7 +25015,7 @@
       },
       "event_uid": "em-UA68040390300062873-20261227T2055-bfabe2",
       "first_seen_at": "2026-12-27T21:05:39.289352+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -25976,7 +25976,7 @@
       },
       "event_uid": "em-UA68040390080057321-20261227T2107-a08728",
       "first_seen_at": "2026-12-27T21:32:59.575238+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -26091,7 +26091,7 @@
       },
       "event_uid": "em-UA68040390340060015-20261227T2107-c8316a",
       "first_seen_at": "2026-12-27T21:32:59.575238+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -26216,7 +26216,7 @@
       },
       "event_uid": "em-UA68040390410025607-20261227T2107-f0072a",
       "first_seen_at": "2026-12-27T21:32:59.575238+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -26251,7 +26251,7 @@
       },
       "event_uid": "em-UA68040390480061964-20261227T2107-baee98",
       "first_seen_at": "2026-12-27T21:32:59.575238+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -26521,7 +26521,7 @@
       },
       "event_uid": "em-UA68040390270037207-20261227T2359-1d54cd",
       "first_seen_at": "2026-12-28T01:02:58.498594+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -26556,7 +26556,7 @@
       },
       "event_uid": "em-UA68040390270037207-20261227T2359-762bf3",
       "first_seen_at": "2026-12-28T01:02:58.498594+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -26620,7 +26620,7 @@
       },
       "event_uid": "em-UA68040390400069739-20261227T2359-a9a31c",
       "first_seen_at": "2026-12-28T01:02:58.498594+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -26717,7 +26717,7 @@
       },
       "event_uid": "em-UA68040390400069739-20261227T2359-e1bb80",
       "first_seen_at": "2026-12-28T01:02:58.498594+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -26903,7 +26903,7 @@
       },
       "event_uid": "em-UA68040390640019591-20261227T2359-c952af",
       "first_seen_at": "2026-12-28T01:02:58.498594+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -27030,7 +27030,7 @@
       },
       "event_uid": "em-UA68040390670086041-20261227T2359-864c94",
       "first_seen_at": "2026-12-28T01:02:58.498594+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -27190,7 +27190,7 @@
       },
       "event_uid": "em-UA68040390580063555-20261227T2359-b530bf",
       "first_seen_at": "2026-12-28T01:02:58.498594+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -27399,7 +27399,7 @@
       },
       "event_uid": "em-UA68040390300062873-20261227T2359-bfabe2",
       "first_seen_at": "2026-12-28T01:02:58.498594+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     },
     {
       "category": "emergency",
@@ -27442,24 +27442,482 @@
       },
       "event_uid": "em-UA68040390010084208-20261228T0803-959cfe",
       "first_seen_at": "2026-12-28T08:32:56.162700+02:00",
-      "last_seen_at": "2026-12-28T11:05:56.120548+02:00"
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
+    },
+    {
+      "category": "planned",
+      "date": "2026-12-29",
+      "event": {
+        "addresses": [
+          {
+            "address_status": "verified",
+            "houses": [
+              "11",
+              "11/1",
+              "13",
+              "13 бокс 1",
+              "13 бокс 2",
+              "15",
+              "15/4",
+              "17",
+              "19",
+              "19 блок 22",
+              "19/1",
+              "19/2А"
+            ],
+            "houses_display": "11, 11/1, 13, 13 бокс 1, 13 бокс 2, 15, 15/4, 17, 19, 19 блок 22, 19/1, 19/2А",
+            "street": "вул. Авіаторів"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "2",
+              "2/2",
+              "3",
+              "4",
+              "4/1",
+              "4/3",
+              "5",
+              "5/1",
+              "6",
+              "6Б",
+              "9",
+              "10",
+              "11",
+              "12/1",
+              "13/1",
+              "14",
+              "15/1",
+              "15/2",
+              "16",
+              "17/1",
+              "17/2",
+              "18/1",
+              "19",
+              "19/1",
+              "19/2",
+              "20",
+              "21",
+              "21/1",
+              "22"
+            ],
+            "houses_display": "1, 2, 2/2, 3, 4, 4/1, 4/3, 5, 5/1, 6, 6Б, 9, 10, 11, 12/1, 13/1, 14, 15/1, 15/2, 16, 17/1, 17/2, 18/1, 19, 19/1, 19/2, 20, 21, 21/1, 22",
+            "street": "вул. Коновальця"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "6"
+            ],
+            "houses_display": "6",
+            "street": "вул. Миру"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "53",
+              "53 блок 5",
+              "53 бокс 4",
+              "53/1",
+              "55",
+              "55 бокс 17",
+              "55/1",
+              "55А",
+              "61",
+              "66",
+              "73",
+              "73/3"
+            ],
+            "houses_display": "1, 53, 53 блок 5, 53 бокс 4, 53/1, 55, 55 бокс 17, 55/1, 55А, 61, 66, 73, 73/3",
+            "street": "вул. Острозького"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "1/1",
+              "1/2",
+              "2",
+              "3А",
+              "4",
+              "7"
+            ],
+            "houses_display": "1, 1/1, 1/2, 2, 3А, 4, 7",
+            "street": "пров. Їжакевича"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "5"
+            ],
+            "houses_display": "5",
+            "street": "пров. Багряного"
+          }
+        ],
+        "ends_at": "2026-12-29T17:00:00+02:00",
+        "event_id": "pl-UA68040390010084208-20261229T0900-f1b002",
+        "event_uid": "pl-UA68040390010084208-20261229T0900-f1b002",
+        "is_overdue": false,
+        "kind": "planned",
+        "resolved_at": null,
+        "starts_at": "2026-12-29T09:00:00+02:00",
+        "state": "upcoming",
+        "territory": {
+          "community_id": "UA68040390000011141",
+          "okrug_id": null,
+          "okrug_name": null,
+          "settlement": "м. Старокостянтинів",
+          "settlement_id": "UA68040390010084208",
+          "unit_type": "administrative_center"
+        }
+      },
+      "event_uid": "pl-UA68040390010084208-20261229T0900-f1b002",
+      "first_seen_at": "2026-12-28T11:21:16.327743+02:00",
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
+    },
+    {
+      "category": "planned",
+      "date": "2026-12-29",
+      "event": {
+        "addresses": [
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "3",
+              "4",
+              "6",
+              "7А",
+              "9",
+              "11",
+              "12",
+              "16",
+              "18"
+            ],
+            "houses_display": "1, 3, 4, 6, 7А, 9, 11, 12, 16, 18",
+            "street": "вул. Діброва"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1/1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "8",
+              "10"
+            ],
+            "houses_display": "1/1, 3, 4, 5, 6, 8, 10",
+            "street": "вул. Кооперативна"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "1/1",
+              "2",
+              "4",
+              "6",
+              "9",
+              "12",
+              "13",
+              "14",
+              "16",
+              "18",
+              "19",
+              "21",
+              "23",
+              "24",
+              "25",
+              "27",
+              "28",
+              "29",
+              "30",
+              "32",
+              "36",
+              "42",
+              "44"
+            ],
+            "houses_display": "1, 1/1, 2, 4, 6, 9, 12, 13, 14, 16, 18, 19, 21, 23, 24, 25, 27, 28, 29, 30, 32, 36, 42, 44",
+            "street": "вул. Лісова"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "4",
+              "5",
+              "8",
+              "9",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18А",
+              "19",
+              "20",
+              "22",
+              "25",
+              "30",
+              "32",
+              "36",
+              "37",
+              "38",
+              "43",
+              "46"
+            ],
+            "houses_display": "4, 5, 8, 9, 12, 13, 14, 15, 16, 17, 18, 18А, 19, 20, 22, 25, 30, 32, 36, 37, 38, 43, 46",
+            "street": "вул. Молодіжна"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "7",
+              "9",
+              "12",
+              "13",
+              "15",
+              "16",
+              "17",
+              "18",
+              "19",
+              "21",
+              "22",
+              "23",
+              "24",
+              "25",
+              "26",
+              "28"
+            ],
+            "houses_display": "1, 2, 3, 4, 5, 7, 9, 12, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28",
+            "street": "вул. Перемоги"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "14"
+            ],
+            "houses_display": "14",
+            "street": "вул. Сковороди"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "2",
+              "5",
+              "7",
+              "9А",
+              "15"
+            ],
+            "houses_display": "1, 2, 5, 7, 9А, 15",
+            "street": "вул. Ясельна"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "2",
+              "3",
+              "5"
+            ],
+            "houses_display": "2, 3, 5",
+            "street": "пров. Свободи"
+          }
+        ],
+        "ends_at": "2026-12-29T17:06:00+02:00",
+        "event_id": "pl-UA68040390390071245-20261229T0906-556778",
+        "event_uid": "pl-UA68040390390071245-20261229T0906-556778",
+        "is_overdue": false,
+        "kind": "planned",
+        "resolved_at": null,
+        "starts_at": "2026-12-29T09:06:00+02:00",
+        "state": "upcoming",
+        "territory": {
+          "community_id": "UA68040390000011141",
+          "okrug_id": "velykocherniatynskyi",
+          "okrug_name": "Великочернятинський старостинський округ",
+          "settlement": "с. Малий Чернятин",
+          "settlement_id": "UA68040390390071245",
+          "unit_type": "starostynskyi_okrug"
+        }
+      },
+      "event_uid": "pl-UA68040390390071245-20261229T0906-556778",
+      "first_seen_at": "2026-12-28T11:21:16.327743+02:00",
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
+    },
+    {
+      "category": "planned",
+      "date": "2026-12-29",
+      "event": {
+        "addresses": [
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "3"
+            ],
+            "houses_display": "1, 3",
+            "street": "вул. Комсомольська"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "5",
+              "7",
+              "8",
+              "9",
+              "10"
+            ],
+            "houses_display": "5, 7, 8, 9, 10",
+            "street": "вул. Лесі Украінки"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "47"
+            ],
+            "houses_display": "47",
+            "street": "вул. Лісова"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "2",
+              "3",
+              "4",
+              "7",
+              "9",
+              "13",
+              "15",
+              "19",
+              "31",
+              "33"
+            ],
+            "houses_display": "2, 3, 4, 7, 9, 13, 15, 19, 31, 33",
+            "street": "вул. Миру"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "2",
+              "4",
+              "5",
+              "8",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16"
+            ],
+            "houses_display": "1, 2, 4, 5, 8, 10, 11, 12, 13, 14, 15, 16",
+            "street": "вул. Підлісна"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "16",
+              "36",
+              "46"
+            ],
+            "houses_display": "16, 36, 46",
+            "street": "вул. Центральна"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1",
+              "2",
+              "4",
+              "5",
+              "7",
+              "10",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "20",
+              "22",
+              "23",
+              "24",
+              "25",
+              "26",
+              "27",
+              "28",
+              "39"
+            ],
+            "houses_display": "1, 2, 4, 5, 7, 10, 12, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 25, 26, 27, 28, 39",
+            "street": "вул. Шевченка"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1"
+            ],
+            "houses_display": "1",
+            "street": "пров. Миру"
+          },
+          {
+            "address_status": "verified",
+            "houses": [
+              "1"
+            ],
+            "houses_display": "1",
+            "street": "пров. Садовий"
+          }
+        ],
+        "ends_at": "2026-12-29T17:00:00+02:00",
+        "event_id": "pl-UA68040390440017228-20261229T0900-be2dec",
+        "event_uid": "pl-UA68040390440017228-20261229T0900-be2dec",
+        "is_overdue": false,
+        "kind": "planned",
+        "resolved_at": null,
+        "starts_at": "2026-12-29T09:00:00+02:00",
+        "state": "upcoming",
+        "territory": {
+          "community_id": "UA68040390000011141",
+          "okrug_id": "krasnosilskyi",
+          "okrug_name": "Красносільський старостинський округ",
+          "settlement": "с. Немирівка",
+          "settlement_id": "UA68040390440017228",
+          "unit_type": "starostynskyi_okrug"
+        }
+      },
+      "event_uid": "pl-UA68040390440017228-20261229T0900-be2dec",
+      "first_seen_at": "2026-12-28T11:21:16.327743+02:00",
+      "last_seen_at": "2026-12-28T11:21:22.954830+02:00"
     }
   ],
   "day_log_started_at": "2026-12-16T10:48:31.782107+02:00",
   "last_rotation_date": "2026-12-28",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-28T11:05:56.120548+02:00",
-    "source:emergency/tomorrow": "2026-12-28T11:05:56.120548+02:00",
-    "source:gpv/today": "2026-12-28T11:05:56.120548+02:00",
+    "source:emergency/today": "2026-12-28T11:21:22.954830+02:00",
+    "source:emergency/tomorrow": "2026-12-28T11:21:22.954830+02:00",
+    "source:gpv/today": "2026-12-28T11:21:22.954830+02:00",
     "source:gpv/tomorrow": "2026-12-27T23:33:18.286530+02:00",
-    "source:planned/today": "2026-12-28T11:05:56.120548+02:00",
-    "source:planned/tomorrow": "2026-12-28T11:05:56.120548+02:00"
+    "source:planned/today": "2026-12-28T11:21:22.954830+02:00",
+    "source:planned/tomorrow": "2026-12-28T11:21:22.954830+02:00"
   },
   "materials": [
     {
       "channel": "feed",
       "cleanup_attempts": 0,
-      "content_hash": "f913cd245b1188aade1010b06ec7ceb822ed9b19db40c0a497e11375ca9560a1",
+      "content_hash": "270836553db15d3d89c87a6656ae30ac87d3bc8da45a6d3b2f24e521f6104e9c",
       "event_uids": [
         "em-UA68040390010084208-20261228T0803-959cfe",
         "em-UA68040390080057321-20261227T2107-a08728",
@@ -27486,7 +27944,7 @@
         "pl-UA68040390540018842-20261228T0900-1d928d"
       ],
       "first_published_at": "2026-12-13T15:51:11.324943+02:00",
-      "last_edited_at": "2026-12-28T09:32:58.936580+02:00",
+      "last_edited_at": "2026-12-28T11:21:16.327743+02:00",
       "last_error": null,
       "material_key": "feed:daily_contract",
       "op_state": "active",
@@ -30157,14 +30615,14 @@
       "target_date": "2026-12-28"
     },
     {
-      "caption_hash": "7b7e1c9c8a43ed0b30e696b22c687778bb9a370a6db16742712d7fa6660aabf6",
+      "caption_hash": "b88f3172b5625a4e84c077ff0fea28f26e55f70e18d702c3b3f70547e22a86ae",
       "channel": "telegram",
       "cleanup_attempts": 0,
       "content_hash": "6ff13f7f985ccd186e19033f4cc0c8997ec73207d56c4c3994cbdaa3295f9c9d",
       "design_version": "1.8",
       "event_uids": [],
       "first_published_at": "2026-12-28T08:33:02.138675+02:00",
-      "last_edited_at": "2026-12-28T09:33:05.538478+02:00",
+      "last_edited_at": "2026-12-28T11:21:22.954830+02:00",
       "last_error": null,
       "material_key": "telegram:monitor_status:2026-12-28",
       "op_state": "active",
