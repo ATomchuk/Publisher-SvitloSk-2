@@ -11,6 +11,22 @@
         {
           "events": [
             {
+              "end_time": "14:03",
+              "ends_after_day": false,
+              "ends_at": "2026-12-28T14:03:00+02:00",
+              "id": "em-UA68040390010084208-20261228T0803-959cfe",
+              "start_time": "08:03",
+              "starts_at": "2026-12-28T08:03:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Ессенська",
+                "вул. Софійська"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            },
+            {
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-28T17:00:00+02:00",
@@ -627,5 +643,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-28T04:02:51.482882+02:00"
+  "updated_at": "2026-12-28T08:32:56.162700+02:00"
 }
