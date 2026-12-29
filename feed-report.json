@@ -41,7 +41,7 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-29T06:02:55.701733+02:00",
+  "finished_at": "2026-12-29T06:05:43.070610+02:00",
   "frozen_materials": [],
   "mode": "feed-only",
   "outputs": {
@@ -54,8 +54,8 @@
     "feed": {
       "created": 0,
       "deleted": 0,
-      "edited": 1,
-      "skipped": 0
+      "edited": 0,
+      "skipped": 1
     },
     "telegram": {
       "created": 0,
@@ -65,8 +65,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20261229T040255Z-0ea0c475",
-  "started_at": "2026-12-29T06:02:55.701226+02:00",
+  "run_id": "20261229T040543Z-5c132b26",
+  "started_at": "2026-12-29T06:05:43.070158+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",
