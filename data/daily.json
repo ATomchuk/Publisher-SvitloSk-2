@@ -11,25 +11,6 @@
         {
           "events": [
             {
-              "end_time": "14:07",
-              "ends_after_day": false,
-              "ends_at": "2026-12-29T14:07:00+02:00",
-              "id": "em-UA68040390010084208-20261229T0807-e23042",
-              "start_time": "08:07",
-              "starts_at": "2026-12-29T08:07:00+02:00",
-              "starts_before_day": false,
-              "state": "active",
-              "streets": [
-                "вул. Авіаторів",
-                "вул. Залізнична",
-                "вул. Кривоноса",
-                "вул. Софійська",
-                "вул. Чернятинська"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            },
-            {
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-29T17:00:00+02:00",
@@ -48,6 +29,25 @@
               ],
               "time_status": "scheduled",
               "type": "planned"
+            },
+            {
+              "end_time": "14:07",
+              "ends_after_day": false,
+              "ends_at": "2026-12-29T14:07:00+02:00",
+              "id": "em-UA68040390010084208-20261229T0807-e23042",
+              "start_time": "08:07",
+              "starts_at": "2026-12-29T08:07:00+02:00",
+              "starts_before_day": false,
+              "state": "restored",
+              "streets": [
+                "вул. Авіаторів",
+                "вул. Залізнична",
+                "вул. Кривоноса",
+                "вул. Софійська",
+                "вул. Чернятинська"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
             }
           ],
           "id": "UA68040390010084208",
@@ -127,5 +127,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-29T08:33:01.783601+02:00"
+  "updated_at": "2026-12-29T10:33:02.998578+02:00"
 }
