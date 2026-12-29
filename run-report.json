@@ -6,6 +6,14 @@
     "source": "raw",
     "telegram": "configured"
   },
+  "data_quality": {
+    "empty_houses_addresses": {
+      "count": 1,
+      "examples": [
+        "pl-UA68040390180015357-20261230T0900-3cc5f3 вул. Лісова"
+      ]
+    }
+  },
   "datasets": {
     "emergency/today": {
       "error": null,
@@ -31,17 +39,17 @@
     },
     "planned/today": {
       "error": null,
-      "sha256": "1cb11229d68d2df28d52075b55febfe11342a547bc7c32cc3d70b1ae94105937",
+      "sha256": "3981e59f364e314d6bf1e8c728b53e62a61a8f1c01f44ddddcf9e3689de34db5",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "2c31c47bbf1a251818633fe8e5f2ab0bd02c609ca408b5beaf3612efcee817fb",
+      "sha256": "8fdda118e0b4ed13970a0fbad846b150f517456e2f773288a59892d782ea1521",
       "status": "ok"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-29T10:33:11.868999+02:00",
+  "finished_at": "2026-12-29T11:21:25.064280+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
@@ -65,8 +73,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20261229T083311Z-57a07b9b",
-  "started_at": "2026-12-29T10:33:11.868437+02:00",
+  "run_id": "20261229T092125Z-c45fd08b",
+  "started_at": "2026-12-29T11:21:25.063588+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",
