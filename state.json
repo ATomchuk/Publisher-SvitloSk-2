@@ -27575,7 +27575,7 @@
       },
       "event_uid": "pl-UA68040390010084208-20261229T0900-f1b002",
       "first_seen_at": "2026-12-28T11:21:16.327743+02:00",
-      "last_seen_at": "2026-12-29T06:05:43.070158+02:00"
+      "last_seen_at": "2026-12-29T06:21:20.827922+02:00"
     },
     {
       "category": "planned",
@@ -27753,7 +27753,7 @@
       },
       "event_uid": "pl-UA68040390390071245-20261229T0906-556778",
       "first_seen_at": "2026-12-28T11:21:16.327743+02:00",
-      "last_seen_at": "2026-12-29T06:05:43.070158+02:00"
+      "last_seen_at": "2026-12-29T06:21:20.827922+02:00"
     },
     {
       "category": "planned",
@@ -27900,18 +27900,18 @@
       },
       "event_uid": "pl-UA68040390440017228-20261229T0900-be2dec",
       "first_seen_at": "2026-12-28T11:21:16.327743+02:00",
-      "last_seen_at": "2026-12-29T06:05:43.070158+02:00"
+      "last_seen_at": "2026-12-29T06:21:20.827922+02:00"
     }
   ],
   "day_log_started_at": "2026-12-16T10:48:31.782107+02:00",
   "last_rotation_date": "2026-12-29",
   "last_successful_runs": {
-    "source:emergency/today": "2026-12-29T06:05:43.070158+02:00",
-    "source:emergency/tomorrow": "2026-12-29T06:05:43.070158+02:00",
-    "source:gpv/today": "2026-12-29T06:05:43.070158+02:00",
+    "source:emergency/today": "2026-12-29T06:21:20.827922+02:00",
+    "source:emergency/tomorrow": "2026-12-29T06:21:20.827922+02:00",
+    "source:gpv/today": "2026-12-29T06:21:20.827922+02:00",
     "source:gpv/tomorrow": "2026-12-28T23:05:43.238090+02:00",
-    "source:planned/today": "2026-12-29T06:05:43.070158+02:00",
-    "source:planned/tomorrow": "2026-12-29T06:05:43.070158+02:00"
+    "source:planned/today": "2026-12-29T06:21:20.827922+02:00",
+    "source:planned/tomorrow": "2026-12-29T06:21:20.827922+02:00"
   },
   "materials": [
     {
@@ -30712,14 +30712,14 @@
       "target_date": "2026-12-29"
     },
     {
-      "caption_hash": "4b6885d1dbfae5a7629557e293164ad27076bde1f5852364c04a88df99d7bdc9",
+      "caption_hash": "754fce2150b3b6bc2a5195348b745fd373a039d044302fb90bc47715b050bb5c",
       "channel": "telegram",
       "cleanup_attempts": 0,
       "content_hash": "03c1df64069d27fb74ba237e8278b4105cc0f9ecc1be8f14b254e9b66b3800ef",
       "design_version": "1.8",
       "event_uids": [],
       "first_published_at": "2026-12-29T00:04:09.389254+02:00",
-      "last_edited_at": "2026-12-29T01:55:03.872187+02:00",
+      "last_edited_at": "2026-12-29T06:21:20.827922+02:00",
       "last_error": null,
       "material_key": "telegram:monitor_status:2026-12-29",
       "op_state": "active",
