@@ -57,6 +57,28 @@
         {
           "events": [
             {
+              "end_time": "20:52",
+              "ends_after_day": false,
+              "ends_at": "2026-12-29T20:52:00+02:00",
+              "id": "em-UA68040390080057321-20261229T1452-b19f81",
+              "start_time": "14:52",
+              "starts_at": "2026-12-29T14:52:00+02:00",
+              "starts_before_day": false,
+              "state": "active",
+              "streets": [
+                "вул. Цвіточна"
+              ],
+              "time_status": "scheduled",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390080057321",
+          "name": "с. Великі Мацевичі",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
               "end_time": "17:06",
               "ends_after_day": false,
               "ends_at": "2026-12-29T17:06:00+02:00",
@@ -322,5 +344,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-29T14:54:23.289135+02:00"
+  "updated_at": "2026-12-29T15:03:14.412631+02:00"
 }
