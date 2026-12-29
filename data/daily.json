@@ -64,7 +64,7 @@
               "start_time": "14:52",
               "starts_at": "2026-12-29T14:52:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Цвіточна"
               ],
@@ -344,5 +344,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-29T15:03:14.412631+02:00"
+  "updated_at": "2026-12-29T16:32:57.664102+02:00"
 }
