@@ -64,7 +64,7 @@
               "start_time": "09:06",
               "starts_at": "2026-12-29T09:06:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Діброва",
                 "вул. Кооперативна",
@@ -93,7 +93,7 @@
               "start_time": "09:00",
               "starts_at": "2026-12-29T09:00:00+02:00",
               "starts_before_day": false,
-              "state": "active",
+              "state": "completed",
               "streets": [
                 "вул. Комсомольська",
                 "вул. Лесі Украінки",
@@ -322,5 +322,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-29T12:05:50.938141+02:00"
+  "updated_at": "2026-12-29T14:54:23.289135+02:00"
 }
