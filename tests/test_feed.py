@@ -262,9 +262,12 @@ def test_runner_feed_only_publishes_and_records_state(tmp_path: Path) -> None:
         feed_dir=feed_dir,
     )
     assert run.feed_action == "created"
-    assert run.report["outputs"]["feed"]["created"] == 1
+    assert run.display_actions == {"today": "created", "tomorrow": "created"}
+    assert run.report["outputs"]["feed"]["created"] == 3
     daily = json.loads((feed_dir / "data" / "daily.json").read_text(encoding="utf-8"))
     assert daily["days"][0]["status"] == "ready"
+    assert (feed_dir / "data" / "display" / "today.json").exists()
+    assert (feed_dir / "data" / "display" / "tomorrow.json").exists()
     state = store.read()
     records = [m for m in state["materials"] if m.get("material_key") == "feed:daily_contract"]
     assert records and records[0]["channel"] == "feed"
@@ -282,7 +285,8 @@ def test_runner_feed_only_publishes_and_records_state(tmp_path: Path) -> None:
         feed_dir=feed_dir,
     )
     assert second.feed_action == "unchanged"
-    assert second.report["outputs"]["feed"]["skipped"] == 1
+    assert second.display_actions == {"today": "unchanged", "tomorrow": "unchanged"}
+    assert second.report["outputs"]["feed"]["skipped"] == 3
 
 
 def test_runner_heartbeat_keeps_daily_bytes(tmp_path: Path) -> None:
@@ -307,7 +311,9 @@ def test_runner_heartbeat_keeps_daily_bytes(tmp_path: Path) -> None:
         feed_dir=feed_dir,
     )
     assert heartbeat.feed_action == "heartbeat"
+    assert heartbeat.display_actions == {"today": "unchanged", "tomorrow": "unchanged"}
     assert heartbeat.report["outputs"]["feed"]["edited"] == 1
+    assert heartbeat.report["outputs"]["feed"]["skipped"] == 2
     assert (feed_dir / "data" / "daily.json").read_bytes() == daily_before
     meta = json.loads((feed_dir / "data" / "meta.json").read_text(encoding="utf-8"))
     assert meta["generated_at"] == CTX_AM_LATER.now.isoformat()

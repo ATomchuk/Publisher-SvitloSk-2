@@ -15,6 +15,14 @@ from pathlib import Path
 from typing import Any
 
 from publisher.daylog import merge_day_log
+from publisher.display_feed import (
+    DISPLAY_TODAY_KEY,
+    DISPLAY_TOMORROW_KEY,
+    build_display,
+    display_alert_keys,
+    read_existing_display,
+    write_display,
+)
 from publisher.errors import PublisherError, SchemaInvalid, SourceUnavailable
 from publisher.facebook_apply import (
     FacebookOutcome,
@@ -83,6 +91,7 @@ class CoreRun:
     telegram_outcome: ApplyOutcome | None = None
     facebook_outcome: FacebookOutcome | None = None
     feed_action: str | None = None
+    display_actions: dict[str, str] | None = None
     fatal_error: str | None = None
 
 
@@ -731,6 +740,7 @@ def run_core(
     feed_counters = empty_counters()
     feed_frozen: list[str] = []
     feed_action = None
+    display_actions: dict[str, str] | None = None
     if mode in ("full", "dry-run", "feed-only") and feed_dir is not None:
         try:
             existing_daily = read_existing_daily(feed_dir)
@@ -823,6 +833,39 @@ def run_core(
                 else:
                     record.update(new_record)
 
+        try:
+            if profile is None:
+                raise PublisherError("community profile unavailable for the display feed")
+            existing_display_today = read_existing_display(feed_dir, "today")
+            existing_display_tomorrow = read_existing_display(feed_dir, "tomorrow")
+            display_build = build_display(
+                snapshot=snapshot,
+                address_slices=address_slices,
+                profile=profile,
+                ctx=ctx,
+                existing_today=existing_display_today,
+                existing_tomorrow=existing_display_tomorrow,
+            )
+        except PublisherError:
+            feed_counters["skipped"] += 2
+            feed_frozen.extend([DISPLAY_TODAY_KEY, DISPLAY_TOMORROW_KEY])
+            display_actions = {"today": "frozen", "tomorrow": "frozen"}
+            if result == "ok":
+                result = "partial"
+        else:
+            display_actions = {
+                "today": display_build.today.action,
+                "tomorrow": display_build.tomorrow.action,
+            }
+            feed_frozen.extend(display_alert_keys(display_build))
+            for slice_build in (display_build.today, display_build.tomorrow):
+                if slice_build.action in {"created", "edited"}:
+                    feed_counters[slice_build.action] += 1
+                else:
+                    feed_counters["skipped"] += 1
+            if mode != "dry-run":
+                write_display(feed_dir, display_build)
+
     if write_state and state_store is not None and state_data is not None and fatal_error is None:
         try:
             usable_keys = [k for k in USED_KEYS if snapshot.datasets[k].usable]
@@ -889,5 +932,6 @@ def run_core(
         telegram_outcome=telegram_outcome,
         facebook_outcome=facebook_outcome,
         feed_action=feed_action,
+        display_actions=display_actions,
         fatal_error=fatal_error,
     )

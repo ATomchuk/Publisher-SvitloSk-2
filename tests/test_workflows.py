@@ -119,6 +119,8 @@ def test_publisher_workflow_rebuilds_feed_before_fingerprint_gate() -> None:
     assert "fingerprint" not in str(feed_step.get("if", ""))
     commit_feed = by_name["Commit feed branch"]
     assert "fingerprint" not in str(commit_feed.get("if", ""))
+    assert "data/display/today.json" in commit_feed["run"]
+    assert "data/display/tomorrow.json" in commit_feed["run"]
 
 
 def test_stats_digest_workflow_runs_auto_with_state_only_commit() -> None:

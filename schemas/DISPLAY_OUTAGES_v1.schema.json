@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:svitlosk:feed:display-outages:v1",
+  "title": "SvitloSk display outages feed (today / tomorrow)",
+  "description": "Публічний канал дисплея формату display 1.0 (today.json, tomorrow.json). Містить лише активні й майбутні аварійні та планові відключення (без завершених/відновлених/скасованих і без номерів будинків), згруповані за ієрархією громади: адмінцентр → старостинські округи → н.п. → події.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "dataset",
+    "slice",
+    "date",
+    "generated_at",
+    "last_change_at",
+    "sources_checked_at",
+    "status",
+    "counts",
+    "sections"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "dataset": { "const": "display" },
+    "slice": { "enum": ["today", "tomorrow"] },
+    "date": { "type": "string", "format": "date" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "last_change_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "sources_checked_at": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["emergency", "planned"],
+      "properties": {
+        "emergency": { "type": ["string", "null"], "format": "date-time" },
+        "planned": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "status": { "$ref": "#/$defs/displayStatus" },
+    "counts": { "$ref": "#/$defs/counts" },
+    "sections": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/section" }
+    },
+    "upcoming_preview": { "$ref": "#/$defs/upcomingPreview" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "slice": { "const": "tomorrow" } },
+        "required": ["slice"]
+      },
+      "then": {
+        "required": ["upcoming_preview"]
+      }
+    },
+    {
+      "if": {
+        "properties": { "slice": { "const": "today" } },
+        "required": ["slice"]
+      },
+      "then": {
+        "not": { "required": ["upcoming_preview"] }
+      }
+    }
+  ],
+  "$defs": {
+    "displayStatus": { "enum": ["ok", "waiting", "stale", "error"] },
+    "eventKind": { "enum": ["emergency", "planned"] },
+    "eventState": { "enum": ["active", "upcoming"] },
+    "changeType": {
+      "enum": [
+        "added",
+        "time_changed",
+        "addresses_changed",
+        "state_changed",
+        "restored",
+        "canceled",
+        "rescheduled"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_events",
+        "emergency_active",
+        "planned_active",
+        "upcoming",
+        "completed",
+        "settlements",
+        "houses"
+      ],
+      "properties": {
+        "total_events": { "type": "integer", "minimum": 0 },
+        "emergency_active": { "type": "integer", "minimum": 0 },
+        "planned_active": { "type": "integer", "minimum": 0 },
+        "upcoming": { "type": "integer", "minimum": 0 },
+        "completed": { "type": "integer", "minimum": 0 },
+        "settlements": { "type": "integer", "minimum": 0 },
+        "houses": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "upcomingPreview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events_count", "next_date", "horizon_to"],
+      "properties": {
+        "events_count": { "type": "integer", "minimum": 0 },
+        "next_date": { "type": ["string", "null"], "format": "date" },
+        "horizon_to": { "type": ["string", "null"], "format": "date" }
+      }
+    },
+    "streetItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "houses_count"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "houses_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "eventItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "state",
+        "is_overdue",
+        "starts_at",
+        "ends_at",
+        "resolved_at",
+        "changed_at",
+        "last_change_type",
+        "streets"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/eventKind" },
+        "state": { "$ref": "#/$defs/eventState" },
+        "is_overdue": { "type": "boolean" },
+        "starts_at": { "type": "string", "format": "date-time" },
+        "ends_at": { "type": ["string", "null"], "format": "date-time" },
+        "resolved_at": { "type": "null" },
+        "changed_at": { "type": "string", "format": "date-time" },
+        "last_change_type": {
+          "anyOf": [
+            { "$ref": "#/$defs/changeType" },
+            { "type": "null" }
+          ]
+        },
+        "streets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/streetItem" }
+        }
+      }
+    },
+    "settlementGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["settlement_id", "name", "events"],
+      "properties": {
+        "settlement_id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/eventItem" }
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit_type", "okrug_id", "name", "settlements"],
+      "properties": {
+        "unit_type": { "enum": ["administrative_center", "starostynskyi_okrug"] },
+        "okrug_id": { "type": ["string", "null"] },
+        "name": { "type": "string", "minLength": 1 },
+        "settlements": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/settlementGroup" }
+        }
+      }
+    }
+  }
+}

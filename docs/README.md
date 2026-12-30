@@ -48,7 +48,7 @@
 |---|---|
 | [00-glossary](00-glossary.md) | Глосарій: офіційні терміни, звʼязок із реєстром |
 | [01-product/vision](01-product/vision.md) | Навіщо існує паблішер, для кого, межі обсягу, вимоги до реплікації |
-| [01-product/channels](01-product/channels.md) | Виходи: Telegram, Facebook, канал даних; статистичні дайджести — модуль `stats_digest` у наявних каналах |
+| [01-product/channels](01-product/channels.md) | Виходи: Telegram, Facebook, канал даних, канал дисплея; статистичні дайджести — модуль `stats_digest` у наявних каналах |
 | [01-product/day-journal](01-product/day-journal.md) | Журнал доби: фази, закриття доби, прогнозний набір, журнал подій |
 
 ### Специфікація
@@ -61,6 +61,7 @@
 | [02-spec/telegram](02-spec/telegram.md) | Канал Telegram: розмітка, ліміти, шаблони, правки, видалення, статус-пост, модератор |
 | [02-spec/facebook](02-spec/facebook.md) | Канал Facebook: матеріали, Graph API, тексти, життєвий цикл |
 | [02-spec/data-feed](02-spec/data-feed.md) | Канал даних: контракт v1 і поточний v2 із heartbeat, свіжість |
+| [02-spec/display-channel](02-spec/display-channel.md) | Канал дисплея: `data/display/today.json` і `tomorrow.json` формату `display` 1.0 для `3strichkiDisplej` v0.5 |
 | [02-spec/stats-digest-plan](02-spec/stats-digest-plan.md) | Нормативна специфікація модуля `stats_digest`: readiness-контракт парсера, тижневий і місячний випуски, політика після публікації, CLI, журнал, workflow |
 | [02-spec/parser-stats-changes](02-spec/parser-stats-changes.md) | Що реалізовано в Parser-SvitloSk-2 для дайджестів: `stats_readiness`, ревізії тижневих архівів, monthly draft/showcase/grace, retention, `--month` |
 | [02-spec/material-keys](02-spec/material-keys.md) | Ключі матеріалів, ролі, правила стабільності |

@@ -179,7 +179,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/daily.json data/meta.json
+          for f in data/daily.json data/meta.json data/display/today.json data/display/tomorrow.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
           if git diff --cached --quiet; then
             echo "No feed changes to commit."
             exit 0
