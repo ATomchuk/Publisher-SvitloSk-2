@@ -1,12 +1,39 @@
 # Історія змін
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-26
+> **Статус:** `implemented` · **Оновлено:** 2026-12-30
 > **Не є нормативним.** Актуальні вимоги — [реєстр вимог](../_data/requirements.yml),
 > [специфікації](../02-spec/) і [рішення](../05-decisions/README.md).
 
 Історія змін документації, дизайну й коду паблішера. Записи новіші — зверху.
 Цей файл замінює кореневий `CHANGELOG.md`: блок «стан готовності пакета» не
 перенесено, бо він суперечив коду на момент перенесення.
+
+---
+
+## 2026-12-30 — канал дисплея (display 1.0) та обмеження `day_log` лише зрізами `today`
+
+- **`day_log` (коміт `ae9a769`, очищення стану `03c2963`):** після зсуву колонок
+  в `/shutdown/eventlist` першоджерела `merge_day_log()` обмежено лише
+  перевіреними зрізами `today` (`SLICES = ("today",)`), щоб прогнозні зрізи
+  `tomorrow` не забруднювали журнал наступної доби до її початку; у
+  `state.json["day_log"]` на гілці `state` видалено 13 пошкоджених записів за
+  `2026-12-30` (збережено 8 валідних `09:00→17:00`) і всі 17 записів за
+  `2026-12-31`. Оновлено [day-journal](../01-product/day-journal.md) та
+  [ADR-0003](../05-decisions/ADR-0003-cumulative-day-journal.md).
+- **Канал дисплея (коміт `b5a4db0`):** додано четвертий вихід паблішера —
+  `data/display/today.json` і `data/display/tomorrow.json` у форматі
+  `display` 1.0 для `3strichkiDisplej` v0.5 (`schemas/DISPLAY_OUTAGES_v1.schema.json`,
+  `src/publisher/display_feed.py`, інтеграція в `src/publisher/runner.py` та
+  `.github/workflows/publisher.yml`, тести `tests/test_display_feed.py`).
+  Лише `active`/`upcoming` аварійні та планові події без номерів будинків і без
+  обмеження 12:00 для `tomorrow.json`; канал працює поруч із `daily.json` +
+  `meta.json` і `feed_watchdog.py` без змін. Зареєстровано `REQ-FEED-009` і
+  нормалізовано [display-channel](../02-spec/display-channel.md),
+  [data-feed](../02-spec/data-feed.md), [channels](../01-product/channels.md),
+  [vision](../01-product/vision.md), [material-keys](../02-spec/material-keys.md),
+  [runbook](../03-operations/runbook.md),
+  [modes-and-flags](../03-operations/modes-and-flags.md) і
+  [configuration](../04-reference/configuration.md).
 
 ---
 

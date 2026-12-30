@@ -5,7 +5,7 @@
 Джерело: [`docs/_data/requirements.yml`](../../_data/requirements.yml).
 Регенерація: `uv run python tools/doc_contract.py --write`.
 
-Усього вимог: **69** · `implemented`: 68 · `planned`: 1 · покриття: `full`: 58 · `missing`: 2 · `partial`: 8 · винятків від тестів: 2
+Усього вимог: **70** · `implemented`: 69 · `planned`: 1 · покриття: `full`: 59 · `missing`: 2 · `partial`: 8 · винятків від тестів: 2
 
 | ID | Вимога | Статус | Покриття | Тести | Рішення | Примітки |
 |---|---|---|---|---|---|---|
@@ -53,6 +53,7 @@
 | REQ-FEED-006 | Канал даних перераховується кожним запуском незалежно від fingerprint-гейта | `implemented` | `full` | `tests/test_feed.py`, `tests/test_workflows.py` | ADR-0005 | Дешева фаза (feed-only) у publisher.yml іде до гейта, а коміт гілки feed не залежить від changed; закріплено статичним тестом воркфлоу в tests/test_workflows.py. |
 | REQ-FEED-007 | Сторож свіжості перевіряє вік даних у meta.json і результат останнього запуску | `implemented` | `full` | `tests/test_feed_watchdog.py` | ADR-0005 | — |
 | REQ-FEED-008 | Недоступний завтрашній день або застарілий сьогоднішній у каналі даних дає сигнал адміністратору | `implemented` | `full` | `tests/test_feed.py` | — | Ключі feed:tomorrow_unavailable і feed:today_stale додаються у звіт лише коли вміст фіду справді змінився, щоб не спамити щогодини. |
+| REQ-FEED-009 | Канал дисплея публікує data/display/today.json і tomorrow.json (display 1.0, лише active/upcoming, без обмеження 12:00 для завтра) на гілці feed у дешевій фазі feed-only із fail-closed та ідемпотентністю | `implemented` | `full` | `tests/test_display_feed.py`, `tests/test_workflows.py` | ADR-0005 | Схема schemas/DISPLAY_OUTAGES_v1.schema.json; генератор src/publisher/display_feed.py; комітиться на гілку feed поруч із daily.json і meta.json без впливу на feed_watchdog.py. |
 | REQ-STATE-001 | Памʼять читається й пишеться атомарно, валідується схемою; пошкоджена — канали не змінюються, запуск failed, канал даних може оновитися | `implemented` | `full` | `tests/test_state_report.py` | — | Покрито тестом test_corrupt_state_stops_channels_and_updates_feed: канали не викликаються, стан не перезаписується, запуск failed, канал даних оновлюється. |
 | REQ-STATE-002 | Памʼять і звіт лежать на гілці state, а не в кеші чи артефактах | `implemented` | `full` | `tests/test_workflows.py` | ADR-0001 | Закріплено статичним тестом publisher.yml: checkout ref state, --state-dir ../state_branch, коміт у origin state, без upload-artifact. |
 | REQ-STATE-003 | Історія в системі обмежена 35 добами; журнал подій і добові звіти зберігаються на гілці state | `implemented` | `partial` | `tests/test_history.py` | ADR-0006, ADR-0003 | Прибирання, архівування старих записів, journal/<дата>.json і reports/<дата>.jsonl реалізовано; apply_retention прибирає також файли journal/ і reports/, старші за 35 діб (2026-12-20). Інтеграційний шлях через воркфлоу перевіряється наживо, тому покриття часткове. |

@@ -1,6 +1,6 @@
 """Static GitHub Actions workflow checks.
 
-Traceability: REQ-OPS-010, REQ-DOC-005, REQ-STATE-002, REQ-FEED-006,
+Traceability: REQ-OPS-010, REQ-DOC-005, REQ-STATE-002, REQ-FEED-006, REQ-FEED-009,
 REQ-STATS-003, REQ-STATS-004, INV-STATS-002
 """
 

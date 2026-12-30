@@ -69,3 +69,17 @@ python prototype/serve.py --upstream https://raw.githubusercontent.com/ATomchuk/
 ```
 
 Файл `summary.json` не формується: у `3strichkiDisplej` v0.5 він не використовується.
+
+## 5. Вимоги та інваріанти
+
+- `REQ-FEED-009` — канал дисплея публікує `data/display/today.json` і
+  `data/display/tomorrow.json` (`display` 1.0, лише `active`/`upcoming`, без
+  обмеження 12:00 для завтра) на гілці `feed` у дешевій фазі `feed-only` із
+  fail-closed та ідемпотентністю.
+- `INV-SRC-001` — за недостовірних даних джерела паблішер не публікує й не
+  видаляє нічого (fail-closed).
+- `INV-SRC-004` — ідентичність громади береться з профілю; без профілю канал
+  не публікується.
+
+Повні переліки — [матриця вимог](../04-reference/generated/requirements-matrix.md)
+і [інваріанти](../04-reference/generated/invariants.md).

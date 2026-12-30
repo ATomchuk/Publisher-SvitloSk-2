@@ -381,6 +381,16 @@ requirements:
     spec: 02-spec/data-feed.md
     notes: "Ключі feed:tomorrow_unavailable і feed:today_stale додаються у звіт лише коли вміст фіду справді змінився, щоб не спамити щогодини."
 
+  - id: REQ-FEED-009
+    title: "Канал дисплея публікує data/display/today.json і tomorrow.json (display 1.0, лише active/upcoming, без обмеження 12:00 для завтра) на гілці feed у дешевій фазі feed-only із fail-closed та ідемпотентністю"
+    status: implemented
+    coverage: full
+    tests: [tests/test_display_feed.py, tests/test_workflows.py]
+    invariants: [INV-SRC-001, INV-SRC-004]
+    adr: [ADR-0005]
+    spec: 02-spec/display-channel.md
+    notes: "Схема schemas/DISPLAY_OUTAGES_v1.schema.json; генератор src/publisher/display_feed.py; комітиться на гілку feed поруч із daily.json і meta.json без впливу на feed_watchdog.py."
+
   # ---------------------------------------------------------------- памʼять і звіт
   - id: REQ-STATE-001
     title: "Памʼять читається й пишеться атомарно, валідується схемою; пошкоджена — канали не змінюються, запуск failed, канал даних може оновитися"

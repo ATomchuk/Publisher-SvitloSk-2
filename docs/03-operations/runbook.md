@@ -1,6 +1,6 @@
 # Runbook оператора
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-26 · **Межі:** описує поточну
+> **Статус:** `implemented` · **Оновлено:** 2026-12-30 · **Межі:** описує поточну
 > поведінку коду.
 
 Операторські процедури паблішера: як запускати, що робити з алертами, як
@@ -92,7 +92,7 @@ uv run python -m publisher.cli <режим> \
 |---|---|---|
 | `main` | код і документація | люди й агенти |
 | `state` | `state.json`, `run-report.json`, `feed-report.json`, `digest-state.json`, `stats-digest-report.json`, `journal/<дата>.json`, `reports/<дата>.jsonl` | воркфлоу паблішера й `stats-digest.yml` |
-| `feed` | `data/daily.json`, `data/meta.json` | воркфлоу паблішера (обслуговує GitHub Pages) |
+| `feed` | `data/daily.json`, `data/meta.json`, `data/display/today.json`, `data/display/tomorrow.json` | воркфлоу паблішера (обслуговує GitHub Pages) |
 
 Кожен коміт гілки `state` — знімок памʼяті. Це і є засобом відновлення.
 `digest-state.json` (журнал дайджестів) не входить у 35-денний retention; його

@@ -1,6 +1,6 @@
 """Display channel (display 1.0) builder and runner integration tests.
 
-Traceability: REQ-FEED-001, REQ-FEED-006
+Traceability: REQ-FEED-001, REQ-FEED-006, REQ-FEED-009, INV-SRC-001, INV-SRC-004
 """
 
 import json
