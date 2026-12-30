@@ -1,10 +1,12 @@
 """Cumulative day log of source events (ADR-0003).
 
-Every verified address slice contributes event snapshots keyed by
-``(target date, category, event_uid)``. An event never disappears from the log
-while its day is open, even when the latest slice no longer contains it: the log
-is the source for finalizing a closed day (full journal text) and for future
-weekly statistics. The log lives in ``state["day_log"]`` (``STATE_v2``).
+Every verified ``today`` address slice contributes event snapshots keyed by
+``(target date, category, event_uid)``. Forecast ``tomorrow`` slices are
+excluded so carryover or forecast anomalies never pollute the next day's
+historical journal before that day begins. An event never disappears from the
+log while its day is open, even when the latest slice no longer contains it:
+the log is the source for finalizing a closed day (full journal text) and for
+future weekly statistics. The log lives in ``state["day_log"]`` (``STATE_v2``).
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from publisher.model import Address, AddressSlice, Event, Territory
 from publisher.timectx import RunContext, iso, parse_dt
 
 CATEGORIES = ("emergency", "planned")
-SLICES = ("today", "tomorrow")
+SLICES = ("today",)
 
 
 def event_to_record(event: Event) -> dict[str, Any]:
@@ -101,7 +103,11 @@ def merge_day_log(
     address_slices: dict[str, AddressSlice],
     ctx: RunContext,
 ) -> int:
-    """Merge the verified slices into the cumulative log; returns entries seen."""
+    """Merge verified ``today`` slices into the cumulative log; returns entries seen.
+
+    Forecast ``tomorrow`` slices are intentionally excluded so anomalies in
+    tomorrow/carryover data never leak into the next day's historical journal.
+    """
     log = state.get("day_log")
     if not isinstance(log, list):
         log = []
@@ -116,7 +122,7 @@ def merge_day_log(
     seen = 0
     for category in CATEGORIES:
         for suffix in SLICES:
-            target = ctx.today if suffix == "today" else ctx.tomorrow
+            target = ctx.today
             model = address_slices.get(f"{category}/{suffix}")
             if model is None:
                 continue

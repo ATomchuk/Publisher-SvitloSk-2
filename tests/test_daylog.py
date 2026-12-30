@@ -111,13 +111,22 @@ def test_merge_updates_snapshot_and_keeps_first_seen() -> None:
     assert entry["last_seen_at"] == later.now.isoformat()
 
 
-def test_merge_covers_both_dates_and_categories() -> None:
+def test_merge_covers_both_categories_and_ignores_tomorrow() -> None:
     state = empty_state()
+    planned_today = _event("pl-1", kind="planned")
+    emergency_tomorrow = _event("em-tomorrow", kind="emergency")
     planned_tomorrow = _event("pl-tomorrow", kind="planned")
     merge_day_log(
         state,
         address_slices={
             "emergency/today": _slice("emergency/today", [_event("em-1")]),
+            "planned/today": _slice("planned/today", [planned_today]),
+            "emergency/tomorrow": AddressSlice(
+                key="emergency/tomorrow",
+                date="2026-12-12",
+                status="ok",
+                events=(emergency_tomorrow,),
+            ),
             "planned/tomorrow": AddressSlice(
                 key="planned/tomorrow",
                 date="2026-12-12",
@@ -127,8 +136,13 @@ def test_merge_covers_both_dates_and_categories() -> None:
         },
         ctx=CTX,
     )
-    dates = {(entry["date"], entry["category"]) for entry in state["day_log"]}
-    assert dates == {("2026-12-11", "emergency"), ("2026-12-12", "planned")}
+    recorded = {
+        (entry["date"], entry["category"], entry["event_uid"]) for entry in state["day_log"]
+    }
+    assert recorded == {
+        ("2026-12-11", "emergency", "em-1"),
+        ("2026-12-11", "planned", "pl-1"),
+    }
 
 
 def test_cross_day_event_is_logged_for_both_day_slices() -> None:

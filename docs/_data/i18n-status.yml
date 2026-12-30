@@ -4,7 +4,7 @@ pages:
   00-glossary.md: 747d5e7537ead44bfeed1f8c9ec13e0131fd704ec93720baff3cd655f8392115
   00-roadmap.md: 38a46c8ec7574861c06adadfddf9cbabeb80f34308f85ea4d924c749b6e11dfd
   01-product/channels.md: d9ae414597f826246ebd30755d4a8644b74fbae3916e8f8b101863a878f9b5d8
-  01-product/day-journal.md: 907673d121159e13e372c07ceda729790f6f0e2c9bcf67706b4914e46d794c3f
+  01-product/day-journal.md: 31774cefa3d570a08312445838387b6bf6d28bd861e1cbdad719fc421f28c2d5
   01-product/vision.md: 98b0c2136e430f90e2c64cc34207cd283e81f18b38641fd7b4b64b5cd7f3bbb8
   02-spec/data-feed.md: d91177e2a257faaeddddbd0597901bd2023a58895c2ec4089c2bf76bfe384977
   02-spec/facebook.md: 22b54bbe35d206e50f9e86f7875a076e860bcd84013fb550f28fcdb104c47be0
@@ -31,7 +31,7 @@ pages:
   04-reference/tools.md: 916ad7886ab853345e4ae1e4e92ffa984f1ff98929c635ec53f834a1bce3b582
   05-decisions/ADR-0001-docs-single-home.md: d065e09cfaececa639d89760268e21e4a08a449476607e9cee63260247e88173
   05-decisions/ADR-0002-forecast-materials-deleted.md: 5f7815e6223288b17b43baadd6d4a30bdbe0fcada4824bb6abf3bf979f484203
-  05-decisions/ADR-0003-cumulative-day-journal.md: 30a2d532ac6f8f6ff1fbf0f7b0a9bb48971e9dd707b3c3b467dd842ba267ff4d
+  05-decisions/ADR-0003-cumulative-day-journal.md: 157e623ca2b3d3fd775f852f128cca38edc899413e81b61b2e2581286b8af4fd
   05-decisions/ADR-0004-facebook-full-channel.md: 26f722849aa6ed5717bede05cfc433e9c18748b83950f252caea060105e2d659
   05-decisions/ADR-0005-feed-always-fresh.md: b1fd400460437888c2dfba8301f3dd3cd674b0ed83a8fe7b1082cebaa4290ce2
   05-decisions/ADR-0006-retention-and-weekly-channel.md: f5169e4caface817358fc35c685fbdd0622d71c3d45262af55b9d4b7f1f9e084
