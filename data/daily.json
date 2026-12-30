@@ -11,6 +11,28 @@
         {
           "events": [
             {
+              "end_time": null,
+              "ends_after_day": false,
+              "ends_at": null,
+              "id": "em-UA68040390010084208-20261230T1657-cd9fe8",
+              "start_time": "16:57",
+              "starts_at": "2026-12-30T16:57:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Миру"
+              ],
+              "time_status": "until_restored",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390010084208",
+          "name": "м. Старокостянтинів",
+          "type": "administrative_center"
+        },
+        {
+          "events": [
+            {
               "end_time": "17:00",
               "ends_after_day": false,
               "ends_at": "2026-12-30T17:00:00+02:00",
@@ -24,6 +46,29 @@
               ],
               "time_status": "scheduled",
               "type": "planned"
+            },
+            {
+              "end_time": null,
+              "ends_after_day": false,
+              "ends_at": null,
+              "id": "em-UA68040390150091945-20261230T1657-cdeaa2",
+              "start_time": "16:57",
+              "starts_at": "2026-12-30T16:57:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Коцюбинського",
+                "вул. Миру",
+                "вул. Озерна",
+                "вул. Островського",
+                "вул. Перемоги",
+                "вул. Польова",
+                "вул. Франка",
+                "вул. Центральна",
+                "вул. Шевченка"
+              ],
+              "time_status": "until_restored",
+              "type": "emergency"
             }
           ],
           "id": "UA68040390150091945",
@@ -78,6 +123,35 @@
           ],
           "id": "UA68040390260024774",
           "name": "с. Зеленці",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": null,
+              "ends_after_day": false,
+              "ends_at": null,
+              "id": "em-UA68040390280064590-20261230T1657-75eb9b",
+              "start_time": "16:57",
+              "starts_at": "2026-12-30T16:57:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Дружби",
+                "вул. Зарічна",
+                "вул. Кругова",
+                "вул. Підлісна",
+                "вул. Садова",
+                "вул. Світанкова",
+                "вул. Центральна",
+                "пров. Садовий"
+              ],
+              "time_status": "until_restored",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390280064590",
+          "name": "с. Капустин",
           "type": "starostynskyi_okrug"
         },
         {
@@ -201,6 +275,70 @@
           "id": "UA68040390470071335",
           "name": "с. Партинці",
           "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": null,
+              "ends_after_day": false,
+              "ends_at": null,
+              "id": "em-UA68040390480061964-20261230T1657-302c90",
+              "start_time": "16:57",
+              "starts_at": "2026-12-30T16:57:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Берегова",
+                "вул. Вишнева",
+                "вул. Зарічна",
+                "вул. Корольова",
+                "вул. Миру",
+                "вул. Молодіжна",
+                "вул. Подільська",
+                "вул. Травнева",
+                "вул. Хмельницького",
+                "вул. Центральна",
+                "вул. Шевченка",
+                "вул. Ясенова",
+                "пров. Вишневий"
+              ],
+              "time_status": "until_restored",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390480061964",
+          "name": "с. Пашківці",
+          "type": "starostynskyi_okrug"
+        },
+        {
+          "events": [
+            {
+              "end_time": null,
+              "ends_after_day": false,
+              "ends_at": null,
+              "id": "em-UA68040390540018842-20261230T1657-de04ab",
+              "start_time": "16:57",
+              "starts_at": "2026-12-30T16:57:00+02:00",
+              "starts_before_day": false,
+              "state": "upcoming",
+              "streets": [
+                "вул. Заводська",
+                "вул. Зарічна",
+                "вул. Лесі Українки",
+                "вул. Миру",
+                "вул. Молодіжна",
+                "вул. Острозького",
+                "вул. Перемоги",
+                "вул. Центральна",
+                "вул. Шевченка"
+              ],
+              "time_status": "until_restored",
+              "type": "emergency"
+            }
+          ],
+          "id": "UA68040390540018842",
+          "name": "с. Попівці",
+          "type": "starostynskyi_okrug"
         }
       ],
       "status": "ready"
@@ -216,5 +354,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-30T00:03:55.014450+02:00"
+  "updated_at": "2026-12-30T11:03:11.524549+02:00"
 }
