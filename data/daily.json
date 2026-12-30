@@ -18,7 +18,7 @@
               "start_time": "16:57",
               "starts_at": "2026-12-30T16:57:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "canceled",
               "streets": [
                 "вул. Миру"
               ],
@@ -32,29 +32,6 @@
         },
         {
           "events": [
-            {
-              "end_time": null,
-              "ends_after_day": false,
-              "ends_at": null,
-              "id": "em-UA68040390150091945-20261230T1657-cdeaa2",
-              "start_time": "16:57",
-              "starts_at": "2026-12-30T16:57:00+02:00",
-              "starts_before_day": false,
-              "state": "upcoming",
-              "streets": [
-                "вул. Коцюбинського",
-                "вул. Миру",
-                "вул. Озерна",
-                "вул. Островського",
-                "вул. Перемоги",
-                "вул. Польова",
-                "вул. Франка",
-                "вул. Центральна",
-                "вул. Шевченка"
-              ],
-              "time_status": "until_restored",
-              "type": "emergency"
-            },
             {
               "end_time": null,
               "ends_after_day": false,
@@ -84,6 +61,29 @@
               ],
               "time_status": "scheduled",
               "type": "planned"
+            },
+            {
+              "end_time": null,
+              "ends_after_day": false,
+              "ends_at": null,
+              "id": "em-UA68040390150091945-20261230T1657-cdeaa2",
+              "start_time": "16:57",
+              "starts_at": "2026-12-30T16:57:00+02:00",
+              "starts_before_day": false,
+              "state": "canceled",
+              "streets": [
+                "вул. Коцюбинського",
+                "вул. Миру",
+                "вул. Озерна",
+                "вул. Островського",
+                "вул. Перемоги",
+                "вул. Польова",
+                "вул. Франка",
+                "вул. Центральна",
+                "вул. Шевченка"
+              ],
+              "time_status": "until_restored",
+              "type": "emergency"
             }
           ],
           "id": "UA68040390150091945",
@@ -186,7 +186,7 @@
               "start_time": "16:57",
               "starts_at": "2026-12-30T16:57:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "canceled",
               "streets": [
                 "вул. Дружби",
                 "вул. Зарічна",
@@ -424,7 +424,7 @@
               "start_time": "16:57",
               "starts_at": "2026-12-30T16:57:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "canceled",
               "streets": [
                 "вул. Берегова",
                 "вул. Вишнева",
@@ -458,7 +458,7 @@
               "start_time": "16:57",
               "starts_at": "2026-12-30T16:57:00+02:00",
               "starts_before_day": false,
-              "state": "upcoming",
+              "state": "canceled",
               "streets": [
                 "вул. Заводська",
                 "вул. Зарічна",
@@ -495,7 +495,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-30T16:57:00+02:00",
               "starts_before_day": true,
-              "state": "upcoming",
+              "state": "canceled",
               "streets": [
                 "вул. Миру"
               ],
@@ -513,11 +513,26 @@
               "end_time": null,
               "ends_after_day": false,
               "ends_at": null,
+              "id": "pl-UA68040390150091945-20261230T1700-5396f7",
+              "start_time": "00:00",
+              "starts_at": "2026-12-30T17:00:00+02:00",
+              "starts_before_day": true,
+              "state": "upcoming",
+              "streets": [
+                "вул. Озерна"
+              ],
+              "time_status": "until_restored",
+              "type": "planned"
+            },
+            {
+              "end_time": null,
+              "ends_after_day": false,
+              "ends_at": null,
               "id": "em-UA68040390150091945-20261230T1657-cdeaa2",
               "start_time": "00:00",
               "starts_at": "2026-12-30T16:57:00+02:00",
               "starts_before_day": true,
-              "state": "upcoming",
+              "state": "canceled",
               "streets": [
                 "вул. Коцюбинського",
                 "вул. Миру",
@@ -531,21 +546,6 @@
               ],
               "time_status": "until_restored",
               "type": "emergency"
-            },
-            {
-              "end_time": null,
-              "ends_after_day": false,
-              "ends_at": null,
-              "id": "pl-UA68040390150091945-20261230T1700-5396f7",
-              "start_time": "00:00",
-              "starts_at": "2026-12-30T17:00:00+02:00",
-              "starts_before_day": true,
-              "state": "upcoming",
-              "streets": [
-                "вул. Озерна"
-              ],
-              "time_status": "until_restored",
-              "type": "planned"
             }
           ],
           "id": "UA68040390150091945",
@@ -612,7 +612,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-30T16:57:00+02:00",
               "starts_before_day": true,
-              "state": "upcoming",
+              "state": "canceled",
               "streets": [
                 "вул. Дружби",
                 "вул. Зарічна",
@@ -860,7 +860,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-30T16:57:00+02:00",
               "starts_before_day": true,
-              "state": "upcoming",
+              "state": "canceled",
               "streets": [
                 "вул. Берегова",
                 "вул. Вишнева",
@@ -894,7 +894,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-30T16:57:00+02:00",
               "starts_before_day": true,
-              "state": "upcoming",
+              "state": "canceled",
               "streets": [
                 "вул. Заводська",
                 "вул. Зарічна",
@@ -922,5 +922,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-30T16:21:18.909785+02:00"
+  "updated_at": "2026-12-30T16:33:00.602092+02:00"
 }
