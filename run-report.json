@@ -8,9 +8,11 @@
   },
   "data_quality": {
     "empty_houses_addresses": {
-      "count": 1,
+      "count": 3,
       "examples": [
-        "pl-UA68040390180015357-20261230T0900-3cc5f3 вул. Лісова"
+        "pl-UA68040390180015357-20261230T0900-3cc5f3 вул. Лісова",
+        "pl-UA68040390180015357-20261230T1700-487da6 вул. Лісова",
+        "pl-UA68040390180015357-20261230T1700-487da6 вул. Лісова"
       ]
     }
   },
@@ -39,17 +41,17 @@
     },
     "planned/today": {
       "error": null,
-      "sha256": "fca7291e1eb9bb5bdaf7e4cfcc373e1ce8cada8955bb1ddd48991be2556b09db",
+      "sha256": "1fbf5e517d984317dd61134832c1fd6bab7ff256003e2d778a898ffff899e669",
       "status": "ok"
     },
     "planned/tomorrow": {
       "error": null,
-      "sha256": "6620c7fc2c814adbd3630c4fd1ef57acad12122595ac6d89645c4ed4a8dc9936",
+      "sha256": "1810806c0561dda2ac4386c058994f10b6bf090b15c3a91776f2ea860ab5434b",
       "status": "ok"
     }
   },
   "duration_ms": 0,
-  "finished_at": "2026-12-30T11:03:15.356469+02:00",
+  "finished_at": "2026-12-30T11:21:32.215836+02:00",
   "frozen_materials": [],
   "mode": "full",
   "outputs": {
@@ -66,15 +68,15 @@
       "skipped": 1
     },
     "telegram": {
-      "created": 14,
-      "deleted": 11,
-      "edited": 2,
-      "skipped": 6
+      "created": 0,
+      "deleted": 0,
+      "edited": 6,
+      "skipped": 5
     }
   },
   "result": "ok",
-  "run_id": "20261230T090315Z-e7f717aa",
-  "started_at": "2026-12-30T11:03:15.356007+02:00",
+  "run_id": "20261230T092132Z-985bddb9",
+  "started_at": "2026-12-30T11:21:32.215224+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",
