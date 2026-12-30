@@ -1,0 +1,149 @@
+{
+  "counts": {
+    "completed": 0,
+    "emergency_active": 0,
+    "houses": 152,
+    "planned_active": 0,
+    "settlements": 2,
+    "total_events": 2,
+    "upcoming": 2
+  },
+  "dataset": "display",
+  "date": "2026-12-31",
+  "generated_at": "2026-12-30T22:05:44.824319+02:00",
+  "last_change_at": "2026-12-30T21:20:51+02:00",
+  "schema_version": "1.0",
+  "sections": [
+    {
+      "name": "Великочернятинський старостинський округ",
+      "okrug_id": "velykocherniatynskyi",
+      "settlements": [
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-30T21:20:51+02:00",
+              "ends_at": "2026-12-31T17:00:00+02:00",
+              "id": "pl-UA68040390390071245-20261231T0900-556778",
+              "is_overdue": false,
+              "kind": "planned",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T09:00:00+02:00",
+              "state": "upcoming",
+              "streets": [
+                {
+                  "houses_count": 24,
+                  "name": "вул. Лісова"
+                },
+                {
+                  "houses_count": 23,
+                  "name": "вул. Молодіжна"
+                },
+                {
+                  "houses_count": 21,
+                  "name": "вул. Перемоги"
+                },
+                {
+                  "houses_count": 10,
+                  "name": "вул. Діброва"
+                },
+                {
+                  "houses_count": 7,
+                  "name": "вул. Кооперативна"
+                },
+                {
+                  "houses_count": 6,
+                  "name": "вул. Ясельна"
+                },
+                {
+                  "houses_count": 3,
+                  "name": "пров. Свободи"
+                },
+                {
+                  "houses_count": 1,
+                  "name": "вул. Сковороди"
+                }
+              ]
+            }
+          ],
+          "name": "с. Малий Чернятин",
+          "settlement_id": "UA68040390390071245"
+        }
+      ],
+      "unit_type": "starostynskyi_okrug"
+    },
+    {
+      "name": "Красносільський старостинський округ",
+      "okrug_id": "krasnosilskyi",
+      "settlements": [
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-30T21:20:51+02:00",
+              "ends_at": "2026-12-31T17:00:00+02:00",
+              "id": "pl-UA68040390440017228-20261231T0900-be2dec",
+              "is_overdue": false,
+              "kind": "planned",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T09:00:00+02:00",
+              "state": "upcoming",
+              "streets": [
+                {
+                  "houses_count": 22,
+                  "name": "вул. Шевченка"
+                },
+                {
+                  "houses_count": 12,
+                  "name": "вул. Підлісна"
+                },
+                {
+                  "houses_count": 10,
+                  "name": "вул. Миру"
+                },
+                {
+                  "houses_count": 5,
+                  "name": "вул. Лесі Украінки"
+                },
+                {
+                  "houses_count": 3,
+                  "name": "вул. Центральна"
+                },
+                {
+                  "houses_count": 2,
+                  "name": "вул. Комсомольська"
+                },
+                {
+                  "houses_count": 1,
+                  "name": "вул. Лісова"
+                },
+                {
+                  "houses_count": 1,
+                  "name": "пров. Миру"
+                },
+                {
+                  "houses_count": 1,
+                  "name": "пров. Садовий"
+                }
+              ]
+            }
+          ],
+          "name": "с. Немирівка",
+          "settlement_id": "UA68040390440017228"
+        }
+      ],
+      "unit_type": "starostynskyi_okrug"
+    }
+  ],
+  "slice": "tomorrow",
+  "sources_checked_at": {
+    "emergency": "2026-12-30T21:02:32+02:00",
+    "planned": "2026-12-30T21:20:51+02:00"
+  },
+  "status": "ok",
+  "upcoming_preview": {
+    "events_count": 0,
+    "horizon_to": null,
+    "next_date": null
+  }
+}

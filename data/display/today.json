@@ -1,0 +1,54 @@
+{
+  "counts": {
+    "completed": 0,
+    "emergency_active": 0,
+    "houses": 2,
+    "planned_active": 1,
+    "settlements": 1,
+    "total_events": 1,
+    "upcoming": 0
+  },
+  "dataset": "display",
+  "date": "2026-12-30",
+  "generated_at": "2026-12-30T22:05:44.824319+02:00",
+  "last_change_at": "2026-12-30T21:20:51+02:00",
+  "schema_version": "1.0",
+  "sections": [
+    {
+      "name": "Пашковецький старостинський округ",
+      "okrug_id": "pashkovetskyi",
+      "settlements": [
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-30T21:20:51+02:00",
+              "ends_at": "2026-12-30T17:00:00+02:00",
+              "id": "pl-UA68040390150091945-20261230T0900-afeff4",
+              "is_overdue": true,
+              "kind": "planned",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-30T09:00:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 2,
+                  "name": "вул. Озерна"
+                }
+              ]
+            }
+          ],
+          "name": "с. Грибенинка",
+          "settlement_id": "UA68040390150091945"
+        }
+      ],
+      "unit_type": "starostynskyi_okrug"
+    }
+  ],
+  "slice": "today",
+  "sources_checked_at": {
+    "emergency": "2026-12-30T16:32:35+02:00",
+    "planned": "2026-12-30T21:20:51+02:00"
+  },
+  "status": "ok"
+}
