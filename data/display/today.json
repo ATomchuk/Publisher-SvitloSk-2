@@ -1,17 +1,17 @@
 {
   "counts": {
     "completed": 0,
-    "emergency_active": 0,
-    "houses": 152,
+    "emergency_active": 6,
+    "houses": 596,
     "planned_active": 0,
-    "settlements": 2,
-    "total_events": 2,
+    "settlements": 8,
+    "total_events": 8,
     "upcoming": 2
   },
   "dataset": "display",
   "date": "2026-12-31",
-  "generated_at": "2026-12-31T08:33:00.494811+02:00",
-  "last_change_at": "2026-12-30T21:20:51+02:00",
+  "generated_at": "2026-12-31T10:32:50.086498+02:00",
+  "last_change_at": "2026-12-31T10:32:29+02:00",
   "schema_version": "1.0",
   "sections": [
     {
@@ -84,6 +84,161 @@
           ],
           "name": "с. Малий Чернятин",
           "settlement_id": "UA68040390390071245"
+        }
+      ],
+      "unit_type": "starostynskyi_okrug"
+    },
+    {
+      "name": "Губчанський старостинський округ",
+      "okrug_id": "hubchanskyi",
+      "settlements": [
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T10:32:29+02:00",
+              "ends_at": "2026-12-31T16:15:00+02:00",
+              "id": "em-UA68040390180015357-20261231T1015-d08463",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T10:15:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 58,
+                  "name": "вул. Люмирецька",
+                  "partial": true,
+                  "total_houses": 63
+                },
+                {
+                  "houses_count": 40,
+                  "name": "вул. Садова",
+                  "partial": true,
+                  "total_houses": 44
+                },
+                {
+                  "houses_count": 36,
+                  "name": "вул. Приймацька",
+                  "partial": true,
+                  "total_houses": 39
+                },
+                {
+                  "houses_count": 27,
+                  "name": "вул. Річкова",
+                  "partial": true,
+                  "total_houses": 35
+                },
+                {
+                  "houses_count": 1,
+                  "name": "вул. Центральна",
+                  "partial": true,
+                  "total_houses": 2
+                },
+                {
+                  "houses_count": 0,
+                  "name": "вул. Лісова",
+                  "partial": null,
+                  "total_houses": null
+                }
+              ]
+            }
+          ],
+          "name": "с. Губча",
+          "settlement_id": "UA68040390180015357"
+        },
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T10:32:29+02:00",
+              "ends_at": "2026-12-31T16:15:00+02:00",
+              "id": "em-UA68040390260024774-20261231T1015-634a82",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T10:15:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 71,
+                  "name": "вул. Зеленецька",
+                  "partial": true,
+                  "total_houses": 81
+                },
+                {
+                  "houses_count": 30,
+                  "name": "вул. Лісова",
+                  "partial": true,
+                  "total_houses": 31
+                }
+              ]
+            }
+          ],
+          "name": "с. Зеленці",
+          "settlement_id": "UA68040390260024774"
+        },
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T10:32:29+02:00",
+              "ends_at": "2026-12-31T16:15:00+02:00",
+              "id": "em-UA68040390420060446-20261231T1015-7388c1",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T10:15:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 29,
+                  "name": "вул. Пушкіна",
+                  "partial": true,
+                  "total_houses": 32
+                },
+                {
+                  "houses_count": 15,
+                  "name": "вул. Молодіжна",
+                  "partial": true,
+                  "total_houses": 16
+                }
+              ]
+            }
+          ],
+          "name": "с. Мальки",
+          "settlement_id": "UA68040390420060446"
+        },
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T10:32:29+02:00",
+              "ends_at": "2026-12-31T16:15:00+02:00",
+              "id": "em-UA68040390470071335-20261231T1015-5369d0",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T10:15:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 20,
+                  "name": "вул. Садибна",
+                  "partial": true,
+                  "total_houses": 22
+                },
+                {
+                  "houses_count": 18,
+                  "name": "вул. Корольова",
+                  "partial": true,
+                  "total_houses": 20
+                }
+              ]
+            }
+          ],
+          "name": "с. Партинці",
+          "settlement_id": "UA68040390470071335"
         }
       ],
       "unit_type": "starostynskyi_okrug"
@@ -167,11 +322,87 @@
         }
       ],
       "unit_type": "starostynskyi_okrug"
+    },
+    {
+      "name": "Пеньківський старостинський округ",
+      "okrug_id": "penkivskyi",
+      "settlements": [
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T10:32:29+02:00",
+              "ends_at": "2026-12-31T16:15:00+02:00",
+              "id": "em-UA68040390330040669-20261231T1015-fa817f",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T10:15:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 35,
+                  "name": "вул. Центральна",
+                  "partial": true,
+                  "total_houses": 37
+                },
+                {
+                  "houses_count": 15,
+                  "name": "вул. Базарна",
+                  "partial": true,
+                  "total_houses": 16
+                }
+              ]
+            }
+          ],
+          "name": "с. Криниця",
+          "settlement_id": "UA68040390330040669"
+        }
+      ],
+      "unit_type": "starostynskyi_okrug"
+    },
+    {
+      "name": "Стецьківський старостинський округ",
+      "okrug_id": "stetskivskyi",
+      "settlements": [
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T10:32:29+02:00",
+              "ends_at": "2026-12-31T16:15:00+02:00",
+              "id": "em-UA68040390350044106-20261231T1015-9bad29",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T10:15:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 29,
+                  "name": "вул. Центральна",
+                  "partial": true,
+                  "total_houses": 31
+                },
+                {
+                  "houses_count": 20,
+                  "name": "вул. Зарічна",
+                  "partial": true,
+                  "total_houses": 24
+                }
+              ]
+            }
+          ],
+          "name": "с. Кучівка",
+          "settlement_id": "UA68040390350044106"
+        }
+      ],
+      "unit_type": "starostynskyi_okrug"
     }
   ],
   "slice": "today",
   "sources_checked_at": {
-    "emergency": "2026-12-31T00:03:28+02:00",
+    "emergency": "2026-12-31T10:32:29+02:00",
     "planned": "2026-12-31T06:20:58+02:00"
   },
   "status": "ok"
