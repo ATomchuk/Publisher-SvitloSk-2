@@ -10,8 +10,8 @@
   },
   "dataset": "display",
   "date": "2026-12-31",
-  "generated_at": "2026-12-31T21:02:52.043698+02:00",
-  "last_change_at": "2026-12-31T21:02:27+02:00",
+  "generated_at": "2026-12-31T22:02:53.954041+02:00",
+  "last_change_at": "2026-12-31T22:02:30+02:00",
   "schema_version": "1.0",
   "sections": [
     {
@@ -53,12 +53,12 @@
         {
           "events": [
             {
-              "changed_at": "2026-12-31T20:32:49+02:00",
-              "ends_at": "2027-01-01T02:28:00+02:00",
+              "changed_at": "2026-12-31T22:02:30+02:00",
+              "ends_at": "2027-01-01T01:28:00+02:00",
               "id": "em-UA68040390080057321-20261231T2028-3d6d64",
               "is_overdue": false,
               "kind": "emergency",
-              "last_change_type": "added",
+              "last_change_type": "time_changed",
               "resolved_at": null,
               "starts_at": "2026-12-31T20:28:00+02:00",
               "state": "active",
@@ -168,12 +168,12 @@
         {
           "events": [
             {
-              "changed_at": "2026-12-31T20:32:49+02:00",
-              "ends_at": "2027-01-01T02:28:00+02:00",
+              "changed_at": "2026-12-31T22:02:30+02:00",
+              "ends_at": "2027-01-01T01:28:00+02:00",
               "id": "em-UA68040390340060015-20261231T2028-440e81",
               "is_overdue": false,
               "kind": "emergency",
-              "last_change_type": "added",
+              "last_change_type": "time_changed",
               "resolved_at": null,
               "starts_at": "2026-12-31T20:28:00+02:00",
               "state": "active",
@@ -217,12 +217,12 @@
         {
           "events": [
             {
-              "changed_at": "2026-12-31T20:32:49+02:00",
-              "ends_at": "2027-01-01T02:28:00+02:00",
+              "changed_at": "2026-12-31T22:02:30+02:00",
+              "ends_at": "2027-01-01T01:28:00+02:00",
               "id": "em-UA68040390410025607-20261231T2028-3248ca",
               "is_overdue": false,
               "kind": "emergency",
-              "last_change_type": "added",
+              "last_change_type": "time_changed",
               "resolved_at": null,
               "starts_at": "2026-12-31T20:28:00+02:00",
               "state": "active",
@@ -537,12 +537,12 @@
         {
           "events": [
             {
-              "changed_at": "2026-12-31T20:32:49+02:00",
-              "ends_at": "2027-01-01T02:28:00+02:00",
+              "changed_at": "2026-12-31T22:02:30+02:00",
+              "ends_at": "2027-01-01T01:28:00+02:00",
               "id": "em-UA68040390480061964-20261231T2028-354525",
               "is_overdue": false,
               "kind": "emergency",
-              "last_change_type": "added",
+              "last_change_type": "time_changed",
               "resolved_at": null,
               "starts_at": "2026-12-31T20:28:00+02:00",
               "state": "active",
@@ -597,7 +597,7 @@
   ],
   "slice": "today",
   "sources_checked_at": {
-    "emergency": "2026-12-31T21:02:27+02:00",
+    "emergency": "2026-12-31T22:02:30+02:00",
     "planned": "2026-12-31T11:20:50+02:00"
   },
   "status": "ok"
