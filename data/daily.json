@@ -5,41 +5,19 @@
   },
   "days": [
     {
-      "date": "2026-12-31",
+      "date": "2027-01-01",
       "label": "today",
       "localities": [
         {
           "events": [
             {
-              "end_time": "23:45",
+              "end_time": "01:28",
               "ends_after_day": false,
-              "ends_at": "2026-12-31T23:45:00+02:00",
-              "id": "em-UA68040390010084208-20261231T2045-f04cca",
-              "start_time": "20:45",
-              "starts_at": "2026-12-31T20:45:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Житомирська"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390010084208",
-          "name": "м. Старокостянтинів",
-          "type": "administrative_center"
-        },
-        {
-          "events": [
-            {
-              "end_time": "24:00",
-              "ends_after_day": true,
               "ends_at": "2027-01-01T01:28:00+02:00",
               "id": "em-UA68040390080057321-20261231T2028-3d6d64",
-              "start_time": "20:28",
+              "start_time": "00:00",
               "starts_at": "2026-12-31T20:28:00+02:00",
-              "starts_before_day": false,
+              "starts_before_day": true,
               "state": "active",
               "streets": [
                 "вул. Ветеранів",
@@ -70,173 +48,13 @@
         {
           "events": [
             {
-              "end_time": "23:45",
+              "end_time": "01:28",
               "ends_after_day": false,
-              "ends_at": "2026-12-31T23:45:00+02:00",
-              "id": "em-UA68040390110078230-20261231T2045-4f39f3",
-              "start_time": "20:45",
-              "starts_at": "2026-12-31T20:45:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Василишина",
-                "вул. Василишина імені",
-                "вул. Весела",
-                "вул. Газопровідна",
-                "вул. Зарічна",
-                "вул. Набережна",
-                "вул. Польова",
-                "вул. Січових Стрільців",
-                "вул. Центральна",
-                "вул. Шкільна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390110078230",
-          "name": "с. Веснянка",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "16:15",
-              "ends_after_day": false,
-              "ends_at": "2026-12-31T16:15:00+02:00",
-              "id": "em-UA68040390180015357-20261231T1015-d08463",
-              "start_time": "10:15",
-              "starts_at": "2026-12-31T10:15:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Лісова",
-                "вул. Люмирецька",
-                "вул. Приймацька",
-                "вул. Річкова",
-                "вул. Садова",
-                "вул. Центральна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390180015357",
-          "name": "с. Губча",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "16:15",
-              "ends_after_day": false,
-              "ends_at": "2026-12-31T16:15:00+02:00",
-              "id": "em-UA68040390260024774-20261231T1015-634a82",
-              "start_time": "10:15",
-              "starts_at": "2026-12-31T10:15:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Зеленецька",
-                "вул. Лісова"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390260024774",
-          "name": "с. Зеленці",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "23:45",
-              "ends_after_day": false,
-              "ends_at": "2026-12-31T23:45:00+02:00",
-              "id": "em-UA68040390290019433-20261231T2045-285a7c",
-              "start_time": "20:45",
-              "starts_at": "2026-12-31T20:45:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Караїмівка",
-                "вул. Лісова",
-                "вул. Центральна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390290019433",
-          "name": "с. Караїмівка",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "23:45",
-              "ends_after_day": false,
-              "ends_at": "2026-12-31T23:45:00+02:00",
-              "id": "em-UA68040390320027104-20261231T2045-6a43d1",
-              "start_time": "20:45",
-              "starts_at": "2026-12-31T20:45:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Зарічна",
-                "вул. Кар'єрна",
-                "вул. Лесі Українки",
-                "вул. Миру",
-                "вул. Молодіжна",
-                "вул. Набережна",
-                "вул. Незалежності",
-                "вул. Центральна",
-                "вул. Шевченка",
-                "вул. Юрія Клена",
-                "пров. Миру"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390320027104",
-          "name": "с. Красносілка",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "16:15",
-              "ends_after_day": false,
-              "ends_at": "2026-12-31T16:15:00+02:00",
-              "id": "em-UA68040390330040669-20261231T1015-fa817f",
-              "start_time": "10:15",
-              "starts_at": "2026-12-31T10:15:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Базарна",
-                "вул. Центральна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390330040669",
-          "name": "с. Криниця",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "24:00",
-              "ends_after_day": true,
               "ends_at": "2027-01-01T01:28:00+02:00",
               "id": "em-UA68040390340060015-20261231T2028-440e81",
-              "start_time": "20:28",
+              "start_time": "00:00",
               "starts_at": "2026-12-31T20:28:00+02:00",
-              "starts_before_day": false,
+              "starts_before_day": true,
               "state": "active",
               "streets": [
                 "вул. Зарічна",
@@ -256,111 +74,13 @@
         {
           "events": [
             {
-              "end_time": "16:15",
+              "end_time": "01:28",
               "ends_after_day": false,
-              "ends_at": "2026-12-31T16:15:00+02:00",
-              "id": "em-UA68040390350044106-20261231T1015-9bad29",
-              "start_time": "10:15",
-              "starts_at": "2026-12-31T10:15:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Зарічна",
-                "вул. Центральна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390350044106",
-          "name": "с. Кучівка",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "23:45",
-              "ends_after_day": false,
-              "ends_at": "2026-12-31T23:45:00+02:00",
-              "id": "em-UA68040390370046600-20261231T2045-c4e4ae",
-              "start_time": "20:45",
-              "starts_at": "2026-12-31T20:45:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Дорожна",
-                "вул. Залізнична",
-                "вул. Карєрна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390370046600",
-          "name": "с. Ланок",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-31T17:00:00+02:00",
-              "id": "pl-UA68040390390071245-20261231T0900-556778",
-              "start_time": "09:00",
-              "starts_at": "2026-12-31T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "completed",
-              "streets": [
-                "вул. Діброва",
-                "вул. Кооперативна",
-                "вул. Лісова",
-                "вул. Молодіжна",
-                "вул. Перемоги",
-                "вул. Сковороди",
-                "вул. Ясельна",
-                "пров. Свободи"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            },
-            {
-              "end_time": null,
-              "ends_after_day": false,
-              "ends_at": null,
-              "id": "pl-UA68040390390071245-20261231T1700-f3c220",
-              "start_time": "17:00",
-              "starts_at": "2026-12-31T17:00:00+02:00",
-              "starts_before_day": false,
-              "state": "canceled",
-              "streets": [
-                "вул. Діброва",
-                "вул. Кооперативна",
-                "вул. Лісова",
-                "вул. Молодіжна",
-                "вул. Перемоги",
-                "вул. Сковороди",
-                "вул. Ясельна",
-                "пров. Свободи"
-              ],
-              "time_status": "until_restored",
-              "type": "planned"
-            }
-          ],
-          "id": "UA68040390390071245",
-          "name": "с. Малий Чернятин",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "24:00",
-              "ends_after_day": true,
               "ends_at": "2027-01-01T01:28:00+02:00",
               "id": "em-UA68040390410025607-20261231T2028-3248ca",
-              "start_time": "20:28",
+              "start_time": "00:00",
               "starts_at": "2026-12-31T20:28:00+02:00",
-              "starts_before_day": false,
+              "starts_before_day": true,
               "state": "active",
               "streets": [
                 "вул. Березівського",
@@ -382,112 +102,13 @@
         {
           "events": [
             {
-              "end_time": "16:15",
+              "end_time": "01:28",
               "ends_after_day": false,
-              "ends_at": "2026-12-31T16:15:00+02:00",
-              "id": "em-UA68040390420060446-20261231T1015-7388c1",
-              "start_time": "10:15",
-              "starts_at": "2026-12-31T10:15:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Молодіжна",
-                "вул. Пушкіна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390420060446",
-          "name": "с. Мальки",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "17:00",
-              "ends_after_day": false,
-              "ends_at": "2026-12-31T17:00:00+02:00",
-              "id": "pl-UA68040390440017228-20261231T0900-be2dec",
-              "start_time": "09:00",
-              "starts_at": "2026-12-31T09:00:00+02:00",
-              "starts_before_day": false,
-              "state": "completed",
-              "streets": [
-                "вул. Комсомольська",
-                "вул. Лесі Украінки",
-                "вул. Лісова",
-                "вул. Миру",
-                "вул. Підлісна",
-                "вул. Центральна",
-                "вул. Шевченка",
-                "пров. Миру",
-                "пров. Садовий"
-              ],
-              "time_status": "scheduled",
-              "type": "planned"
-            },
-            {
-              "end_time": null,
-              "ends_after_day": false,
-              "ends_at": null,
-              "id": "pl-UA68040390440017228-20261231T1700-7367f0",
-              "start_time": "17:00",
-              "starts_at": "2026-12-31T17:00:00+02:00",
-              "starts_before_day": false,
-              "state": "canceled",
-              "streets": [
-                "вул. Комсомольська",
-                "вул. Лесі Украінки",
-                "вул. Лісова",
-                "вул. Миру",
-                "вул. Підлісна",
-                "вул. Центральна",
-                "вул. Шевченка",
-                "пров. Миру",
-                "пров. Садовий"
-              ],
-              "time_status": "until_restored",
-              "type": "planned"
-            }
-          ],
-          "id": "UA68040390440017228",
-          "name": "с. Немирівка",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "16:15",
-              "ends_after_day": false,
-              "ends_at": "2026-12-31T16:15:00+02:00",
-              "id": "em-UA68040390470071335-20261231T1015-5369d0",
-              "start_time": "10:15",
-              "starts_at": "2026-12-31T10:15:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Корольова",
-                "вул. Садибна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390470071335",
-          "name": "с. Партинці",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "24:00",
-              "ends_after_day": true,
               "ends_at": "2027-01-01T01:28:00+02:00",
               "id": "em-UA68040390480061964-20261231T2028-354525",
-              "start_time": "20:28",
+              "start_time": "00:00",
               "starts_at": "2026-12-31T20:28:00+02:00",
-              "starts_before_day": false,
+              "starts_before_day": true,
               "state": "active",
               "streets": [
                 "вул. Молодіжна"
@@ -498,157 +119,21 @@
           ],
           "id": "UA68040390480061964",
           "name": "с. Пашківці",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "23:45",
-              "ends_after_day": false,
-              "ends_at": "2026-12-31T23:45:00+02:00",
-              "id": "em-UA68040390610077858-20261231T2045-1fe5d6",
-              "start_time": "20:45",
-              "starts_at": "2026-12-31T20:45:00+02:00",
-              "starts_before_day": false,
-              "state": "restored",
-              "streets": [
-                "вул. Центральна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390610077858",
-          "name": "с. Сахнівці",
           "type": "starostynskyi_okrug"
         }
       ],
       "status": "ready"
     },
     {
-      "date": "2027-01-01",
+      "date": "2027-01-02",
       "label": "tomorrow",
-      "localities": [
-        {
-          "events": [
-            {
-              "end_time": "01:28",
-              "ends_after_day": false,
-              "ends_at": "2027-01-01T01:28:00+02:00",
-              "id": "em-UA68040390080057321-20261231T2028-3d6d64",
-              "start_time": "00:00",
-              "starts_at": "2026-12-31T20:28:00+02:00",
-              "starts_before_day": true,
-              "state": "active",
-              "streets": [
-                "вул. Ветеранів",
-                "вул. Вишнева",
-                "вул. Затишна",
-                "вул. Зелена",
-                "вул. Козацька",
-                "вул. Лісова",
-                "вул. Мирна",
-                "вул. Набережна",
-                "вул. Оболоня",
-                "вул. Польова",
-                "вул. Поштова",
-                "вул. Садова",
-                "вул. Центральна",
-                "вул. Шкільна",
-                "вул. Яблунева",
-                "пров. Садовий"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390080057321",
-          "name": "с. Великі Мацевичі",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "01:28",
-              "ends_after_day": false,
-              "ends_at": "2027-01-01T01:28:00+02:00",
-              "id": "em-UA68040390340060015-20261231T2028-440e81",
-              "start_time": "00:00",
-              "starts_at": "2026-12-31T20:28:00+02:00",
-              "starts_before_day": true,
-              "state": "active",
-              "streets": [
-                "вул. Зарічна",
-                "вул. Лісова",
-                "вул. П'ятихатки",
-                "вул. Садова",
-                "вул. Центральна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390340060015",
-          "name": "с. Круча",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "01:28",
-              "ends_after_day": false,
-              "ends_at": "2027-01-01T01:28:00+02:00",
-              "id": "em-UA68040390410025607-20261231T2028-3248ca",
-              "start_time": "00:00",
-              "starts_at": "2026-12-31T20:28:00+02:00",
-              "starts_before_day": true,
-              "state": "active",
-              "streets": [
-                "вул. Березівського",
-                "вул. Зарічна",
-                "вул. Кущова",
-                "вул. Лісова",
-                "вул. Молодіжна",
-                "вул. Набережна",
-                "вул. Садова"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390410025607",
-          "name": "с. Малі Мацевичі",
-          "type": "starostynskyi_okrug"
-        },
-        {
-          "events": [
-            {
-              "end_time": "01:28",
-              "ends_after_day": false,
-              "ends_at": "2027-01-01T01:28:00+02:00",
-              "id": "em-UA68040390480061964-20261231T2028-354525",
-              "start_time": "00:00",
-              "starts_at": "2026-12-31T20:28:00+02:00",
-              "starts_before_day": true,
-              "state": "active",
-              "streets": [
-                "вул. Молодіжна"
-              ],
-              "time_status": "scheduled",
-              "type": "emergency"
-            }
-          ],
-          "id": "UA68040390480061964",
-          "name": "с. Пашківці",
-          "type": "starostynskyi_okrug"
-        }
-      ],
-      "status": "ready"
+      "localities": [],
+      "status": "waiting"
     }
   ],
   "kind": "svitlosk.daily",
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2026-12-31T22:15:27.238447+02:00"
+  "updated_at": "2027-01-01T00:03:58.333561+02:00"
 }
