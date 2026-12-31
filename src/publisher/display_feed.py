@@ -23,7 +23,7 @@ from typing import Any
 from publisher.errors import PublisherError
 from publisher.feed import _atomic_write, serialize_feed
 from publisher.messages import msg
-from publisher.model import AddressSlice, Event, Profile
+from publisher.model import AddressSlice, Event, Profile, SubqueueTree
 from publisher.source import SourceSnapshot
 from publisher.telegram_materials import _settlement_display, uk_sort_key
 from publisher.timectx import KYIV, RunContext, parse_dt
@@ -34,6 +34,7 @@ DISPLAY_TODAY_KEY = "feed:display_today"
 DISPLAY_TOMORROW_KEY = "feed:display_tomorrow"
 DISPLAY_SLICES: tuple[str, ...] = ("today", "tomorrow")
 ACTIVE_EVENT_STATES = frozenset({"active", "upcoming"})
+UNCERTAIN_ADDRESS_STATUSES = frozenset({"unverified_street", "ambiguous_range"})
 ALLOWED_CHANGE_TYPES = frozenset(
     {
         "added",
@@ -117,20 +118,52 @@ def _event_change_meta(event: Event) -> tuple[str, str | None]:
     return latest_at, latest_type
 
 
-def _street_items(event: Event) -> list[dict[str, Any]]:
-    by_street: dict[str, set[str]] = {}
+def _street_items(
+    event: Event,
+    subqueue_tree: SubqueueTree | None = None,
+) -> list[dict[str, Any]]:
+    by_street: dict[str, tuple[set[str], bool]] = {}
     for address in event.addresses:
         street = address.street.strip()
         if not street:
             continue
-        bucket = by_street.setdefault(street, set())
+        houses, uncertain = by_street.get(street, (set(), False))
+        if address.address_status in UNCERTAIN_ADDRESS_STATUSES:
+            uncertain = True
         for house in address.houses:
             cleaned = house.strip()
             if cleaned:
-                bucket.add(cleaned)
-    pairs = [(street, len(houses)) for street, houses in by_street.items()]
-    pairs.sort(key=lambda pair: (-pair[1], uk_sort_key(pair[0])))
-    return [{"name": street, "houses_count": count} for street, count in pairs]
+                houses.add(cleaned)
+        by_street[street] = (houses, uncertain)
+    rows: list[tuple[str, int, bool | None, int | None]] = []
+    for street, (houses, uncertain) in by_street.items():
+        reg_houses = (
+            subqueue_tree.houses_for(event.territory.settlement_id, street)
+            if subqueue_tree is not None
+            else None
+        )
+        if not reg_houses:
+            total_houses: int | None = None
+            partial: bool | None = None
+        else:
+            total_houses = len(reg_houses)
+            if uncertain or not houses:
+                partial = None
+            elif reg_houses <= houses:
+                partial = False
+            else:
+                partial = True
+        rows.append((street, len(houses), partial, total_houses))
+    rows.sort(key=lambda row: (-row[1], uk_sort_key(row[0])))
+    return [
+        {
+            "name": street,
+            "houses_count": count,
+            "partial": partial,
+            "total_houses": total_houses,
+        }
+        for street, count, partial, total_houses in rows
+    ]
 
 
 def _sources_checked_at(snapshot: SourceSnapshot, slice_name: str) -> dict[str, str | None]:
@@ -145,6 +178,7 @@ def _sources_checked_at(snapshot: SourceSnapshot, slice_name: str) -> dict[str, 
 def _build_sections_and_counts(
     slices: dict[str, AddressSlice | None],
     profile: Profile | None,
+    subqueue_tree: SubqueueTree | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int], str | None]:
     counts = _zero_counts()
     sections_map: dict[tuple[int, str], dict[str, Any]] = {}
@@ -213,7 +247,7 @@ def _build_sections_and_counts(
                 latest_change_dt = changed_dt
                 latest_change_iso = changed_at
 
-            streets = _street_items(event)
+            streets = _street_items(event, subqueue_tree)
             event_payload: dict[str, Any] = {
                 "id": event.event_uid,
                 "kind": event.kind,
@@ -293,6 +327,7 @@ def build_display_slice(
     profile: Profile | None,
     ctx: RunContext,
     existing: dict[str, Any] | None,
+    subqueue_tree: SubqueueTree | None = None,
     validator: SchemaValidator | None = None,
 ) -> DisplaySliceBuild:
     """Build one display 1.0 outage slice (``today`` or ``tomorrow``)."""
@@ -314,7 +349,7 @@ def build_display_slice(
         else:
             status = "ok"
             sections, counts, last_change_at = _build_sections_and_counts(
-                {"emergency": em_slice, "planned": pl_slice}, profile
+                {"emergency": em_slice, "planned": pl_slice}, profile, subqueue_tree
             )
     elif (
         em_res is not None
@@ -329,7 +364,9 @@ def build_display_slice(
             "emergency": em_slice if em_res.usable else None,
             "planned": pl_slice if pl_res.usable else None,
         }
-        sections, counts, last_change_at = _build_sections_and_counts(usable_slices, profile)
+        sections, counts, last_change_at = _build_sections_and_counts(
+            usable_slices, profile, subqueue_tree
+        )
     else:
         if existing is not None and existing.get("date") == target_date:
             return DisplaySliceBuild(
@@ -391,6 +428,7 @@ def build_display(
     ctx: RunContext,
     existing_today: dict[str, Any] | None,
     existing_tomorrow: dict[str, Any] | None,
+    subqueue_tree: SubqueueTree | None = None,
     validator: SchemaValidator | None = None,
 ) -> DisplayBuild:
     """Build both display slices; fails closed when the community profile is missing."""
@@ -403,6 +441,7 @@ def build_display(
         profile=profile,
         ctx=ctx,
         existing=existing_today,
+        subqueue_tree=subqueue_tree,
         validator=validator,
     )
     tomorrow_build = build_display_slice(
@@ -412,6 +451,7 @@ def build_display(
         profile=profile,
         ctx=ctx,
         existing=existing_tomorrow,
+        subqueue_tree=subqueue_tree,
         validator=validator,
     )
     return DisplayBuild(today=today_build, tomorrow=tomorrow_build)

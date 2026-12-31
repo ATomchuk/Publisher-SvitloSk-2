@@ -7,13 +7,13 @@ pages:
   01-product/day-journal.md: 31774cefa3d570a08312445838387b6bf6d28bd861e1cbdad719fc421f28c2d5
   01-product/vision.md: 69829e25b1902489006139333eba3dfe84e8f29634bdbab5ae4ec12916e3a1f5
   02-spec/data-feed.md: ababb8a23f7e7d8f2ae4e3efc71f41428c2d8c28533f66e874e2389eca00f317
-  02-spec/display-channel.md: be8de2ef79c140091bc7f0c821591c2bfd80aac42be1c31357744c10471c1ed7
+  02-spec/display-channel.md: 5d6565a9a531a2d9a4d58dbcc4da08ffba92c9fc4256951bb8d4f785f9f5dbea
   02-spec/facebook.md: 22b54bbe35d206e50f9e86f7875a076e860bcd84013fb550f28fcdb104c47be0
   02-spec/material-keys.md: f455f9e1af6994a9a8006674311320f4c62ea10c12620ed17ad01d399ec09b5b
   02-spec/material-states.md: f2bcf2f75b1c4a5c542f846b243491391bbae340b511d4b26adf2044623967b9
   02-spec/parser-changes.md: 6881ea49ba1731e18c00fe6a0b7e16f8b467e253e89e95a7cd6918e241e960a3
   02-spec/parser-stats-changes.md: 90ef1530db078c9789e8d428b1f8e89bdc463bafad88bbb9f96f6eb680a9ebc7
-  02-spec/source-contract.md: 6d89a5354ea3a44ebc717865240f8afa93e6e6f2137541d45baa125b35ab3c04
+  02-spec/source-contract.md: 9eedcacd3c04afb24a3f1d502093f89ea31e4c984297319fa903e773dd42f272
   02-spec/state.md: 1edb5dbad4ba5bffb9af6a460b59c48c801c0614d96711e508f682c0b4b224e4
   02-spec/stats-digest-plan.md: 1df6d60140e862f95ae1f9a056637a80fbd8c6f9a53a2785e1219d5c1ca4e8e4
   02-spec/telegram.md: 6ef0672fb83920e372bd4d41d5fb385bc8bee6e476e9422b98b58a78d95b195d
@@ -27,7 +27,7 @@ pages:
   04-reference/cli.md: 4bb07692de26880615583c6e2fe544a8f2b359bdb6ff3662cfa7f607758b6e11
   04-reference/configuration.md: 1755f77f8782abfac7d911e6d326ce5ba4c106f808a90247291eccae03006a80
   04-reference/generated/invariants.md: cb30103679315d9abc139f4709d7a2de54f005b50bf73119b2ad77ee856c9b88
-  04-reference/generated/requirements-matrix.md: 059d7c04cfa5ead0ef3d1eb1005d377760f395a86f880c06446ac34e3a3f6cce
+  04-reference/generated/requirements-matrix.md: d31b1b2d1dc09eaf3ed010613614fff653ec4597cc71e4e275d0dc199c83d14d
   04-reference/messages.md: 933b7bc921f40ceba6f226c9b693fd860c0deb7c42e5e6a118b210c553010337
   04-reference/tools.md: 916ad7886ab853345e4ae1e4e92ffa984f1ff98929c635ec53f834a1bce3b582
   05-decisions/ADR-0001-docs-single-home.md: d065e09cfaececa639d89760268e21e4a08a449476607e9cee63260247e88173
@@ -43,9 +43,9 @@ pages:
   06-design/design-package.md: 1c294ccfbe19b028f56332b4e6ca28b25df813a33387d075609ac53cb1635e92
   07-history/audit-2026-12-15.md: 2c34808dbba8529eb21354f2927b224b1cd58a8ee60ebc14d849c97c775f4f03
   07-history/audit-2026-12-20.md: e6d3a47efb9f302926135a31ee76149dcadf6f4e744494f8b0284e3aa14db6a2
-  07-history/changelog.md: 69e42214ff7f56f676d7bdc02b650366d3190225fe705b696ce088237232148b
+  07-history/changelog.md: 7f5166ad3543feb487786cea2bf2300cda9ab1867505afec149769f1b358100f
   07-history/full-spec-2.0-archive.md: 17608a79631b2fe3f03326a296452298d804d555ec9f19ab7a15ab2004548b9e
-  07-history/worklog.md: c3435de0e1f11f680ddf28d3cea260449593ec158043708a34461bfec9724c87
+  07-history/worklog.md: d1ec12002c75027002b4f8c823ddfa3f635392b6fa33a4c631f8480467f63b16
   README.md: ca89735f30ec9c3cf0efbc2224724307c5d77f6993afcfe58507ad83fc027a0e
   terminology.md: d13e4e551cc929e4efde6f05b6e684f71f7abd4e4345ee4832ac73756935dec2
 schema_version: 1

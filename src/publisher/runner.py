@@ -54,6 +54,7 @@ from publisher.model import (
     parse_address_slice,
     parse_gpv_slice,
     parse_profile,
+    parse_subqueue_tree,
 )
 from publisher.photo_materials import build_photo_desireds
 from publisher.report import build_report, empty_counters
@@ -838,6 +839,11 @@ def run_core(
                 raise PublisherError("community profile unavailable for the display feed")
             existing_display_today = read_existing_display(feed_dir, "today")
             existing_display_tomorrow = read_existing_display(feed_dir, "tomorrow")
+            subqueue_tree = (
+                parse_subqueue_tree(snapshot.subqueue_tree)
+                if snapshot.subqueue_tree is not None
+                else None
+            )
             display_build = build_display(
                 snapshot=snapshot,
                 address_slices=address_slices,
@@ -845,6 +851,7 @@ def run_core(
                 ctx=ctx,
                 existing_today=existing_display_today,
                 existing_tomorrow=existing_display_tomorrow,
+                subqueue_tree=subqueue_tree,
             )
         except PublisherError:
             feed_counters["skipped"] += 2

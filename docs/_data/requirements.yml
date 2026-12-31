@@ -389,7 +389,7 @@ requirements:
     invariants: [INV-SRC-001, INV-SRC-004]
     adr: [ADR-0005]
     spec: 02-spec/display-channel.md
-    notes: "Схема schemas/DISPLAY_OUTAGES_v1.schema.json; генератор src/publisher/display_feed.py; комітиться на гілку feed поруч із daily.json і meta.json без впливу на feed_watchdog.py."
+    notes: "Схема schemas/DISPLAY_OUTAGES_v1.schema.json; генератор src/publisher/display_feed.py; комітиться на гілку feed поруч із daily.json і meta.json без впливу на feed_watchdog.py. З 2026-12-31 streets[] містить опційні поля partial (true/false/null) і total_houses (int/null) за верифікованим довідником subqueues/tree із мʼякою деградацією."
 
   # ---------------------------------------------------------------- памʼять і звіт
   - id: REQ-STATE-001

@@ -117,7 +117,9 @@
       "required": ["name", "houses_count"],
       "properties": {
         "name": { "type": "string", "minLength": 1 },
-        "houses_count": { "type": "integer", "minimum": 0 }
+        "houses_count": { "type": "integer", "minimum": 0 },
+        "partial": { "type": ["boolean", "null"] },
+        "total_houses": { "type": ["integer", "null"], "minimum": 1 }
       }
     },
     "eventItem": {

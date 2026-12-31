@@ -236,3 +236,57 @@ def parse_profile(payload: dict[str, Any]) -> Profile:
         community_name=_str(community, "name"),
         settlements=settlements,
     )
+
+
+@dataclass(frozen=True)
+class SubqueueTree:
+    """Residential house-count directory indexed by settlement and street name."""
+
+    by_settlement: dict[str, dict[str, frozenset[str]]]
+
+    def houses_for(self, settlement_id: str, street_name: str) -> frozenset[str] | None:
+        """Return registered residential house numbers for one street, or None."""
+        streets = self.by_settlement.get(settlement_id)
+        if streets is None:
+            return None
+        return streets.get(street_name.strip().lower())
+
+
+def parse_subqueue_tree(payload: dict[str, Any]) -> SubqueueTree:
+    """Index ``subqueues/tree`` residential houses by settlement and street/alias."""
+    by_settlement: dict[str, dict[str, frozenset[str]]] = {}
+
+    def index_settlement(node: dict[str, Any]) -> None:
+        settlement_id = _str(node, "settlement_id")
+        if not settlement_id:
+            return
+        streets_raw = _dict(node, "streets")
+        streets_idx: dict[str, frozenset[str]] = {}
+        aliases_to_add: list[tuple[str, frozenset[str]]] = []
+        for street_name, entry in streets_raw.items():
+            if not isinstance(street_name, str) or not isinstance(entry, dict):
+                continue
+            houses_raw = entry.get("houses")
+            if not isinstance(houses_raw, dict):
+                continue
+            houses = frozenset(str(house).strip() for house in houses_raw if str(house).strip())
+            canonical_key = street_name.strip().lower()
+            if canonical_key:
+                streets_idx[canonical_key] = houses
+            raw_aliases = entry.get("aliases")
+            if isinstance(raw_aliases, list):
+                for alias in raw_aliases:
+                    if isinstance(alias, str) and alias.strip():
+                        aliases_to_add.append((alias.strip().lower(), houses))
+        for alias_key, houses in aliases_to_add:
+            streets_idx.setdefault(alias_key, houses)
+        by_settlement[settlement_id] = streets_idx
+
+    index_settlement(_dict(payload, "administrative_center"))
+    for okrug in _list(payload, "starostynski_okruhy"):
+        if not isinstance(okrug, dict):
+            continue
+        for settlement in _list(okrug, "settlements"):
+            if isinstance(settlement, dict):
+                index_settlement(settlement)
+    return SubqueueTree(by_settlement=by_settlement)

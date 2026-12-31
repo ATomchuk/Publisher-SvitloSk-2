@@ -27,6 +27,7 @@ from publisher.model import (
     Territory,
     parse_address_slice,
     parse_profile,
+    parse_subqueue_tree,
 )
 from publisher.runner import run_core
 from publisher.source import DatasetResult, FixtureFetcher, SourceClient, SourceSnapshot
@@ -338,9 +339,9 @@ def test_display_filters_terminal_states_orders_and_keeps_overnight_bounds() -> 
     assert city_ev["resolved_at"] is None
     assert city_ev["last_change_type"] == "added"
     assert city_ev["streets"] == [
-        {"name": "вул. Миру", "houses_count": 3},
-        {"name": "вул. Абрикосова", "houses_count": 1},
-        {"name": "вул. Березнева", "houses_count": 1},
+        {"name": "вул. Миру", "houses_count": 3, "partial": None, "total_houses": None},
+        {"name": "вул. Абрикосова", "houses_count": 1, "partial": None, "total_houses": None},
+        {"name": "вул. Березнева", "houses_count": 1, "partial": None, "total_houses": None},
     ]
 
 
@@ -526,3 +527,321 @@ def test_runner_freezes_display_without_community_profile(tmp_path: Path) -> Non
     assert DISPLAY_TODAY_KEY in run.report["frozen_materials"]
     assert DISPLAY_TOMORROW_KEY in run.report["frozen_materials"]
     assert not (feed_dir / "data" / "display" / "today.json").exists()
+
+
+def _sample_subqueue_tree(date_iso: str = "2026-12-11") -> dict:
+    return {
+        "schema_version": "1.0",
+        "status": "ok",
+        "community_id": "UA68040390000011141",
+        "reference_version": date_iso,
+        "source_sha256": "a" * 64,
+        "generated_at": f"{date_iso}T06:00:00+02:00",
+        "counts": {"settlements": 2, "streets": 7, "addresses": 9},
+        "administrative_center": {
+            "settlement_id": "UA68040390010084208",
+            "settlement": "м. Старокостянтинів",
+            "streets": {
+                "вул. Миру": {
+                    "street_id": "st-00000001",
+                    "aliases": ["вулиця Миру"],
+                    "houses": {"1": ["1.1"], "2": ["1.1"], "3": ["1.1"]},
+                },
+                "вул. Квітнева": {
+                    "street_id": "st-00000002",
+                    "aliases": [],
+                    "houses": {"1": ["1.1"]},
+                },
+                "вул. Неповна": {
+                    "street_id": "st-00000003",
+                    "aliases": [],
+                    "houses": {"1": ["1.1"], "2": ["1.1"], "3": ["1.1"], "4": ["1.1"]},
+                },
+                "вул. Неперевірена": {
+                    "street_id": "st-00000004",
+                    "aliases": [],
+                    "houses": {"1": ["1.1"], "2": ["1.1"]},
+                },
+                "вул. Порожня": {
+                    "street_id": "st-00000005",
+                    "aliases": [],
+                    "houses": {"1": ["1.1"], "2": ["1.1"]},
+                },
+            },
+        },
+        "starostynski_okruhy": [
+            {
+                "okrug_id": "samchyky",
+                "settlements": [
+                    {
+                        "settlement_id": "UA68040390150091945",
+                        "settlement": "с. Грибенинка",
+                        "streets": {
+                            "вул. Сковороди": {
+                                "street_id": "st-00000006",
+                                "aliases": [],
+                                "houses": {str(i): ["2.1"] for i in range(1, 31)},
+                            }
+                        },
+                    }
+                ],
+            }
+        ],
+    }
+
+
+def test_display_marks_partial_and_full_streets_from_subqueue_tree() -> None:
+    profile = _make_profile()
+    tree = parse_subqueue_tree(_sample_subqueue_tree())
+    addresses = (
+        # Full residential coverage with an extra non-registry house -> partial: False.
+        Address(
+            street="вулиця Миру",  # matched via alias
+            houses=("1", "2", "3", "3а"),
+            houses_display="1-3, 3а",
+            address_status="verified",
+        ),
+        # Single registered house covered -> partial: False.
+        Address(
+            street="вул. Квітнева",
+            houses=("1",),
+            houses_display="1",
+            address_status="verified",
+        ),
+        # Partial coverage (3 of 4) -> partial: True.
+        Address(
+            street="вул. Неповна",
+            houses=("1", "2", "3"),
+            houses_display="1-3",
+            address_status="verified",
+        ),
+        # Uncertain address_status -> partial: None even when subset.
+        Address(
+            street="вул. Неперевірена",
+            houses=("1",),
+            houses_display="1",
+            address_status="unverified_street",
+        ),
+        # Empty houses list -> partial: None, total_houses preserved.
+        Address(
+            street="вул. Порожня",
+            houses=(),
+            houses_display="",
+            address_status="verified",
+        ),
+        # Street not in subqueues/tree -> partial: None, total_houses: None.
+        Address(
+            street="вул. Невідома",
+            houses=("7",),
+            houses_display="7",
+            address_status="verified",
+        ),
+    )
+    snapshot = SourceSnapshot(
+        datasets={
+            "emergency/today": _ok_result("emergency/today", "2026-12-11T08:20:00+02:00"),
+            "planned/today": _ok_result("planned/today", "2026-12-11T08:25:00+02:00"),
+            "emergency/tomorrow": _ok_result("emergency/tomorrow", "2026-12-11T08:20:00+02:00"),
+            "planned/tomorrow": _ok_result("planned/tomorrow", "2026-12-11T08:25:00+02:00"),
+        }
+    )
+    slices = {
+        "emergency/today": AddressSlice(
+            key="emergency/today",
+            date="2026-12-11",
+            status="ok",
+            events=(
+                _make_event(
+                    "em-city",
+                    kind="emergency",
+                    state="active",
+                    sid="UA68040390010084208",
+                    settlement="м. Старокостянтинів",
+                    unit_type="administrative_center",
+                    starts_at=datetime(2026, 12, 11, 8, 0, tzinfo=KYIV),
+                    ends_at=datetime(2026, 12, 11, 12, 0, tzinfo=KYIV),
+                    addresses=addresses,
+                ),
+            ),
+        ),
+        "planned/today": AddressSlice(
+            key="planned/today",
+            date="2026-12-11",
+            status="ok",
+            events=(
+                _make_event(
+                    "pl-village",
+                    kind="planned",
+                    state="upcoming",
+                    sid="UA68040390150091945",
+                    settlement="с. Грибенинка",
+                    starts_at=datetime(2026, 12, 11, 9, 0, tzinfo=KYIV),
+                    ends_at=datetime(2026, 12, 11, 17, 0, tzinfo=KYIV),
+                    addresses=(
+                        Address(
+                            street="вул. Сковороди",
+                            houses=("5",),
+                            houses_display="5",
+                            address_status="verified",
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        "emergency/tomorrow": AddressSlice(
+            key="emergency/tomorrow", date="2026-12-12", status="ok", events=()
+        ),
+        "planned/tomorrow": AddressSlice(
+            key="planned/tomorrow", date="2026-12-12", status="ok", events=()
+        ),
+    }
+
+    build = build_display(
+        snapshot=snapshot,
+        address_slices=slices,
+        profile=profile,
+        ctx=CTX_AM,
+        existing_today=None,
+        existing_tomorrow=None,
+        subqueue_tree=tree,
+    )
+    today = build.today.payload
+    assert today is not None
+    assert VALIDATOR.validate_own(DISPLAY_SCHEMA, today) == []
+
+    city_streets = {
+        item["name"]: item
+        for item in today["sections"][0]["settlements"][0]["events"][0]["streets"]
+    }
+    assert city_streets["вулиця Миру"] == {
+        "name": "вулиця Миру",
+        "houses_count": 4,
+        "partial": False,
+        "total_houses": 3,
+    }
+    assert city_streets["вул. Квітнева"] == {
+        "name": "вул. Квітнева",
+        "houses_count": 1,
+        "partial": False,
+        "total_houses": 1,
+    }
+    assert city_streets["вул. Неповна"] == {
+        "name": "вул. Неповна",
+        "houses_count": 3,
+        "partial": True,
+        "total_houses": 4,
+    }
+    assert city_streets["вул. Неперевірена"] == {
+        "name": "вул. Неперевірена",
+        "houses_count": 1,
+        "partial": None,
+        "total_houses": 2,
+    }
+    assert city_streets["вул. Порожня"] == {
+        "name": "вул. Порожня",
+        "houses_count": 0,
+        "partial": None,
+        "total_houses": 2,
+    }
+    assert city_streets["вул. Невідома"] == {
+        "name": "вул. Невідома",
+        "houses_count": 1,
+        "partial": None,
+        "total_houses": None,
+    }
+
+    village_street = today["sections"][1]["settlements"][0]["events"][0]["streets"][0]
+    assert village_street == {
+        "name": "вул. Сковороди",
+        "houses_count": 1,
+        "partial": True,
+        "total_houses": 30,
+    }
+
+
+def test_runner_display_uses_subqueue_tree_and_degrades_gracefully(tmp_path: Path) -> None:
+    root = tmp_path / "fixtures"
+    shutil.copytree(FIXTURES, root)
+    tree = {
+        "schema_version": "1.0",
+        "status": "ok",
+        "community_id": "UA68040390000011141",
+        "reference_version": "2026-12-11",
+        "source_sha256": "b" * 64,
+        "generated_at": "2026-12-11T06:00:00+02:00",
+        "counts": {"settlements": 1, "streets": 1, "addresses": 1},
+        "administrative_center": {
+            "settlement_id": "UA68040390010084208",
+            "settlement": "м. Старокостянтинів",
+            "streets": {
+                "вул. Квітнева": {
+                    "street_id": "st-00000002",
+                    "aliases": [],
+                    "houses": {"1": ["1.1"]},
+                }
+            },
+        },
+        "starostynski_okruhy": [],
+    }
+    (root / "subqueues-tree.json").write_text(
+        json.dumps(tree, ensure_ascii=False), encoding="utf-8"
+    )
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    manifest["datasets"]["subqueues/tree"] = {
+        "path": "data/subqueues/tree.json",
+        "schema_version": "1.0",
+        "sha256": sha256_of_dataset(tree),
+        "generated_at": "2026-12-11T06:00:00+02:00",
+        "date": None,
+        "status": "ok",
+    }
+    (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+
+    # 1. Valid subqueues/tree enriches street metadata.
+    feed_ok = tmp_path / "feed-ok"
+    fetcher = FixtureFetcher(root)
+    run_ok = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX_AM,
+        mode="feed-only",
+        feed_dir=feed_ok,
+    )
+    assert run_ok.result == "ok"
+    today_ok = json.loads((feed_ok / "data" / "display" / "today.json").read_text(encoding="utf-8"))
+    all_streets = [
+        st
+        for sec in today_ok["sections"]
+        for sl in sec["settlements"]
+        for ev in sl["events"]
+        for st in ev["streets"]
+    ]
+    kvitneva = next(st for st in all_streets if st["name"] == "вул. Квітнева")
+    assert kvitneva["partial"] is False
+    assert kvitneva["total_houses"] == 1
+
+    # 2. Tampered SHA on subqueues/tree degrades gracefully without freezing display.
+    manifest["datasets"]["subqueues/tree"]["sha256"] = "0" * 64
+    (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    feed_bad = tmp_path / "feed-bad"
+    run_bad = run_core(
+        source=SourceClient(fetcher, fetcher),
+        ctx=CTX_AM,
+        mode="feed-only",
+        feed_dir=feed_bad,
+    )
+    assert run_bad.result == "ok"
+    assert run_bad.display_actions == {"today": "created", "tomorrow": "created"}
+    assert run_bad.report["frozen_materials"] == []
+    today_bad = json.loads(
+        (feed_bad / "data" / "display" / "today.json").read_text(encoding="utf-8")
+    )
+    all_streets_bad = [
+        st
+        for sec in today_bad["sections"]
+        for sl in sec["settlements"]
+        for ev in sl["events"]
+        for st in ev["streets"]
+    ]
+    kvitneva_bad = next(st for st in all_streets_bad if st["name"] == "вул. Квітнева")
+    assert kvitneva_bad["partial"] is None
+    assert kvitneva_bad["total_houses"] is None

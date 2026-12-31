@@ -19,6 +19,9 @@ from publisher.validation import SchemaValidator
 
 MANIFEST_PATH = "data/manifest.json"
 PROFILE_PATH = "data/reference/community-profile.json"
+SUBQUEUE_TREE_KEY = "subqueues/tree"
+SUBQUEUE_TREE_PATH = "data/subqueues/tree.json"
+SUBQUEUE_TREE_SCHEMA = "subqueue-tree.schema.json"
 RAW_FETCH_RETRIES = 4
 RAW_FETCH_BACKOFF_SECONDS: tuple[float, ...] = (2.0, 4.0, 8.0, 16.0)
 SUPPORTED_DATA_CONTRACT_MAJOR = 1
@@ -183,6 +186,8 @@ class SourceSnapshot:
     datasets: dict[str, DatasetResult] = field(default_factory=dict)
     profile: dict[str, Any] | None = None
     profile_error: str | None = None
+    subqueue_tree: dict[str, Any] | None = None
+    subqueue_tree_error: str | None = None
     unknown_datasets: list[str] = field(default_factory=list)
     #: ``generated_at`` of the parser manifest; the age of the source data.
     manifest_generated_at: str | None = None
@@ -327,6 +332,34 @@ class SourceClient:
             return None, f"schema: {errors[0]}"
         return raw, None
 
+    def load_subqueue_tree(self, manifest: Manifest) -> tuple[dict[str, Any] | None, str | None]:
+        """Fetch and verify optional ``subqueues/tree`` for display enrichment.
+
+        Graceful degradation: any absence or verification failure returns
+        ``(None, reason)`` without blocking or freezing any channel.
+        """
+        entry = manifest.entries.get(SUBQUEUE_TREE_KEY)
+        if entry is None:
+            return None, None
+        if entry.path != SUBQUEUE_TREE_PATH:
+            return None, f"path_mismatch: {entry.path} != {SUBQUEUE_TREE_PATH}"
+        try:
+            raw = self._data.fetch_json(entry.path)
+        except SourceUnavailable as exc:
+            return None, f"fetch: {exc}"
+        if not isinstance(raw, dict):
+            return None, "payload_not_object"
+        errors = self._validator.validate_parser(SUBQUEUE_TREE_SCHEMA, raw)
+        if errors:
+            return None, f"schema: {errors[0]}"
+        raw_status = str(raw.get("status", ""))
+        if raw_status != "ok" or entry.status != "ok":
+            return None, f"status: payload={raw_status} manifest={entry.status}"
+        computed = sha256_of_dataset(raw)
+        if computed != entry.sha256:
+            return None, "sha_mismatch"
+        return raw, None
+
     def collect(self, ctx: RunContext) -> SourceSnapshot:
         """Verify all used datasets and load the profile (manifest errors raise)."""
         manifest = self.load_manifest()
@@ -338,4 +371,5 @@ class SourceClient:
         for key in USED_KEYS:
             snapshot.datasets[key] = self.verify_dataset(key, ctx, manifest)
         snapshot.profile, snapshot.profile_error = self.load_profile()
+        snapshot.subqueue_tree, snapshot.subqueue_tree_error = self.load_subqueue_tree(manifest)
         return snapshot

@@ -317,6 +317,70 @@ def test_raw_fetcher_retries_on_503_then_succeeds() -> None:
         assert base * 0.8 <= delay <= base * 1.2
 
 
+def test_optional_subqueue_tree_absent_valid_and_bad_sha(tmp_path: Path) -> None:
+    root = _copy_fixtures(tmp_path)
+    # 1. Absent from manifest -> (None, None) without error.
+    _rewrite_manifest(root, lambda m: m["datasets"].pop("subqueues/tree", None))
+    snap_absent = _client(root).collect(CTX)
+    assert snap_absent.subqueue_tree is None
+    assert snap_absent.subqueue_tree_error is None
+
+    # 2. Valid entry + matching SHA + valid schema -> loaded cleanly.
+    tree = {
+        "schema_version": "1.0",
+        "status": "ok",
+        "community_id": "UA68040390000011141",
+        "reference_version": "2026-12-11",
+        "source_sha256": "c" * 64,
+        "generated_at": "2026-12-11T06:00:00+02:00",
+        "counts": {"settlements": 1, "streets": 1, "addresses": 1},
+        "administrative_center": {
+            "settlement_id": "UA68040390010084208",
+            "settlement": "м. Старокостянтинів",
+            "streets": {
+                "вул. Миру": {
+                    "street_id": "st-00000001",
+                    "aliases": [],
+                    "houses": {"1": ["1.1"]},
+                }
+            },
+        },
+        "starostynski_okruhy": [],
+    }
+    (root / "subqueues-tree.json").write_text(
+        json.dumps(tree, ensure_ascii=False), encoding="utf-8"
+    )
+    _rewrite_manifest(
+        root,
+        lambda m: m["datasets"].update(
+            {
+                "subqueues/tree": {
+                    "path": "data/subqueues/tree.json",
+                    "schema_version": "1.0",
+                    "sha256": sha256_of_dataset(tree),
+                    "generated_at": "2026-12-11T06:00:00+02:00",
+                    "date": None,
+                    "status": "ok",
+                }
+            }
+        ),
+    )
+    snap_ok = _client(root).collect(CTX)
+    assert snap_ok.subqueue_tree is not None
+    assert snap_ok.subqueue_tree_error is None
+    assert "subqueues/tree" in snap_ok.unknown_datasets
+
+    # 3. Bad SHA -> (None, "sha_mismatch"), collect() still succeeds.
+    _rewrite_manifest(
+        root,
+        lambda m: m["datasets"]["subqueues/tree"].update(sha256="0" * 64),
+    )
+    snap_bad = _client(root).collect(CTX)
+    assert snap_bad.subqueue_tree is None
+    assert snap_bad.subqueue_tree_error == "sha_mismatch"
+    assert snap_bad.datasets["emergency/today"].usable is True
+
+
 def test_raw_fetcher_exhausts_retries_on_persistent_503() -> None:
     session = _FakeSession([_make_response(503)])
     delays: list[float] = []

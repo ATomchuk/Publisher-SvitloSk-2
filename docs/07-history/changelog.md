@@ -1,12 +1,33 @@
 # Історія змін
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-30
+> **Статус:** `implemented` · **Оновлено:** 2026-12-31
 > **Не є нормативним.** Актуальні вимоги — [реєстр вимог](../_data/requirements.yml),
 > [специфікації](../02-spec/) і [рішення](../05-decisions/README.md).
 
 Історія змін документації, дизайну й коду паблішера. Записи новіші — зверху.
 Цей файл замінює кореневий `CHANGELOG.md`: блок «стан готовності пакета» не
 перенесено, бо він суперечив коду на момент перенесення.
+
+---
+
+## 2026-12-31 — ознака частковості вулиць (`partial`, `total_houses`) у каналі дисплея
+
+- **Контракт і схема:** `schemas/parser/subqueue-tree.schema.json` додано до
+  `VENDORED` у `tools/sync_parser_contract.py` (лок на `a8a2774a917e`, 8 схем).
+  У `$defs.streetItem` схеми `schemas/DISPLAY_OUTAGES_v1.schema.json` додано
+  адитивні поля `partial: boolean | null` і `total_houses: integer | null`.
+- **Збагачення з мʼякою деградацією:** `SourceClient.load_subqueue_tree()`
+  опційно читає `subqueues/tree` (шлях, схема, статус `ok`, канонічний
+  SHA-256), не додаючи його до `USED_KEYS`. `parse_subqueue_tree()` індексує
+  житлові будинки за `settlement_id` і назвою/`aliases` вулиці.
+  `display_feed.py` виставляє `partial: false` (`reg_houses <= houses`),
+  `partial: true` (непорожній піднабір) або `partial: null` (порожні будинки,
+  `unverified_street`/`ambiguous_range`, відсутність у реєстрі чи недоступність
+  `subqueues/tree`). За збою `subqueues/tree` жоден канал не заморожується.
+- **Документація й тести:** оновлено [display-channel](../02-spec/display-channel.md),
+  [source-contract](../02-spec/source-contract.md),
+  [requirements.yml](../_data/requirements.yml) (`REQ-FEED-009`), додано тести
+  у `tests/test_display_feed.py` і `tests/test_source.py`.
 
 ---
 
