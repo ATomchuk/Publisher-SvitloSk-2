@@ -1,19 +1,51 @@
 {
   "counts": {
     "completed": 0,
-    "emergency_active": 4,
-    "houses": 307,
+    "emergency_active": 10,
+    "houses": 1005,
     "planned_active": 0,
-    "settlements": 4,
-    "total_events": 4,
+    "settlements": 10,
+    "total_events": 10,
     "upcoming": 0
   },
   "dataset": "display",
   "date": "2026-12-31",
-  "generated_at": "2026-12-31T20:33:12.218020+02:00",
-  "last_change_at": "2026-12-31T20:32:49+02:00",
+  "generated_at": "2026-12-31T21:02:52.043698+02:00",
+  "last_change_at": "2026-12-31T21:02:27+02:00",
   "schema_version": "1.0",
   "sections": [
+    {
+      "name": "м. Старокостянтинів",
+      "okrug_id": null,
+      "settlements": [
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T21:02:27+02:00",
+              "ends_at": "2026-12-31T23:45:00+02:00",
+              "id": "em-UA68040390010084208-20261231T2045-f04cca",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T20:45:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 1,
+                  "name": "вул. Житомирська",
+                  "partial": true,
+                  "total_houses": 6
+                }
+              ]
+            }
+          ],
+          "name": "м. Старокостянтинів",
+          "settlement_id": "UA68040390010084208"
+        }
+      ],
+      "unit_type": "administrative_center"
+    },
     {
       "name": "Великомацевицький старостинський округ",
       "okrug_id": "velykomatsevytskyi",
@@ -247,6 +279,258 @@
       "unit_type": "starostynskyi_okrug"
     },
     {
+      "name": "Веснянський старостинський округ",
+      "okrug_id": "vesnianskyi",
+      "settlements": [
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T21:02:27+02:00",
+              "ends_at": "2026-12-31T23:45:00+02:00",
+              "id": "em-UA68040390110078230-20261231T2045-4f39f3",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T20:45:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 96,
+                  "name": "вул. Шкільна",
+                  "partial": true,
+                  "total_houses": 99
+                },
+                {
+                  "houses_count": 52,
+                  "name": "вул. Газопровідна",
+                  "partial": true,
+                  "total_houses": 54
+                },
+                {
+                  "houses_count": 47,
+                  "name": "вул. Набережна",
+                  "partial": true,
+                  "total_houses": 51
+                },
+                {
+                  "houses_count": 35,
+                  "name": "вул. Зарічна",
+                  "partial": true,
+                  "total_houses": 36
+                },
+                {
+                  "houses_count": 30,
+                  "name": "вул. Польова",
+                  "partial": true,
+                  "total_houses": 31
+                },
+                {
+                  "houses_count": 23,
+                  "name": "вул. Січових Стрільців",
+                  "partial": true,
+                  "total_houses": 26
+                },
+                {
+                  "houses_count": 22,
+                  "name": "вул. Василишина",
+                  "partial": true,
+                  "total_houses": 23
+                },
+                {
+                  "houses_count": 16,
+                  "name": "вул. Весела",
+                  "partial": true,
+                  "total_houses": 17
+                },
+                {
+                  "houses_count": 1,
+                  "name": "вул. Василишина імені",
+                  "partial": false,
+                  "total_houses": 1
+                },
+                {
+                  "houses_count": 0,
+                  "name": "вул. Центральна",
+                  "partial": null,
+                  "total_houses": null
+                }
+              ]
+            }
+          ],
+          "name": "с. Веснянка",
+          "settlement_id": "UA68040390110078230"
+        },
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T21:02:27+02:00",
+              "ends_at": "2026-12-31T23:45:00+02:00",
+              "id": "em-UA68040390290019433-20261231T2045-285a7c",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T20:45:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 12,
+                  "name": "вул. Центральна",
+                  "partial": true,
+                  "total_houses": 13
+                },
+                {
+                  "houses_count": 2,
+                  "name": "вул. Лісова",
+                  "partial": false,
+                  "total_houses": 2
+                },
+                {
+                  "houses_count": 1,
+                  "name": "вул. Караїмівка",
+                  "partial": false,
+                  "total_houses": 1
+                }
+              ]
+            }
+          ],
+          "name": "с. Караїмівка",
+          "settlement_id": "UA68040390290019433"
+        },
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T21:02:27+02:00",
+              "ends_at": "2026-12-31T23:45:00+02:00",
+              "id": "em-UA68040390370046600-20261231T2045-c4e4ae",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T20:45:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 30,
+                  "name": "вул. Залізнична",
+                  "partial": true,
+                  "total_houses": 36
+                },
+                {
+                  "houses_count": 13,
+                  "name": "вул. Карєрна",
+                  "partial": true,
+                  "total_houses": 14
+                },
+                {
+                  "houses_count": 1,
+                  "name": "вул. Дорожна",
+                  "partial": false,
+                  "total_houses": 1
+                }
+              ]
+            }
+          ],
+          "name": "с. Ланок",
+          "settlement_id": "UA68040390370046600"
+        }
+      ],
+      "unit_type": "starostynskyi_okrug"
+    },
+    {
+      "name": "Красносільський старостинський округ",
+      "okrug_id": "krasnosilskyi",
+      "settlements": [
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T21:02:27+02:00",
+              "ends_at": "2026-12-31T23:45:00+02:00",
+              "id": "em-UA68040390320027104-20261231T2045-6a43d1",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T20:45:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 66,
+                  "name": "вул. Центральна",
+                  "partial": true,
+                  "total_houses": 69
+                },
+                {
+                  "houses_count": 61,
+                  "name": "вул. Лесі Українки",
+                  "partial": true,
+                  "total_houses": 62
+                },
+                {
+                  "houses_count": 41,
+                  "name": "вул. Зарічна",
+                  "partial": true,
+                  "total_houses": 43
+                },
+                {
+                  "houses_count": 39,
+                  "name": "вул. Миру",
+                  "partial": true,
+                  "total_houses": 44
+                },
+                {
+                  "houses_count": 39,
+                  "name": "вул. Шевченка",
+                  "partial": true,
+                  "total_houses": 42
+                },
+                {
+                  "houses_count": 26,
+                  "name": "вул. Молодіжна",
+                  "partial": false,
+                  "total_houses": 26
+                },
+                {
+                  "houses_count": 16,
+                  "name": "вул. Кар'єрна",
+                  "partial": true,
+                  "total_houses": 18
+                },
+                {
+                  "houses_count": 9,
+                  "name": "вул. Незалежності",
+                  "partial": false,
+                  "total_houses": 9
+                },
+                {
+                  "houses_count": 8,
+                  "name": "вул. Юрія Клена",
+                  "partial": false,
+                  "total_houses": 8
+                },
+                {
+                  "houses_count": 7,
+                  "name": "пров. Миру",
+                  "partial": false,
+                  "total_houses": 7
+                },
+                {
+                  "houses_count": 2,
+                  "name": "вул. Набережна",
+                  "partial": false,
+                  "total_houses": 2
+                }
+              ]
+            }
+          ],
+          "name": "с. Красносілка",
+          "settlement_id": "UA68040390320027104"
+        }
+      ],
+      "unit_type": "starostynskyi_okrug"
+    },
+    {
       "name": "Пашковецький старостинський округ",
       "okrug_id": "pashkovetskyi",
       "settlements": [
@@ -277,11 +561,43 @@
         }
       ],
       "unit_type": "starostynskyi_okrug"
+    },
+    {
+      "name": "Сахновецький старостинський округ",
+      "okrug_id": "sakhnovetskyi",
+      "settlements": [
+        {
+          "events": [
+            {
+              "changed_at": "2026-12-31T21:02:27+02:00",
+              "ends_at": "2026-12-31T23:45:00+02:00",
+              "id": "em-UA68040390610077858-20261231T2045-1fe5d6",
+              "is_overdue": false,
+              "kind": "emergency",
+              "last_change_type": "added",
+              "resolved_at": null,
+              "starts_at": "2026-12-31T20:45:00+02:00",
+              "state": "active",
+              "streets": [
+                {
+                  "houses_count": 2,
+                  "name": "вул. Центральна",
+                  "partial": true,
+                  "total_houses": 40
+                }
+              ]
+            }
+          ],
+          "name": "с. Сахнівці",
+          "settlement_id": "UA68040390610077858"
+        }
+      ],
+      "unit_type": "starostynskyi_okrug"
     }
   ],
   "slice": "today",
   "sources_checked_at": {
-    "emergency": "2026-12-31T20:32:49+02:00",
+    "emergency": "2026-12-31T21:02:27+02:00",
     "planned": "2026-12-31T11:20:50+02:00"
   },
   "status": "ok"
