@@ -10,16 +10,16 @@
   },
   "dataset": "display",
   "date": "2027-01-01",
-  "generated_at": "2026-12-31T00:04:06.551273+02:00",
+  "generated_at": "2026-12-31T06:21:22.843375+02:00",
   "last_change_at": null,
   "schema_version": "1.0",
   "sections": [],
   "slice": "tomorrow",
   "sources_checked_at": {
     "emergency": "2026-12-31T00:03:28+02:00",
-    "planned": "2026-12-31T00:03:28+02:00"
+    "planned": "2026-12-31T06:20:58+02:00"
   },
-  "status": "waiting",
+  "status": "ok",
   "upcoming_preview": {
     "events_count": 0,
     "horizon_to": null,
