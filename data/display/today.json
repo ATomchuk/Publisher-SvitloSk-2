@@ -2,177 +2,22 @@
   "counts": {
     "completed": 0,
     "emergency_active": 0,
-    "houses": 152,
+    "houses": 0,
     "planned_active": 0,
-    "settlements": 2,
-    "total_events": 2,
-    "upcoming": 2
+    "settlements": 0,
+    "total_events": 0,
+    "upcoming": 0
   },
   "dataset": "display",
   "date": "2026-12-31",
-  "generated_at": "2026-12-31T11:02:53.528582+02:00",
-  "last_change_at": "2026-12-30T21:20:51+02:00",
+  "generated_at": "2026-12-31T11:21:30.014286+02:00",
+  "last_change_at": null,
   "schema_version": "1.0",
-  "sections": [
-    {
-      "name": "Великочернятинський старостинський округ",
-      "okrug_id": "velykocherniatynskyi",
-      "settlements": [
-        {
-          "events": [
-            {
-              "changed_at": "2026-12-30T21:20:51+02:00",
-              "ends_at": "2026-12-31T17:00:00+02:00",
-              "id": "pl-UA68040390390071245-20261231T0900-556778",
-              "is_overdue": false,
-              "kind": "planned",
-              "last_change_type": "added",
-              "resolved_at": null,
-              "starts_at": "2026-12-31T09:00:00+02:00",
-              "state": "upcoming",
-              "streets": [
-                {
-                  "houses_count": 24,
-                  "name": "вул. Лісова",
-                  "partial": false,
-                  "total_houses": 24
-                },
-                {
-                  "houses_count": 23,
-                  "name": "вул. Молодіжна",
-                  "partial": true,
-                  "total_houses": 26
-                },
-                {
-                  "houses_count": 21,
-                  "name": "вул. Перемоги",
-                  "partial": false,
-                  "total_houses": 21
-                },
-                {
-                  "houses_count": 10,
-                  "name": "вул. Діброва",
-                  "partial": true,
-                  "total_houses": 12
-                },
-                {
-                  "houses_count": 7,
-                  "name": "вул. Кооперативна",
-                  "partial": false,
-                  "total_houses": 7
-                },
-                {
-                  "houses_count": 6,
-                  "name": "вул. Ясельна",
-                  "partial": false,
-                  "total_houses": 6
-                },
-                {
-                  "houses_count": 3,
-                  "name": "пров. Свободи",
-                  "partial": true,
-                  "total_houses": 4
-                },
-                {
-                  "houses_count": 1,
-                  "name": "вул. Сковороди",
-                  "partial": true,
-                  "total_houses": 30
-                }
-              ]
-            }
-          ],
-          "name": "с. Малий Чернятин",
-          "settlement_id": "UA68040390390071245"
-        }
-      ],
-      "unit_type": "starostynskyi_okrug"
-    },
-    {
-      "name": "Красносільський старостинський округ",
-      "okrug_id": "krasnosilskyi",
-      "settlements": [
-        {
-          "events": [
-            {
-              "changed_at": "2026-12-30T21:20:51+02:00",
-              "ends_at": "2026-12-31T17:00:00+02:00",
-              "id": "pl-UA68040390440017228-20261231T0900-be2dec",
-              "is_overdue": false,
-              "kind": "planned",
-              "last_change_type": "added",
-              "resolved_at": null,
-              "starts_at": "2026-12-31T09:00:00+02:00",
-              "state": "upcoming",
-              "streets": [
-                {
-                  "houses_count": 22,
-                  "name": "вул. Шевченка",
-                  "partial": false,
-                  "total_houses": 22
-                },
-                {
-                  "houses_count": 12,
-                  "name": "вул. Підлісна",
-                  "partial": false,
-                  "total_houses": 12
-                },
-                {
-                  "houses_count": 10,
-                  "name": "вул. Миру",
-                  "partial": true,
-                  "total_houses": 13
-                },
-                {
-                  "houses_count": 5,
-                  "name": "вул. Лесі Украінки",
-                  "partial": true,
-                  "total_houses": 7
-                },
-                {
-                  "houses_count": 3,
-                  "name": "вул. Центральна",
-                  "partial": true,
-                  "total_houses": 4
-                },
-                {
-                  "houses_count": 2,
-                  "name": "вул. Комсомольська",
-                  "partial": true,
-                  "total_houses": 3
-                },
-                {
-                  "houses_count": 1,
-                  "name": "вул. Лісова",
-                  "partial": false,
-                  "total_houses": 1
-                },
-                {
-                  "houses_count": 1,
-                  "name": "пров. Миру",
-                  "partial": false,
-                  "total_houses": 1
-                },
-                {
-                  "houses_count": 1,
-                  "name": "пров. Садовий",
-                  "partial": false,
-                  "total_houses": 1
-                }
-              ]
-            }
-          ],
-          "name": "с. Немирівка",
-          "settlement_id": "UA68040390440017228"
-        }
-      ],
-      "unit_type": "starostynskyi_okrug"
-    }
-  ],
+  "sections": [],
   "slice": "today",
   "sources_checked_at": {
     "emergency": "2026-12-31T11:02:29+02:00",
-    "planned": "2026-12-31T06:20:58+02:00"
+    "planned": "2026-12-31T11:20:50+02:00"
   },
   "status": "ok"
 }
