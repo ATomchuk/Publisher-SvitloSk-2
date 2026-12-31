@@ -2,9 +2,9 @@
   "alerts": [],
   "command": "stats-digest",
   "dry_run": false,
-  "duration_ms": 294,
+  "duration_ms": 149,
   "exit_code": 0,
-  "finished_at": "2026-12-31T08:31:01.490879+02:00",
+  "finished_at": "2026-12-31T09:30:57.493369+02:00",
   "force": false,
   "items": [
     {
@@ -109,7 +109,7 @@
   "replace": false,
   "requested_period": null,
   "result": "ok",
-  "run_id": "20261231T063101Z-d8cae5df",
+  "run_id": "20261231T073057Z-2da07906",
   "schema_version": 1,
-  "started_at": "2026-12-31T08:31:01.196305+02:00"
+  "started_at": "2026-12-31T09:30:57.344323+02:00"
 }
