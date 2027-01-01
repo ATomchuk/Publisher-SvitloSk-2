@@ -1,6 +1,6 @@
 # Довідник конфігурації
 
-> **Статус:** `implemented` · **Реалізовано:** змінні середовища, гілки й прапорець Facebook — так; журнал `digest-state.json` і `stats-digest-report.json` на гілці `state` — 2026-12-22; канал дисплея на гілці `feed` — 2026-12-30; числові параметри у звіті — ні (див. §7) · **ADR:** ADR-0005, ADR-0006 · **Оновлено:** 2026-12-30
+> **Статус:** `implemented` · **Реалізовано:** змінні середовища, гілки й прапорець Facebook — так; журнал `digest-state.json` і `stats-digest-report.json` на гілці `state` — 2026-12-22; канал дисплея на гілці `feed` — 2026-12-30; журнал `subqueue-changes-state.json` і `subqueue-changes-report.json` на гілці `state` — 2027-01-01; числові параметри у звіті — ні (див. §7) · **ADR:** ADR-0005, ADR-0006 · **Оновлено:** 2027-01-01
 
 Що задається ззовні: змінні середовища, секрети, гілки репозиторію й числові
 параметри. Значення належать захищеним налаштуванням середовища, а не
@@ -26,6 +26,7 @@
 | `GITHUB_RUN_ID` | ID поточного прогону, щоб не порівнювати сторожа із самим собою | ні | сторож (видає Actions) | ні, службовий |
 | `MODE_INPUT` | обраний режим із ручного запуску | ні | оболонка воркфлоу, не код | ні |
 | `DIGEST_KIND`, `DIGEST_PERIOD`, `DIGEST_DRY_RUN`, `DIGEST_FORCE`, `DIGEST_REPLACE` | входи `workflow_dispatch` для `stats-digest.yml` | ні (типово `auto`, порожній період, `false`) | оболонка воркфлоу `stats-digest.yml`, не код | ні |
+| `SQ_DRY_RUN`, `SQ_FORCE`, `SQ_REFERENCE_VERSION` | входи `workflow_dispatch` для `subqueue-changes.yml` | ні (типово `false`, порожня дата) | оболонка воркфлоу `subqueue-changes.yml`, не код | ні |
 
 Локально ті самі змінні задаються у `.env` поза репозиторієм. Файл `.env` у
 репозиторій не потрапляє ніколи.
@@ -58,7 +59,7 @@
 | Гілка | Що в ній лежить | Хто пише |
 |---|---|---|
 | `main` | код, схеми, дизайн-пакет, документація | люди й агенти |
-| `state` | `state.json`, `run-report.json`, `feed-report.json`, `digest-state.json`, `stats-digest-report.json`; за ADR-0006 — ще `journal/<дата>.json`, `reports/<дата>.jsonl` | воркфлоу паблішера та `stats-digest.yml` службовим токеном; людина — лише відновлення |
+| `state` | `state.json`, `run-report.json`, `feed-report.json`, `digest-state.json`, `stats-digest-report.json`, `subqueue-changes-state.json`, `subqueue-changes-report.json`; за ADR-0006 — ще `journal/<дата>.json`, `reports/<дата>.jsonl` | воркфлоу паблішера, `stats-digest.yml` та `subqueue-changes.yml` службовим токеном; людина — лише відновлення |
 | `feed` | `data/daily.json`, `data/meta.json`, `data/display/today.json`, `data/display/tomorrow.json`; обслуговує GitHub Pages | воркфлоу паблішера службовим токеном |
 
 Окремого секрета для запису гілок `state` і `feed` немає: використовується

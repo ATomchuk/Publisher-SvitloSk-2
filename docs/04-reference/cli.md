@@ -1,12 +1,13 @@
 # Довідник командного рядка
 
-> **Статус:** `implemented` · **Реалізовано:** синтаксис, приклади, коди виходу; підкоманда `stats-digest` — 2026-12-22 · **ADR:** ADR-0001 · **Оновлено:** 2026-12-23
+> **Статус:** `implemented` · **Реалізовано:** синтаксис, приклади, коди виходу; підкоманда `stats-digest` — 2026-12-22; підкоманда `subqueue-changes` — 2027-01-01 · **ADR:** ADR-0001 · **Оновлено:** 2027-01-01
 
 Синтаксис і приклади викликів. **Семантика режимів, прапорців і кодів виходу —
 в [modes-and-flags](../03-operations/modes-and-flags.md)** (одна норма — одне
 місце); змінні середовища — у [configuration](configuration.md); операторські
 процедури — у [runbook](../03-operations/runbook.md); специфікація дайджестів —
-[stats-digest-plan](../02-spec/stats-digest-plan.md).
+[stats-digest-plan](../02-spec/stats-digest-plan.md); автопости про масові
+зміни підчерг — [subqueue-changes](../02-spec/subqueue-changes.md).
 
 ## 1. Синтаксис
 
@@ -14,6 +15,7 @@
 uv run python -m publisher.cli <режим> [опції]
 uv run python -m publisher.cli state dump [--state-dir <каталог>]
 uv run python -m publisher.cli stats-digest [опції]   # тижневий/місячний дайджест
+uv run python -m publisher.cli subqueue-changes [опції] # автопости про масові зміни підчерг
 uv run python -m publisher.cli status        # заглушка, код виходу 2
 ```
 
@@ -83,6 +85,35 @@ uv run python -m publisher.cli stats-digest --kind weekly --period 2026-W51 \
 `--monthly-start-period`). Деталі семантики —
 [modes-and-flags §6](../03-operations/modes-and-flags.md#6-режим-stats-digest).
 
+### 2.2. Автопости про масові зміни підчерг
+
+```bash
+# dry-run: перевірити контракт, сформувати тексти без публікації й запису стану
+uv run python -m publisher.cli subqueue-changes --dry-run \
+  --state-dir ../state_branch --report-out ../subqueue-changes-report.json
+
+# ручний запуск для конкретної хвилі reference_version (обходить bootstrap cutoff)
+uv run python -m publisher.cli subqueue-changes --reference-version 2026-12-22 \
+  --state-dir ../state_branch
+
+# локально на фікстурах, без мережі
+uv run python -m publisher.cli subqueue-changes --dry-run \
+  --fixtures tmp/sq-fixtures --state-dir tmp/sq-state --report-out tmp/sq-report.json
+```
+
+| Прапорець | Типове | Що робить |
+|---|---|---|
+| `--dry-run` | вимк. | перевірити джерело й відрендерити тексти без публікації, запису стану й алертів |
+| `--force` | вимк. | обійти bootstrap-поріг `--min-reference-version` (перевірка цілісності не обходиться) |
+| `--reference-version` | — | обробити лише одну явну хвилю `YYYY-MM-DD` |
+| `--min-reference-version` | `2027-01-01` | пропускати хвилі, старіші за цю дату; порожнє значення вимикає фільтр |
+| `--state-dir` | `state-data` | каталог із `subqueue-changes-state.json`; у живому запуску туди ж пишеться `subqueue-changes-report.json` |
+| `--fixtures` | — | каталог із `manifest.json` і `subqueues-changes.json` замість мережі |
+| `--report-out` | — | шлях звіту; у `dry-run` звіт пишеться лише за явно заданим шляхом |
+
+Деталі семантики — [modes-and-flags §7](../03-operations/modes-and-flags.md#7-режим-subqueue-changes)
+і [subqueue-changes](../02-spec/subqueue-changes.md).
+
 У GitHub Actions те саме задається входами `mode`, `force`, `rebuild_day`,
 `rebuild_forecast`. Вхід `mode` має додаткове значення `auto` (типове), якого
 немає в CLI: воркфлоу перетворює його на `full`. `dry-run` пише звіт у
@@ -100,10 +131,10 @@ uv run python -m publisher.cli stats-digest --kind weekly --period 2026-W51 \
 
 | Код | Коли |
 |---|---|
-| 0 | запуск `ok` або `partial`; `state dump` успішний; `stats-digest` — `ok`, `waiting_for_complete_month`, `skipped`, `dry_run` |
-| 1 | `result: failed`, очікувана помилка (`PublisherError`), нечитабельна памʼять; `stats-digest` — `blocked` або `failed` (зокрема пошкоджений `digest-state.json`, часткова публікація/`unknown_outcome`, невалідний `--period`) |
+| 0 | запуск `ok` або `partial`; `state dump` успішний; `stats-digest` — `ok`, `waiting_for_complete_month`, `skipped`, `dry_run`; `subqueue-changes` — `ok`, `skipped`, `dry_run` |
+| 1 | `result: failed`, очікувана помилка (`PublisherError`), нечитабельна памʼять; `stats-digest` — `blocked` або `failed` (зокрема пошкоджений `digest-state.json`, часткова публікація/`unknown_outcome`, невалідний `--period`); `subqueue-changes` — `failed` (пошкоджений `subqueue-changes-state.json`, помилка цілісності, збій каналу, `unknown_outcome`, невалідний `--reference-version`) |
 | 2 | заглушка режиму або помилка розбору аргументів |
-| 3 | інший запуск тримає файл-лок `run.lock.json` у каталозі стану (лише щоденні живі режими; `stats-digest` файл-лок не бере) |
+| 3 | інший запуск тримає файл-лок `run.lock.json` у каталозі стану (лише щоденні живі режими; `stats-digest` і `subqueue-changes` файл-лок не беруть) |
 
 `partial` у щоденних режимах навмисно повертає 0: сигнал про неповноту — у
 звіті й алерті, не в коді. У `stats-digest` часткова публікація каналу або
@@ -143,3 +174,4 @@ uv run python -m publisher.cli stats-digest --kind weekly --period 2026-W51 \
 - `REQ-OPS-005` — стабільні коди виходу.
 - `REQ-OPS-009` — файл-лок запуску й код виходу 3.
 - `REQ-STATS-003` — єдиний pipeline/CLI `stats-digest` і коди його виходу.
+- `REQ-OPS-011` — підкоманда `subqueue-changes`, її прапорці й коди виходу.

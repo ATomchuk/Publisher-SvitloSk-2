@@ -64,8 +64,10 @@ uv run python -m publisher.cli subqueue-changes \
 
 - Воркфлоу: `.github/workflows/subqueue-changes.yml`.
 - Тригери: `workflow_dispatch` (`dry_run`, `force`, `reference_version`) —
-  основний тригер від `Parser-SvitloSk-2/.github/workflows/subqueues-sync.yml`;
-  резервний `schedule` — `10 4,13 * * *` (UTC, ~22 хв після синхронізації парсера).
+  основний тригер від `Parser-SvitloSk-2/.github/workflows/subqueues-sync.yml`
+  (`224a9501`: викликає воркфлоу лише при `changes_pushed == 'true'`, тобто
+  коли змінився `data/subqueues/changes.json`, з тілом `{"ref":"main"}` без
+  `mode`); резервний `schedule` — `10 4,13 * * *` (UTC, ~22 хв після синхронізації парсера).
 - `concurrency: publisher-main`; комітить лише `subqueue-changes-state.json` і
   `subqueue-changes-report.json` на гілку `state`.
 

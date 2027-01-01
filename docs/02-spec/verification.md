@@ -1,6 +1,6 @@
 # Політика перевірок і матриця «вимога → тест»
 
-> **Статус:** `implemented` · **ADR:** ADR-0001 · **Оновлено:** 2026-12-23
+> **Статус:** `implemented` · **ADR:** ADR-0001 · **Оновлено:** 2027-01-01
 
 Документація і код перевіряються разом. Джерело істини — два реєстри в
 `docs/_data/`: [вимоги](../_data/requirements.yml) та
@@ -106,3 +106,11 @@
 Живі перевірки (перший `dry-run`, ручний випуск, розклад) не замінюються
 тестами й лишаються відкритими до виконання — див.
 [stats-digest-plan §13](stats-digest-plan.md#13-стан-реалізації-й-що-лишається).
+
+## 7. Перевірки каналу дисплея та автопостів про зміни підчерг
+
+| Файл | Що перевіряє | Вимоги |
+|---|---|---|
+| `tests/test_display_feed.py` | збірка `data/display/{today,tomorrow}.json` (`display` 1.0), без гейта 12:00, `partial` / `total_houses` із `subqueues/tree` та мʼяка деградація | `REQ-FEED-009` |
+| `tests/test_subqueue_changes.py` | перевірка контракту `subqueues/changes`, тексти Telegram/Facebook із вулицями, дедуплікація за ключем групи, bootstrap cutoff `2027-01-01`, повтор одного каналу, `unknown_outcome`, `in_flight`, `StateCorrupt`, CLI `--dry-run` | `REQ-SRC-009`, `REQ-OPS-011` |
+| `tests/test_workflows.py` | статична перевірка `publisher.yml` (коміт `data/display/`), `stats-digest.yml` і `subqueue-changes.yml` (права, `concurrency`, state-only коміт) | `REQ-FEED-009`, `REQ-OPS-011` |

@@ -1,6 +1,6 @@
 # Моніторинг і алерти
 
-> **Статус:** `implemented` · **Реалізовано:** алерт адміністратору одним повідомленням, дедуплікація однакового `frozen`, сторож свіжості кожні 30 хв за віком `meta.json`, `data_age_seconds` і `publisher.result` з алертом на exit 2 та дедуплікацією повторів (2026-12-21); алерти статистичних дайджестів із дедуплікацією в `digest-state.json` (2026-12-22), write-ahead `in_flight` (2026-12-26) · **ADR:** ADR-0005 · **Оновлено:** 2026-12-26
+> **Статус:** `implemented` · **Реалізовано:** алерт адміністратору одним повідомленням, дедуплікація однакового `frozen`, сторож свіжості кожні 30 хв за віком `meta.json`, `data_age_seconds` і `publisher.result` з алертом на exit 2 та дедуплікацією повторів (2026-12-21); алерти статистичних дайджестів із дедуплікацією в `digest-state.json` (2026-12-22), write-ahead `in_flight` (2026-12-26); алерти автопостів про масові зміни підчерг із дедуплікацією в `subqueue-changes-state.json` (2027-01-01) · **ADR:** ADR-0005 · **Оновлено:** 2027-01-01
 
 Хто і як дізнається, що паблішер перестав працювати, та що перевіряти руками.
 Дії за алертом — [runbook](runbook.md), розбір збоїв — [recovery](recovery.md).
@@ -158,3 +158,14 @@ Telegram; нових каналів немає. У `dry-run` алерти не �
   [state §10](../02-spec/state.md#10-журнал-публікацій-дайджестів-digest-statejson)
   і [runbook §10](runbook.md#10-статистичні-дайджести).
 - Деталі ключів і станів — [stats-digest-plan §11](../02-spec/stats-digest-plan.md#11-алерти-й-моніторинг).
+
+## 11. Автопости про зміни підчерг (`subqueue-changes`)
+
+Підкоманда `subqueue-changes` надсилає дедупліковані адмін-алерти (ключі в
+`subqueue-changes-state.json["alerts_sent"]`, тексти в
+`messages/uk.yml` під `subqueue_changes.alerts.*`). Категорії: `source`,
+`unknown_outcome`, `channel_failed`, `state_corrupt`, `state_write_error`.
+Статус `waiting` у `subqueues/changes.json` — тихий пропуск без алерту.
+Write-ahead intent `in_flight` на наступному запуску переводить непідтверджену
+ціль у `unknown_outcome` з одноразовим алертом і без автоповтору; у `dry-run`
+алерти не надсилаються. Деталі — [subqueue-changes](../02-spec/subqueue-changes.md).

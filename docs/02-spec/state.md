@@ -1,6 +1,6 @@
 # Памʼять станів і звіт запуску
 
-> **Статус:** `implemented` · **Реалізовано:** `state.json` і `run-report.json` за схемами, атомарний запис, валідація, retention 35 діб, `archived`, `journal/` і `reports/`, закриття порожнього дня — так; `abandoned` — лише для Facebook (див. §8); `digest-state.json` і `stats-digest-report.json` для статистичних дайджестів — 2026-12-22; write-ahead `in_flight` і нормалізація статусів тижневої Telegram-серії — 2026-12-25/26 · **ADR:** ADR-0001, ADR-0003, ADR-0006 · **Оновлено:** 2026-12-26
+> **Статус:** `implemented` · **Реалізовано:** `state.json` і `run-report.json` за схемами, атомарний запис, валідація, retention 35 діб, `archived`, `journal/` і `reports/`, закриття порожнього дня — так; `abandoned` — лише для Facebook (див. §8); `digest-state.json` і `stats-digest-report.json` для статистичних дайджестів — 2026-12-22; write-ahead `in_flight` і нормалізація статусів тижневої Telegram-серії — 2026-12-25/26; `subqueue-changes-state.json` і `subqueue-changes-report.json` для автопостів про масові зміни підчерг — 2027-01-01 · **ADR:** ADR-0001, ADR-0003, ADR-0006 · **Оновлено:** 2027-01-01
 
 Памʼять станів — єдине місце, де записано, що паблішер **уже опублікував** і в
 якому стані це перебуває. За нею паблішер вирішує, що створити, що відредагувати
@@ -312,3 +312,23 @@ Facebook Graph не мають idempotency key для створення пос�
 Деталі публікації, алертів і місячного очікування —
 [stats-digest-plan](stats-digest-plan.md). Вимога — `REQ-STATS-004`,
 інваріант — `INV-STATS-002`.
+
+## 11. Журнал автопостів про зміни підчерг (`subqueue-changes-state.json`)
+
+Окремий журнал на гілці `state` поза 35-денним retention (схема
+`schemas/SUBQUEUE_CHANGES_STATE_v1.schema.json`, модуль
+`src/publisher/subqueue_changes_state.py`). Детальна специфікація —
+[subqueue-changes](subqueue-changes.md), вимога — `REQ-OPS-011`.
+
+- **Дедуплікація:** кожен пакет зберігає канонічні ключі груп
+  `item_keys` (`reference_version|settlement_id|sorted(old)>sorted(new)`), а не
+  SHA-256 файла `changes.json`, тому ротація 30-денного вікна не спричиняє
+  повторних публікацій.
+- **Збереження текстів:** поле `messages.{telegram,facebook}` фіксує точні
+  тексти пакета, щоб повтор незавершеного каналу не залежав від пізніших змін
+  у джерелі.
+- **Надійність:** перед кожним створенням поста атомарно записується
+  `in_flight` (write-ahead intent); таймаут чи обрив переводить канал у
+  `unknown_outcome` без автоповтору; `alerts_sent` дедуплікує адмін-алерти;
+  пошкоджений або невалідний журнал дає `StateCorrupt` і зупиняє публікацію
+  (fail-closed).

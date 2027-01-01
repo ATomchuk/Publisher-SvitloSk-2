@@ -1,23 +1,23 @@
 # План робіт і поточний стан
 
-> **Оновлено:** 2026-12-23 · **Точка продовження:** 21.12 — закрито **A1–A11** (технічна частина **A8**, **A11** — документація) і **A13**; 22–23.12 — парсерний контракт статистики (`cdf6ce9`; `CONTRACT.lock.yml` і знімок схем оновлено) й **модуль статистичних дайджестів реалізовано** (код, тести, CLI, workflow, документація; bootstrap-поріг `auto`; тестовий W51 опубліковано 23.12 у Telegram і Facebook; картку візуально схвалено). Наступне — **A10** (постачання), перший офіційний W52 28.12 і місячний 2026-12 після 1.01.2027. `healthchecks.io` та 2FA на `cron-job.org` відкладено в **A12**.
+> **Оновлено:** 2027-01-01 · **Точка продовження:** 30–31.12.2026 — обмежено `day_log` лише зрізами `today`, додано канал дисплея `display` 1.0 (`data/display/{today,tomorrow}.json`) і ознаку частковості вулиць (`partial`/`total_houses` із `subqueues/tree`); 01.01.2027 — реалізовано автопости про масові зміни підчерг (`subqueue-changes`, `a63abf1`) та інтегровано тригер у `Parser-SvitloSk-2` (`224a9501`, `d5730582`). Наступне — **A10** (постачання), спостереження за живими запусками `subqueue-changes.yml` і місячним дайджестом `2026-12`. `healthchecks.io` та 2FA на `cron-job.org` відкладено в **A12**.
 > **Журнал виконаного:** [07-history/worklog](07-history/worklog.md)
 
 Ця сторінка — єдина точка входу після перерви в роботі (перезавантаження,
 нова сесія, інший виконавець). Вона відповідає на три питання: що вже зроблено,
 що робити далі, за якими критеріями вважати крок завершеним.
 
-## 0. Точка зупинки — 2026-12-23
+## 0. Точка зупинки — 2027-01-01
 
 | Параметр | Значення |
 |---|---|
-| Гілка / коміт | Publisher `main` = `d57cb14` (на основі `6165810`; надіслано в GitHub 23.12); Parser `main` = `45fd8ee` (`cdf6ce9` + fix посилань; на основі `ccf7999`/`6d59bbe`); `schemas/parser/CONTRACT.lock.yml` і знімок схем — на `cdf6ce9` |
-| CI | Publisher CI і Parser CI — **success** (23.12, після push); локально: Publisher **502 passed** (включно з Playwright), Parser 305 passed, ruff/format/mypy, `doc_contract`, `check_docs`, `term_lint`, `term_render` — зелені; деталі — [worklog](07-history/worklog.md) |
-| Живий паблішер | працює; **20→21.12 перевірено наживо** (ГПВ 21.12 о 20:05 `frozen` → 20:16 розморожено; ротація порожнього 20.12; о 00:05 `partial` → о 00:37 `ok`). **23.12 тестовий W51 опубліковано в Telegram (`2086`) і Facebook**; `digest-state.json` на `state`: `last_weekly=2026-W51` |
-| Завершено | кроки 0–4; беклог 1–16; аудит 20.12 **A1–A11** (A8 технічно; A11 — документація) і **A13**; **модуль статистичних дайджестів реалізовано 2026-12-22/23** (парсер: readiness/ревізії/monthly lifecycle; Publisher: pipeline, CLI, журнал, тексти, картка, workflow, алерти) |
-| Стан у проді | `feed` без змін від дайджестів; на `state` зʼявилися `digest-state.json` і `stats-digest-report.json`; W51 — `published` (Telegram `2086`, Facebook `1358327224024741_122135737851479201`) |
-| Лишилося | **A10** — постачання й захист репозиторію; **перший офіційний W52 28.12** і **місячний 2026-12** після 1.01.2027; підтвердити перше планове спрацювання cron-job.org (24.12 08:30/09:30); візуальний перегляд на телефоні (§13 п. 8); відкладене за рішенням власника (**A12**: `docs/en/`, інша громада, 5 CLI-заглушок — `event`, `fallback`, `rollover`, `graphic-only`, `status`, **`healthchecks.io`**, **2FA на `cron-job.org`**) |
-| Наступне | **A10** (постачання); дайджести — [stats-digest-plan §13](02-spec/stats-digest-plan.md#13-стан-реалізації-й-що-лишається): спостереження за W52 (28.12) і місячним 2026-12 (1.01.2027), перевірка cron і алертів; A8 п. 8 і решта A12 — за рішенням власника |
+| Гілка / коміт | Publisher `main` = `a63abf1` (на основі `3fa5153`, `f079852`, `c077864`, `b5a4db0`); Parser `main` = `d5730582` (`224a9501`, `9dc8e5dd`); `schemas/parser/CONTRACT.lock.yml` — **9 схем** на `9dc8e5dd`, 0 drift |
+| Перевірки | `sync_parser_contract --local-only/--check` (9 схем, 0 drift), `doc_contract`, `check_docs`, `term_lint`, `term_render`, `ruff`, `mypy`, `pytest` (60 + 11 targeted після правок), живий `subqueue-changes --dry-run` — зелені; деталі — [worklog](07-history/worklog.md) |
+| Живий паблішер | працює; `data/display/{today,tomorrow}.json` публікуються на гілці `feed` із `partial`/`total_houses`; `subqueue-changes.yml` готовий приймати dispatch від `Parser-SvitloSk-2/.github/workflows/subqueues-sync.yml` (`changes_pushed == 'true'`) |
+| Завершено | кроки 0–4; беклог 1–16; аудит 20.12 **A1–A11** і **A13**; `stats_digest` (22–23.12); `day_log` лише `today` і канал дисплея `display` 1.0 з `partial`/`total_houses` (30–31.12); `subqueue-changes` + тригер парсера (01.01.2027) |
+| Стан у проді | на `feed` — `daily.json`, `meta.json`, `data/display/{today,tomorrow}.json`; на `state` — `state.json`, `digest-state.json`, `stats-digest-report.json` (та `subqueue-changes-{state,report}.json` після першого живого запуску) |
+| Лишилося | **A10** — постачання й захист репозиторію; перший живий запуск `subqueue-changes.yml` після чергової хвилі змін підчерг `>= 2027-01-01`; місячний дайджест `2026-12`; візуальний перегляд на телефоні (§13 п. 8); відкладене (**A12**: `docs/en/`, інша громада, 5 CLI-заглушок, `healthchecks.io`, 2FA на `cron-job.org`) |
+| Наступне | **A10** (постачання); спостереження за `subqueue-changes.yml` і місячним `2026-12` ([stats-digest-plan §13](02-spec/stats-digest-plan.md#13-стан-реалізації-й-що-лишається)); A8 п. 8 і решта A12 — за рішенням власника |
 
 ### Як продовжити (5 дій)
 

@@ -17,6 +17,11 @@ SHA-256, статуси, дати) і працює **fail-closed**: за сум�
 | **Канал даних** | Публічні `daily.json` і `meta.json` на гілці `feed` (GitHub Pages) — живий стан і прогноз для майбутнього клієнта |
 | **Канал дисплея** | Публічні `data/display/today.json` і `data/display/tomorrow.json` (`display` 1.0) на гілці `feed` для компактного табло `3strichkiDisplej` v0.5 |
 
+Окремі автономні модулі (не нові канали, публікують у Telegram і Facebook):
+`stats_digest` (тижневі й місячні дайджести, `stats-digest.yml`) і
+`subqueue_changes` (текстові повідомлення про масові зміни підчерг,
+`subqueue-changes.yml`).
+
 ## Стан
 
 Першу версію запущено наживо 13.12.2026; Facebook увімкнено після перевірки
@@ -64,7 +69,7 @@ terminology/     реєстр термінів uk/en і правила найм�
 tools/           інструменти перевірки й обслуговування (довідник — docs/04-reference/tools.md)
 moderation-worker/ бот-модератор коментарів (Cloudflare Worker)
 messages/        каталог видимих текстів продукту (uk)
-.github/         воркфлоу CI, паблішера, сторожа, drift-чеку й Facebook
+.github/         воркфлоу CI, паблішера, сторожа, drift-чеку, дайджестів, змін підчерг і Facebook
 temp/            інструкції для власника (не нормативні)
 ```
 
