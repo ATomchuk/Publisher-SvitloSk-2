@@ -1,7 +1,8 @@
 {
   "alerts_sent": [
     "digest:unknown-outcome:weekly:2026-W51:telegram:r1:2bbbfc144f1372a7",
-    "digest:post-publish-change:weekly:2026-W51:r2:6f5ced947d30e4f0"
+    "digest:post-publish-change:weekly:2026-W51:r2:6f5ced947d30e4f0",
+    "digest:gate:monthly:2026-12:30856fb69de0ceb06843b19f8e97c99296849fbec79595b900d50a1e149aaa3a"
   ],
   "last_monthly": null,
   "last_weekly": "2026-W52",
