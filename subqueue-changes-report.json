@@ -1,0 +1,24 @@
+{
+  "alerts": [],
+  "configured_channels": [
+    "telegram",
+    "facebook"
+  ],
+  "dry_run": false,
+  "fatal_error": null,
+  "force": false,
+  "generated_at": "2027-01-01T22:50:12.162233+02:00",
+  "items": [],
+  "min_reference_version": "2027-01-01",
+  "reference_version": null,
+  "result": "skipped",
+  "run_id": "20270101T225012+0200",
+  "schema_version": 1,
+  "skipped_bootstrap_versions": [],
+  "source": {
+    "error": null,
+    "latest_reference_version": "2026-12-29",
+    "sha256": "495809cd723eac34601b836d5cd81927517ef45182df0a947c1896ea6b2fce26",
+    "status": "ok"
+  }
+}
