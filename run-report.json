@@ -9,7 +9,7 @@
   "datasets": {
     "emergency/today": {
       "error": null,
-      "sha256": "122e17caac63ed6a18d7c345ef9c146325351960fe55cd4ed8b3611c6ebe1026",
+      "sha256": "54a3bcc9eaca56247eeb28edd3d61fa20c5838026797881e5dbfcb68bd7b5e4d",
       "status": "ok"
     },
     "emergency/tomorrow": {
@@ -40,8 +40,8 @@
       "status": "ok"
     }
   },
-  "duration_ms": 0,
-  "finished_at": "2027-01-01T11:32:58.284778+02:00",
+  "duration_ms": 1,
+  "finished_at": "2027-01-01T12:02:59.672841+02:00",
   "frozen_materials": [
     "telegram:gpv:2027-01-01",
     "facebook:gpv:2027-01-01"
@@ -49,7 +49,7 @@
   "mode": "full",
   "outputs": {
     "facebook": {
-      "created": 0,
+      "created": 1,
       "deleted": 0,
       "edited": 0,
       "skipped": 1
@@ -61,15 +61,15 @@
       "skipped": 3
     },
     "telegram": {
-      "created": 0,
-      "deleted": 0,
+      "created": 2,
+      "deleted": 1,
       "edited": 1,
       "skipped": 4
     }
   },
   "result": "ok",
-  "run_id": "20270101T093258Z-a7536acc",
-  "started_at": "2027-01-01T11:32:58.284032+02:00",
+  "run_id": "20270101T100259Z-5f3a23e7",
+  "started_at": "2027-01-01T12:02:59.671831+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",
