@@ -1,17 +1,17 @@
 {
   "counts": {
     "completed": 0,
-    "emergency_active": 5,
-    "houses": 308,
+    "emergency_active": 4,
+    "houses": 307,
     "planned_active": 0,
-    "settlements": 5,
-    "total_events": 5,
+    "settlements": 4,
+    "total_events": 4,
     "upcoming": 0
   },
   "dataset": "display",
   "date": "2027-01-01",
-  "generated_at": "2027-01-01T10:32:49.357011+02:00",
-  "last_change_at": "2027-01-01T10:32:27+02:00",
+  "generated_at": "2027-01-01T11:02:48.882422+02:00",
+  "last_change_at": "2027-01-01T01:02:30+02:00",
   "schema_version": "1.0",
   "sections": [
     {
@@ -247,38 +247,6 @@
       "unit_type": "starostynskyi_okrug"
     },
     {
-      "name": "Красносільський старостинський округ",
-      "okrug_id": "krasnosilskyi",
-      "settlements": [
-        {
-          "events": [
-            {
-              "changed_at": "2027-01-01T10:32:27+02:00",
-              "ends_at": "2027-01-01T16:04:00+02:00",
-              "id": "em-UA68040390320027104-20270101T1004-21700f",
-              "is_overdue": false,
-              "kind": "emergency",
-              "last_change_type": "added",
-              "resolved_at": null,
-              "starts_at": "2027-01-01T10:04:00+02:00",
-              "state": "active",
-              "streets": [
-                {
-                  "houses_count": 1,
-                  "name": "вул. Кар'єрна",
-                  "partial": true,
-                  "total_houses": 18
-                }
-              ]
-            }
-          ],
-          "name": "с. Красносілка",
-          "settlement_id": "UA68040390320027104"
-        }
-      ],
-      "unit_type": "starostynskyi_okrug"
-    },
-    {
       "name": "Пашковецький старостинський округ",
       "okrug_id": "pashkovetskyi",
       "settlements": [
@@ -313,7 +281,7 @@
   ],
   "slice": "today",
   "sources_checked_at": {
-    "emergency": "2027-01-01T10:32:27+02:00",
+    "emergency": "2027-01-01T11:02:29+02:00",
     "planned": "2027-01-01T00:03:25+02:00"
   },
   "status": "ok"
