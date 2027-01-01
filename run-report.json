@@ -41,10 +41,12 @@
     }
   },
   "duration_ms": 0,
-  "finished_at": "2027-01-01T16:33:02.884575+02:00",
+  "finished_at": "2027-01-01T20:05:38.952546+02:00",
   "frozen_materials": [
     "telegram:gpv:2027-01-01",
-    "facebook:gpv:2027-01-01"
+    "telegram:forecast:gpv:2027-01-02",
+    "facebook:gpv:2027-01-01",
+    "facebook:forecast_gpv:2027-01-02"
   ],
   "mode": "full",
   "outputs": {
@@ -68,8 +70,8 @@
     }
   },
   "result": "ok",
-  "run_id": "20270101T143302Z-07a51f5e",
-  "started_at": "2027-01-01T16:33:02.884029+02:00",
+  "run_id": "20270101T180538Z-b461fca0",
+  "started_at": "2027-01-01T20:05:38.952110+02:00",
   "unknown_datasets": [
     "display/summary",
     "display/today",
