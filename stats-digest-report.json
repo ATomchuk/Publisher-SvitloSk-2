@@ -1,17 +1,10 @@
 {
-  "alerts": [
-    {
-      "category": "gate",
-      "key": "digest:gate:monthly:2026-12:30856fb69de0ceb06843b19f8e97c99296849fbec79595b900d50a1e149aaa3a",
-      "status": "sent",
-      "text": "⚠️ Статистичний дайджест — потрібна увага\n• гейт якості / цілісність джерела: monthly 2026-12\n• combined.avg_hours_per_affected_house: 190.9 inconsistent with 191.4 (tolerance 0.15)\n• run_id: 20270101T073053Z-b842f8f7"
-    }
-  ],
+  "alerts": [],
   "command": "stats-digest",
   "dry_run": false,
-  "duration_ms": 1018,
-  "exit_code": 1,
-  "finished_at": "2027-01-01T09:30:54.941741+02:00",
+  "duration_ms": 9282,
+  "exit_code": 0,
+  "finished_at": "2027-01-01T15:52:37.844755+02:00",
   "force": false,
   "items": [
     {
@@ -76,44 +69,37 @@
       "would_publish": false
     },
     {
-      "alerts": [
-        {
-          "category": "gate",
-          "key": "digest:gate:monthly:2026-12:30856fb69de0ceb06843b19f8e97c99296849fbec79595b900d50a1e149aaa3a",
-          "status": "sent",
-          "text": "⚠️ Статистичний дайджест — потрібна увага\n• гейт якості / цілісність джерела: monthly 2026-12\n• combined.avg_hours_per_affected_house: 190.9 inconsistent with 191.4 (tolerance 0.15)\n• run_id: 20270101T073053Z-b842f8f7"
-        }
-      ],
+      "alerts": [],
       "channels": {
         "facebook": {
-          "remote_id": null,
-          "state": "pending"
+          "published_at": "2027-01-01T15:52:28.562562+02:00",
+          "remote_id": "1358327224024741_122137898229479201",
+          "state": "published"
         },
         "telegram": {
-          "remote_id": null,
-          "state": "pending"
+          "published_at": "2027-01-01T15:52:28.562562+02:00",
+          "remote_id": "2478",
+          "state": "published"
         }
       },
       "error": null,
       "gate": {
         "expected_period": "2026-12",
         "kind": "monthly",
-        "passed": false,
+        "passed": true,
         "period": "2026-12",
-        "reasons": [
-          "combined.avg_hours_per_affected_house: 190.9 inconsistent with 191.4 (tolerance 0.15)"
-        ]
+        "reasons": []
       },
       "image_out": null,
       "image_outs": [],
       "kind": "monthly",
       "period": "2026-12",
       "post_publish_change": null,
-      "reason": "quality gate failed: combined.avg_hours_per_affected_house: 190.9 inconsistent with 191.4 (tolerance 0.15)",
+      "reason": "published to all configured channels",
       "revision": 1,
       "source_sha256": "30856fb69de0ceb06843b19f8e97c99296849fbec79595b900d50a1e149aaa3a",
-      "state": "blocked",
-      "state_changed": false,
+      "state": "published",
+      "state_changed": true,
       "window": {
         "deadline": "2027-01-08",
         "end": "2027-01-03T09:30:00+02:00",
@@ -123,15 +109,15 @@
       "would_publish": false
     }
   ],
-  "last_monthly": null,
+  "last_monthly": "2026-12",
   "last_weekly": "2026-W52",
   "mode": "auto",
   "monthly_grace_days": 7,
   "monthly_start_period": "2026-12",
   "replace": false,
   "requested_period": null,
-  "result": "blocked",
-  "run_id": "20270101T073053Z-b842f8f7",
+  "result": "ok",
+  "run_id": "20270101T135228Z-ca4739e2",
   "schema_version": 1,
-  "started_at": "2027-01-01T09:30:53.922837+02:00"
+  "started_at": "2027-01-01T15:52:28.562562+02:00"
 }

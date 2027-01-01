@@ -4,7 +4,7 @@
     "digest:post-publish-change:weekly:2026-W51:r2:6f5ced947d30e4f0",
     "digest:gate:monthly:2026-12:30856fb69de0ceb06843b19f8e97c99296849fbec79595b900d50a1e149aaa3a"
   ],
-  "last_monthly": null,
+  "last_monthly": "2026-12",
   "last_weekly": "2026-W52",
   "publications": [
     {
@@ -68,6 +68,24 @@
         "remote_id": "2280",
         "status": "published",
         "unknown_at": null
+      }
+    },
+    {
+      "facebook": {
+        "published_at": "2027-01-01T15:52:28.562562+02:00",
+        "remote_id": "1358327224024741_122137898229479201"
+      },
+      "first_published_at": "2027-01-01T15:52:28.562562+02:00",
+      "kind": "monthly",
+      "period": "2026-12",
+      "post_publish_changes": [],
+      "previous_remote_ids": [],
+      "revision": 1,
+      "source_sha256": "30856fb69de0ceb06843b19f8e97c99296849fbec79595b900d50a1e149aaa3a",
+      "status": "published",
+      "telegram": {
+        "published_at": "2027-01-01T15:52:28.562562+02:00",
+        "remote_id": "2478"
       }
     }
   ],
