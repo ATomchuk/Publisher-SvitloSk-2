@@ -1,12 +1,31 @@
 # Історія змін
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-31
+> **Статус:** `implemented` · **Оновлено:** 2027-01-01
 > **Не є нормативним.** Актуальні вимоги — [реєстр вимог](../_data/requirements.yml),
 > [специфікації](../02-spec/) і [рішення](../05-decisions/README.md).
 
 Історія змін документації, дизайну й коду паблішера. Записи новіші — зверху.
 Цей файл замінює кореневий `CHANGELOG.md`: блок «стан готовності пакета» не
 перенесено, бо він суперечив коду на момент перенесення.
+
+---
+
+## 2027-01-01 — автопости про масові зміни підчерг (`subqueue-changes`)
+
+- **Контракт і джерело:** додано `schemas/subqueue-changes.schema.json` до
+  `VENDORED` (лок на `9dc8e5dd707d`, 9 схем) і модуль
+  `src/publisher/subqueue_changes_source.py` (`REQ-SRC-009`) із fail-closed
+  перевіркою маніфесту, шляху, схеми, статусу й канонічного SHA-256.
+- **Публікація і стан:** додано `schemas/SUBQUEUE_CHANGES_STATE_v1.schema.json`,
+  `subqueue_changes_state.py`, `subqueue_changes_materials.py`,
+  `subqueue_changes_apply.py`, `subqueue_changes_runner.py`, текстові шаблони у
+  `messages/uk.yml`, CLI `subqueue-changes` і воркфлоу
+  `.github/workflows/subqueue-changes.yml` (`REQ-OPS-011`). Пости текстові в
+  обох каналах, часткові перенесення містять вулиці з `items[]`, дедуплікація
+  йде за канонічним ключем `(reference_version, settlement_id, old, new)`,
+  bootstrap cutoff `2027-01-01` пропускає грудневі хвилі 2026 року.
+- **Специфікація й тести:** [subqueue-changes](../02-spec/subqueue-changes.md),
+  `tests/test_subqueue_changes.py`, `tests/test_workflows.py`.
 
 ---
 

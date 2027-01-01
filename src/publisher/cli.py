@@ -29,6 +29,11 @@ from publisher.stats_digest_runner import (
     run_stats_digest,
 )
 from publisher.stats_source import StatsSource
+from publisher.subqueue_changes_runner import (
+    DEFAULT_MIN_REFERENCE_VERSION,
+    run_subqueue_changes,
+)
+from publisher.subqueue_changes_source import SubqueueChangesSource
 from publisher.telegram_client import RealTelegramClient, TelegramTextClient
 from publisher.timectx import KYIV, RunContext
 
@@ -165,6 +170,53 @@ def _add_stats_digest_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_subqueue_changes_options(parser: argparse.ArgumentParser) -> None:
+    """Register the ``subqueue-changes`` subcommand flags (REQ-OPS-011)."""
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="verify and render only: no posts, no alerts, no state writes",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="bypass the bootstrap min-reference-version cutoff (never bypasses integrity checks)",
+    )
+    parser.add_argument(
+        "--reference-version",
+        default=None,
+        metavar="YYYY-MM-DD",
+        help="process only one explicit reference_version wave",
+    )
+    parser.add_argument(
+        "--min-reference-version",
+        default=DEFAULT_MIN_REFERENCE_VERSION,
+        metavar="YYYY-MM-DD",
+        help=(
+            "ignore waves before this bootstrap cutoff "
+            f"(default: {DEFAULT_MIN_REFERENCE_VERSION}); pass an empty value to disable"
+        ),
+    )
+    parser.add_argument(
+        "--fixtures",
+        type=Path,
+        default=None,
+        help="read subqueues/changes fixtures from this directory instead of the network",
+    )
+    parser.add_argument(
+        "--state-dir",
+        type=Path,
+        default=Path("state-data"),
+        help="directory containing subqueue-changes-state.json (default: state-data)",
+    )
+    parser.add_argument(
+        "--report-out",
+        type=Path,
+        default=None,
+        help="write subqueue-changes-report.json to this path",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="publisher",
@@ -187,6 +239,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="publish weekly/monthly statistical digests (stats_digest module)",
     )
     _add_stats_digest_options(stats_digest_parser)
+    subqueue_changes_parser = subparsers.add_parser(
+        "subqueue-changes",
+        help="publish Telegram/Facebook announcements for mass subqueue changes",
+    )
+    _add_subqueue_changes_options(subqueue_changes_parser)
     return parser
 
 
@@ -428,6 +485,72 @@ def _run_stats_digest(args: argparse.Namespace) -> int:
     return result.exit_code
 
 
+def _print_subqueue_changes_summary(report: dict[str, object]) -> None:
+    """Print a concise human summary of a subqueue-changes run report."""
+    mode_label = "dry-run" if report.get("dry_run") else "live"
+    print(
+        f"publisher subqueue-changes ({mode_label}): "
+        f"result={report.get('result')} run_id={report.get('run_id')}"
+    )
+    skipped = report.get("skipped_bootstrap_versions")
+    if isinstance(skipped, list) and skipped:
+        print(f"  skipped_bootstrap_versions: {', '.join(str(v) for v in skipped)}")
+    items = report.get("items")
+    if isinstance(items, list):
+        for raw_item in items:
+            if not isinstance(raw_item, dict):
+                continue
+            channels = raw_item.get("channels")
+            channel_text = ""
+            if isinstance(channels, dict):
+                channel_text = ",".join(
+                    f"{name}:{info.get('state') if isinstance(info, dict) else info}"
+                    for name, info in sorted(channels.items())
+                )
+            print(
+                f"  {raw_item.get('reference_version')} ({raw_item.get('batch_id')}): "
+                f"state={raw_item.get('state')} channels=[{channel_text}]"
+            )
+    alerts = report.get("alerts")
+    if isinstance(alerts, list):
+        for alert in alerts:
+            if isinstance(alert, dict) and alert.get("status") in ("sent", "would_send"):
+                print(f"  alert: {alert.get('status')} {alert.get('key')}")
+
+
+def _run_subqueue_changes(args: argparse.Namespace) -> int:
+    """Run ``publisher subqueue-changes`` and return its exit code."""
+    if args.fixtures is not None:
+        source = SubqueueChangesSource(FixtureFetcher(args.fixtures))
+    else:
+        source = SubqueueChangesSource(
+            RawFetcher(os.environ.get("PUBLISHER_SOURCE_DATA_URL", DATA_BASE_URL))
+        )
+    telegram_client, facebook_client, alert_client = _digest_clients()
+    try:
+        result = run_subqueue_changes(
+            state_dir=args.state_dir,
+            source=source,
+            now=datetime.now(KYIV),
+            dry_run=bool(args.dry_run),
+            force=bool(args.force),
+            reference_version=args.reference_version,
+            min_reference_version=args.min_reference_version,
+            telegram_client=telegram_client,
+            facebook_client=facebook_client,
+            alert_client=alert_client,
+            report_out=args.report_out,
+        )
+    except ValueError as exc:
+        print(f"publisher subqueue-changes: {exc}", file=sys.stderr)
+        return 1
+    _print_subqueue_changes_summary(result.report)
+    report_error = result.report.get("report_error")
+    if report_error:
+        print(f"publisher subqueue-changes: {report_error}", file=sys.stderr)
+    return result.exit_code
+
+
 def _state_dump(args: argparse.Namespace) -> int:
     store = FileStateStore(args.state_dir / "state.json")
     try:
@@ -448,6 +571,12 @@ def main(argv: list[str] | None = None) -> int:
             return _run_stats_digest(args)
         except PublisherError as exc:
             print(f"publisher stats-digest: {exc}", file=sys.stderr)
+            return 1
+    if args.command == "subqueue-changes":
+        try:
+            return _run_subqueue_changes(args)
+        except PublisherError as exc:
+            print(f"publisher subqueue-changes: {exc}", file=sys.stderr)
             return 1
     if args.command in CORE_MODES:
         try:

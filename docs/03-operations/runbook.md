@@ -1,6 +1,6 @@
 # Runbook оператора
 
-> **Статус:** `implemented` · **Оновлено:** 2026-12-30 · **Межі:** описує поточну
+> **Статус:** `implemented` · **Оновлено:** 2027-01-01 · **Межі:** описує поточну
 > поведінку коду.
 
 Операторські процедури паблішера: як запускати, що робити з алертами, як
@@ -18,6 +18,7 @@
 | Зовнішній пінгер (cron-job.org) | щогодини й кожні 30 хв | страхувальний запуск, коли GitHub-розклад «губить» прогін — див. §9 |
 | `stats-digest.yml` (ручний `workflow_dispatch`) | на вимогу | `kind`, `period`, `dry_run`, `force`, `replace`; тижневий/місячний дайджест — §10 |
 | `stats-digest.yml` (`schedule`, резерв) | 05:30, 06:30, 07:30 UTC щодня | резервний запуск `kind=auto` (вікно перевіряє код); живого прогону ще не було |
+| `subqueue-changes.yml` (`workflow_dispatch` / `schedule` `10 4,13 * * *`) | після `subqueues-sync.yml` парсера або резервно двічі на добу | текстові автопости в Telegram/Facebook про масові зміни підчерг ([subqueue-changes](../02-spec/subqueue-changes.md)) |
 
 Перед важкою роботою працює дешевий гейт `tools/feed_fingerprint.py`: якщо
 контрольні суми наборів не змінилися, важкий крок пропускається. `force`
@@ -50,6 +51,7 @@ uv run python -m publisher.cli <режим> \
 | `event`, `fallback`, `rollover`, `graphic-only`, `status` | **заглушки**: повідомляють «not implemented» і повертають код 2 | ні |
 | `state dump` | друкує поточну памʼять станів без секретів | ні |
 | `stats-digest` | тижневий/місячний дайджест: гейт, тексти, картка, публікація, журнал | лише `digest-state.json` і `stats-digest-report.json` (не `state.json`) |
+| `subqueue-changes` | автопости про масові зміни підчерг (Telegram/Facebook, лише текст) | лише `subqueue-changes-state.json` і `subqueue-changes-report.json` (не `state.json`) |
 
 Повна семантика `stats-digest` — [modes-and-flags §6](modes-and-flags.md#6-режим-stats-digest);
 тут лише типові операторські виклики — §10.
@@ -91,7 +93,7 @@ uv run python -m publisher.cli <режим> \
 | Гілка | Файли | Хто пише |
 |---|---|---|
 | `main` | код і документація | люди й агенти |
-| `state` | `state.json`, `run-report.json`, `feed-report.json`, `digest-state.json`, `stats-digest-report.json`, `journal/<дата>.json`, `reports/<дата>.jsonl` | воркфлоу паблішера й `stats-digest.yml` |
+| `state` | `state.json`, `run-report.json`, `feed-report.json`, `digest-state.json`, `stats-digest-report.json`, `subqueue-changes-state.json`, `subqueue-changes-report.json`, `journal/<дата>.json`, `reports/<дата>.jsonl` | воркфлоу паблішера, `stats-digest.yml` і `subqueue-changes.yml` |
 | `feed` | `data/daily.json`, `data/meta.json`, `data/display/today.json`, `data/display/tomorrow.json` | воркфлоу паблішера (обслуговує GitHub Pages) |
 
 Кожен коміт гілки `state` — знімок памʼяті. Це і є засобом відновлення.

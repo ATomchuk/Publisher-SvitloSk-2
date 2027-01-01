@@ -79,7 +79,16 @@ requirements:
     tests: [tests/test_source.py::test_manifest_without_data_contract_is_accepted, tests/test_source.py::test_manifest_data_contract_major_1_is_accepted, tests/test_source.py::test_manifest_data_contract_unsupported_major_fails_closed]
     adr: [ADR-0008]
     spec: 02-spec/source-contract.md
-    notes: "DataContract(major, minor) у Manifest/SourceSnapshot; SUPPORTED_DATA_CONTRACT_MAJOR = 1; невідомий major → SchemaInvalid, запуск failed без публікацій. Поле необовʼязкове: без нього поведінка не змінюється. Парсер віддає {major:1, minor:0} з 2026-12-19 (d25748d), {major:1, minor:1} з 2026-12-22 (4c84f41)."
+    notes: "DataContract(major, minor) у Manifest/SourceSnapshot; SUPPORTED_DATA_CONTRACT_MAJOR = 1; невідомий major → SchemaInvalid, запуск failed без публікацій. Поле необовʼязкове: без нього поведінка не змінюється. Парсер віддає {major:1, minor:0} з 2026-12-19 (d25748d), {major:1, minor:1} з 2026-12-22 (4c84f41), {major:1, minor:5} з 2027-01-01 (9dc8e5dd)."
+
+  - id: REQ-SRC-009
+    title: "subqueue_changes_source читає subqueues/changes із маніфесту, перевіряє шлях, вендорену схему, статус і канонічний SHA-256 (fail-closed)"
+    status: implemented
+    coverage: full
+    tests: [tests/test_subqueue_changes.py::test_source_accepts_valid_contract_1_5_and_rejects_bad_major, tests/test_subqueue_changes.py::test_source_rejects_missing_path_schema_status_and_sha]
+    adr: [ADR-0008]
+    spec: 02-spec/subqueue-changes.md
+    notes: "Схема schemas/parser/subqueue-changes.schema.json у VENDORED і CONTRACT.lock.yml (9 схем, 9dc8e5dd); повторно використовує parse_manifest()."
 
   # ---------------------------------------------------------------- статистика
   - id: REQ-STATS-001
@@ -539,6 +548,15 @@ requirements:
     tests: [tests/test_workflows.py]
     spec: 03-operations/runbook.md
     notes: "Кроки Commit feed branch і Commit state branch мають if: always() з перевіркою успішного checkout відповідної гілки; run.lock.json перед комітом state видаляється. Статичний тест YAML у tests/test_workflows.py."
+
+  - id: REQ-OPS-011
+    title: "Автопости про масові зміни підчерг у Telegram і Facebook (лише текст): дедуплікація за (reference_version, settlement_id, old, new), вулиці для часткових змін, bootstrap cutoff 2027-01-01, write-ahead intent і окремий state-only воркфлоу"
+    status: implemented
+    coverage: full
+    tests: [tests/test_subqueue_changes.py, tests/test_workflows.py::test_subqueue_changes_workflow_runs_with_state_only_commit]
+    adr: [ADR-0007, ADR-0008]
+    spec: 02-spec/subqueue-changes.md
+    notes: "CLI subqueue-changes, журнал subqueue-changes-state.json (SUBQUEUE_CHANGES_STATE_v1), шаблони messages/uk.yml, воркфлоу .github/workflows/subqueue-changes.yml."
 
   # ---------------------------------------------------------------- документація
   - id: REQ-DOC-001

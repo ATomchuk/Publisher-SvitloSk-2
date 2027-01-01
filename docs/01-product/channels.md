@@ -13,6 +13,7 @@
 | 3 | **Канал даних** | Машинне джерело для майбутнього клієнта та сторожа свіжості | Живий стан + прогноз (`data/daily.json` + `data/meta.json`); історію не зберігає; зобовʼязаний бути актуальним завжди (ADR-0005) |
 | 4 | **Канал дисплея** | Машинне джерело формату `display` 1.0 для компактного табло `3strichkiDisplej` v0.5 | Два файли `data/display/today.json` і `data/display/tomorrow.json` на гілці `feed`; лише `active` і `upcoming`, без обмеження 12:00 для завтра; див. [display-channel](../02-spec/display-channel.md) |
 | — | **Статистичні дайджести** (`stats_digest`, не канал; реалізовано 2026-12-22) | Тижнева й місячна статистика: текст і зображення в наявних Telegram і Facebook | Окремий модуль `stats_digest`; джерело — аналітика парсера (`stats/weekly`, `stats/monthly`), а не `day_log`; випуск за завершений період, після публікації не редагується; див. [stats-digest-plan](../02-spec/stats-digest-plan.md) |
+| — | **Автопости про масові зміни підчерг** (`subqueue_changes`, не канал; реалізовано 2027-01-01) | Текстові повідомлення в Telegram і Facebook про масові перенесення адрес між підчергами | Окремий модуль `subqueue_changes`; джерело — `subqueues/changes.json` (`summary.mass_changes` + `items[]`); власний журнал `subqueue-changes-state.json`; див. [subqueue-changes](../02-spec/subqueue-changes.md) |
 
 ## 1. Telegram
 

@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parser-svitlosk2.local/schemas/subqueue-changes.schema.json",
+  "title": "Subqueues change log",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "community_id",
+    "generated_at",
+    "latest_reference_version",
+    "retention_policy",
+    "summary",
+    "items"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "status": { "enum": ["ok", "waiting", "stale", "canceled", "error"] },
+    "community_id": { "type": "string", "minLength": 1 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "latest_reference_version": { "type": ["string", "null"], "format": "date" },
+    "retention_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window_days", "pinned_latest_batch_if_stale"],
+      "properties": {
+        "window_days": { "type": "integer", "minimum": 1 },
+        "pinned_latest_batch_if_stale": { "type": "boolean" }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_events",
+        "subqueue_changed",
+        "added",
+        "removed",
+        "street_renamed",
+        "mass_changes"
+      ],
+      "properties": {
+        "total_events": { "type": "integer", "minimum": 0 },
+        "subqueue_changed": { "type": "integer", "minimum": 0 },
+        "added": { "type": "integer", "minimum": 0 },
+        "removed": { "type": "integer", "minimum": 0 },
+        "street_renamed": { "type": "integer", "minimum": 0 },
+        "mass_changes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/massChange" }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/changeItem" }
+    }
+  },
+  "$defs": {
+    "subqueueId": {
+      "enum": ["1.1", "1.2", "2.1", "2.2", "3.1", "3.2", "4.1", "4.2", "5.1", "5.2", "6.1", "6.2"]
+    },
+    "subqueueChangeType": {
+      "enum": ["subqueue_changed", "added", "removed"]
+    },
+    "massChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference_version",
+        "detected_at",
+        "settlement_id",
+        "settlement",
+        "old_subqueues",
+        "new_subqueues",
+        "changed_count",
+        "total_addresses"
+      ],
+      "properties": {
+        "reference_version": { "type": "string", "format": "date" },
+        "detected_at": { "type": "string", "format": "date-time" },
+        "settlement_id": { "type": "string", "minLength": 1 },
+        "settlement": { "type": "string", "minLength": 1 },
+        "old_subqueues": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/subqueueId" }
+        },
+        "new_subqueues": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/subqueueId" }
+        },
+        "changed_count": { "type": "integer", "minimum": 1 },
+        "total_addresses": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "changeItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "change_id",
+        "detected_at",
+        "reference_version",
+        "previous_reference_version",
+        "change_type",
+        "settlement_id",
+        "settlement",
+        "street_id",
+        "street",
+        "house",
+        "old_subqueues",
+        "new_subqueues"
+      ],
+      "properties": {
+        "change_id": { "type": "string", "minLength": 1 },
+        "detected_at": { "type": "string", "format": "date-time" },
+        "reference_version": { "type": "string", "format": "date" },
+        "previous_reference_version": { "type": ["string", "null"], "format": "date" },
+        "change_type": { "$ref": "#/$defs/subqueueChangeType" },
+        "settlement_id": { "type": "string", "minLength": 1 },
+        "settlement": { "type": "string", "minLength": 1 },
+        "street_id": { "type": "string", "pattern": "^st-[0-9a-f]{8,12}$" },
+        "street": { "type": "string", "minLength": 1 },
+        "house": { "type": "string", "minLength": 1 },
+        "old_subqueues": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/subqueueId" }
+        },
+        "new_subqueues": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/subqueueId" }
+        }
+      }
+    }
+  }
+}

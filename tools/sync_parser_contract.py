@@ -52,6 +52,7 @@ VENDORED: dict[str, str] = {
     "schemas/stats-weekly.schema.json": "stats-weekly.schema.json",
     "schemas/stats-monthly.schema.json": "stats-monthly.schema.json",
     "schemas/subqueue-tree.schema.json": "subqueue-tree.schema.json",
+    "schemas/subqueue-changes.schema.json": "subqueue-changes.schema.json",
 }
 
 RAW_URL = "https://raw.githubusercontent.com/{repo}/{ref}/{path}"

@@ -1,6 +1,6 @@
 """Static GitHub Actions workflow checks.
 
-Traceability: REQ-OPS-010, REQ-DOC-005, REQ-STATE-002, REQ-FEED-006, REQ-FEED-009,
+Traceability: REQ-OPS-010, REQ-OPS-011, REQ-DOC-005, REQ-STATE-002, REQ-FEED-006, REQ-FEED-009,
 REQ-STATS-003, REQ-STATS-004, INV-STATS-002
 """
 
@@ -14,6 +14,7 @@ PUBLISHER = REPO / ".github" / "workflows" / "publisher.yml"
 WATCHDOG = REPO / ".github" / "workflows" / "watchdog.yml"
 DRIFT = REPO / ".github" / "workflows" / "parser-contract-drift.yml"
 STATS_DIGEST = REPO / ".github" / "workflows" / "stats-digest.yml"
+SUBQUEUE_CHANGES = REPO / ".github" / "workflows" / "subqueue-changes.yml"
 
 
 def _workflow(path: Path = PUBLISHER) -> dict[str, Any]:
@@ -159,6 +160,42 @@ def test_stats_digest_workflow_runs_auto_with_state_only_commit() -> None:
     assert "digest-state.json" in commit_state["run"]
     assert "stats-digest-report.json" in commit_state["run"]
     assert "git add digest-state.json stats-digest-report.json" not in commit_state["run"]
+    assert "git push origin state" in commit_state["run"]
+    assert all("upload-artifact" not in str(step.get("uses", "")) for step in steps)
+    assert all("feed" not in str(step.get("path", "")) for step in steps)
+
+
+def test_subqueue_changes_workflow_runs_with_state_only_commit() -> None:
+    """REQ-OPS-011: subqueue-changes workflow commits only state files."""
+    wf = _workflow(SUBQUEUE_CHANGES)
+    assert wf["permissions"] == {"contents": "write"}
+    assert wf["concurrency"] == {"group": "publisher-main", "cancel-in-progress": False}
+
+    triggers = _triggers(wf)
+    manual = triggers["workflow_dispatch"]["inputs"]
+    assert set(manual) == {"dry_run", "force", "reference_version"}
+    assert triggers["schedule"] == [{"cron": "10 4,13 * * *"}]
+
+    steps = wf["jobs"]["subqueue-changes"]["steps"]
+    by_name = {step["name"]: step for step in steps}
+    assert by_name["Checkout publisher code (main)"]["with"]["path"] == "publisher"
+    assert by_name["Checkout state branch"]["with"]["path"] == "state_branch"
+
+    run_step = by_name["Run subqueue changes"]
+    assert run_step["working-directory"] == "publisher"
+    assert "publisher.cli subqueue-changes" in run_step["run"]
+    assert "--state-dir ../state_branch" in run_step["run"]
+    assert "--dry-run" in run_step["run"]
+    assert "--force" in run_step["run"]
+    assert "--reference-version" in run_step["run"]
+    assert "TELEGRAM_BOT_TOKEN" in run_step["env"]
+    assert "FACEBOOK_PAGE_ACCESS_TOKEN" in run_step["env"]
+
+    commit_state = by_name["Commit state branch"]
+    assert "always()" in commit_state["if"]
+    assert commit_state["working-directory"] == "state_branch"
+    assert "subqueue-changes-state.json" in commit_state["run"]
+    assert "subqueue-changes-report.json" in commit_state["run"]
     assert "git push origin state" in commit_state["run"]
     assert all("upload-artifact" not in str(step.get("uses", "")) for step in steps)
     assert all("feed" not in str(step.get("path", "")) for step in steps)

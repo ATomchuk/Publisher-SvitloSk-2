@@ -425,3 +425,37 @@ stats_digest:
     monthly_condition_missing: "відсутній"
     monthly_condition_partial: "частковий"
     state_corrupt: "{error}; публікацію зупинено (fail closed)"
+#: Автопости про масові зміни підчерг (data/subqueues/changes.json).
+subqueue_changes:
+  telegram:
+    header: "<b>Обленерго оновило підчерги</b> (довідник від {date})"
+    line_full: "• {settlement} (увесь н.п., {changed}/{total}): <b>{old} → {new}</b>"
+    line_partial_streets: "• {settlement} ({streets} — {changed} адр.): <b>{old} → {new}</b>"
+    line_partial_ratio: "• {settlement} ({changed}/{total} адр.): <b>{old} → {new}</b>"
+    line_partial_count: "• {settlement} ({changed} адр.): <b>{old} → {new}</b>"
+    overflow: "… та ще {count} змін у довіднику підчерг."
+    footer: "Перевірити актуальну підчергу за своєю адресою можна у вебзастосунку SvitloSk."
+  facebook:
+    header: "Обленерго оновило підчерги (довідник від {date})."
+    line_full: "• {settlement} (увесь н.п., {changed}/{total}): {old} → {new}"
+    line_partial_streets: "• {settlement} ({streets} — {changed} адр.): {old} → {new}"
+    line_partial_ratio: "• {settlement} ({changed}/{total} адр.): {old} → {new}"
+    line_partial_count: "• {settlement} ({changed} адр.): {old} → {new}"
+    overflow: "… та ще {count} змін у довіднику підчерг."
+    footer: "Перевірити актуальну підчергу за своєю адресою можна у вебзастосунку SvitloSk."
+  streets_more: "{streets} та ще {rest} вул."
+  alerts:
+    header: "⚠️ Автопости про зміни підчерг — потрібна увага"
+    item: "• {label}: {target}"
+    detail: "• {detail}"
+    run: "• run_id: {run_id}"
+    unknown_error: "невідома помилка"
+    labels:
+      source: "джерело subqueues/changes"
+      unknown_outcome: "невідомий результат публікації"
+      channel_failed: "збій публікації в каналі"
+      state_corrupt: "журнал змін підчерг пошкоджено"
+      state_write_error: "не вдалося записати журнал змін підчерг"
+    unknown_outcome: "{channel}: результат створення поста невідомий; автоматично не повторюємо"
+    channel_failed: "{channel}: {error}; наступний запуск повторить лише цей канал"
+    state_corrupt: "{error}; публікацію зупинено (fail closed)"

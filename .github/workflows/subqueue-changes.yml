@@ -1,0 +1,108 @@
+name: Subqueue changes
+
+# Automated Telegram & Facebook text announcements for mass subqueue changes
+# (REQ-SRC-009, REQ-OPS-011).
+# Primary trigger is workflow_dispatch from Parser-SvitloSk-2's
+# subqueues-sync.yml; the schedule below is a safety fallback (~22 min after
+# the parser's 48 3,12 * * * sync).
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Verify and render without publishing or changing state"
+        type: boolean
+        default: false
+      force:
+        description: "Bypass the bootstrap min-reference-version cutoff"
+        type: boolean
+        default: false
+      reference_version:
+        description: "Explicit reference_version (YYYY-MM-DD); empty = all eligible waves"
+        type: string
+        default: ""
+  schedule:
+    - cron: "10 4,13 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publisher-main
+  cancel-in-progress: false
+
+jobs:
+  subqueue-changes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout publisher code (main)
+        uses: actions/checkout@v7
+        with:
+          path: publisher
+
+      - name: Checkout state branch
+        id: checkout-state
+        uses: actions/checkout@v7
+        with:
+          ref: state
+          path: state_branch
+          fetch-depth: 1
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Sync dependencies
+        working-directory: publisher
+        run: uv sync --frozen
+
+      - name: Run subqueue changes
+        id: run-subqueue-changes
+        working-directory: publisher
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
+          FACEBOOK_GRAPH_API_VERSION: ${{ vars.FACEBOOK_GRAPH_API_VERSION }}
+          FACEBOOK_ENABLED: ${{ vars.FACEBOOK_ENABLED }}
+          SQ_DRY_RUN: ${{ inputs.dry_run }}
+          SQ_FORCE: ${{ inputs.force }}
+          SQ_REFERENCE_VERSION: ${{ inputs.reference_version }}
+        run: |
+          ARGS="--state-dir ../state_branch"
+          if [ -n "$SQ_REFERENCE_VERSION" ]; then ARGS="$ARGS --reference-version $SQ_REFERENCE_VERSION"; fi
+          if [ "$SQ_DRY_RUN" = "true" ]; then
+            ARGS="$ARGS --dry-run --report-out ../subqueue-changes-report.json"
+          fi
+          if [ "$SQ_FORCE" = "true" ]; then ARGS="$ARGS --force"; fi
+          uv run python -m publisher.cli subqueue-changes $ARGS
+
+      - name: Commit state branch
+        if: always() && inputs.dry_run != true && steps.checkout-state.outcome == 'success' && steps.run-subqueue-changes.outcome != 'skipped'
+        working-directory: state_branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          FILES=""
+          for f in subqueue-changes-state.json subqueue-changes-report.json; do
+            if [ -f "$f" ]; then FILES="$FILES $f"; fi
+          done
+          if [ -n "$FILES" ]; then
+            git add -- $FILES
+          fi
+          if git diff --cached --quiet; then
+            echo "No subqueue-changes state updates to commit."
+            exit 0
+          fi
+          RUN_DATE="$(TZ=Europe/Kyiv date +%Y-%m-%d)"
+          git commit -m "state: subqueue changes ${RUN_DATE}"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin state && git push origin state; then
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          exit 1
