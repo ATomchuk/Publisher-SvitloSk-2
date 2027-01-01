@@ -18,7 +18,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-31T20:28:00+02:00",
               "starts_before_day": true,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Ветеранів",
                 "вул. Вишнева",
@@ -77,7 +77,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-31T20:28:00+02:00",
               "starts_before_day": true,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Зарічна",
                 "вул. Лісова",
@@ -103,7 +103,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-31T20:28:00+02:00",
               "starts_before_day": true,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Березівського",
                 "вул. Зарічна",
@@ -131,7 +131,7 @@
               "start_time": "00:00",
               "starts_at": "2026-12-31T20:28:00+02:00",
               "starts_before_day": true,
-              "state": "active",
+              "state": "restored",
               "streets": [
                 "вул. Молодіжна"
               ],
@@ -157,5 +157,5 @@
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2027-01-01T12:02:51.372487+02:00"
+  "updated_at": "2027-01-01T16:32:55.166925+02:00"
 }
