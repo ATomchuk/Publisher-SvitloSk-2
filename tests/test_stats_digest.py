@@ -1033,3 +1033,26 @@ def test_gate_validates_optional_houses_and_hours_by_subqueue_v1_3() -> None:
         "gpv.days.hours_by_subqueue[1.1]" in r
         for r in validate_stats_payload("weekly", "2026-W51", bad_sum)
     )
+
+
+def test_gate_accepts_monthly_unmatched_hours_above_okruh_sum() -> None:
+    payload = _month_payload("2026-12")
+    affected = payload["combined"]["affected_houses_month"]
+    okruh_hours = sum(row["total_house_hours"] for row in payload["combined"]["by_okruh"])
+    # Simulate unmatched event houses adding ~0.5h/house to total_house_hours
+    # while avg_hours_per_affected_house stays based on registry-matched okruh hours.
+    payload["combined"]["unmatched_event_houses"] = 437
+    payload["combined"]["total_house_hours"] = round(okruh_hours + affected * 0.5, 1)
+    payload["combined"]["avg_hours_per_affected_house"] = round(okruh_hours / affected, 1)
+    assert validate_stats_payload("monthly", "2026-12", payload) == []
+
+
+def test_gate_rejects_okruh_hours_exceeding_combined_total() -> None:
+    payload = _month_payload("2026-12")
+    payload["combined"]["by_okruh"][0]["total_house_hours"] += 50.0
+    reasons = validate_stats_payload("monthly", "2026-12", payload)
+    assert any(
+        r.startswith("combined.by_okruh: sum total_house_hours")
+        and "> combined.total_house_hours" in r
+        for r in reasons
+    )

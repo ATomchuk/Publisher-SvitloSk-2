@@ -683,8 +683,14 @@ def test_weekly_cards_handle_zero_week() -> None:
 
 def test_weekly_summary_equal_fonts_and_extreme_hours_no_overlap() -> None:
     payload = _weekly_payload()
+    for row in payload["combined"]["by_okruh"]:
+        if row["affected_houses"] > 0:
+            row["total_house_hours"] = round(row["affected_houses"] * 148.5, 1)
+            row["avg_hours_per_house"] = 148.5
     payload["combined"].update(
-        total_house_hours=round(payload["combined"]["affected_houses_week"] * 148.5, 1),
+        total_house_hours=round(
+            sum(row["total_house_hours"] for row in payload["combined"]["by_okruh"]), 1
+        ),
         avg_hours_per_affected_house=148.5,
     )
     boxes = gfx.layout_weekly_card("summary", WEEKLY_PERIOD, payload, theme=gfx.THEME_DARK_TG)

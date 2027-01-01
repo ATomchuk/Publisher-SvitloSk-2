@@ -603,7 +603,7 @@ def _monthly_week_bars(
         actual = (frag_end - frag_start).days + 1
         if frag_start != cursor or frag_end < frag_start or expected != actual:
             raise ValueError(f"weeks[{index}]: fragment {frag_start}..{frag_end} breaks the month")
-        if covered != expected or row.get("coverage") != "complete":
+        if covered != expected or row.get("coverage") not in ("complete", "partial"):
             raise ValueError(f"weeks[{index}]: month fragment is not complete")
         if frag_end > end:
             raise ValueError(f"weeks[{index}]: fragment ends after the month")

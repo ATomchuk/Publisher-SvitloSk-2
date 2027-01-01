@@ -350,14 +350,7 @@ def _validate_combined(
         avg,
         max_hours,
     )
-    if _is_int(affected) and affected > 0 and _is_number(total_hours) and _is_number(avg):
-        _check_close(
-            reasons,
-            "combined.avg_hours_per_affected_house",
-            avg,
-            float(total_hours) / affected,
-        )
-    elif _is_int(affected) and affected == 0 and avg not in (None, 0, 0.0):
+    if _is_int(affected) and affected == 0 and avg not in (None, 0, 0.0):
         reasons.append("combined.avg_hours_per_affected_house: expected 0 when affected=0")
 
     if kind == "monthly":
@@ -388,13 +381,23 @@ def _validate_combined(
 
     by_okruh = combined.get("by_okruh")
     if not isinstance(by_okruh, list):
+        if _is_int(affected) and affected > 0 and _is_number(total_hours) and _is_number(avg):
+            _check_close(
+                reasons,
+                "combined.avg_hours_per_affected_house",
+                avg,
+                float(total_hours) / affected,
+            )
         reasons.append("combined.by_okruh: expected array")
         return
     sum_total = 0
     sum_affected = 0
+    sum_okruh_hours = 0.0
+    all_okruh_hours_valid = True
     for index, row in enumerate(by_okruh):
         path = f"combined.by_okruh[{index}]"
         if not isinstance(row, Mapping):
+            all_okruh_hours_valid = False
             reasons.append(f"{path}: expected object")
             continue
         row_total = row.get("total_houses")
@@ -412,6 +415,10 @@ def _validate_combined(
         row_hours = row.get("total_house_hours")
         row_avg = row.get("avg_hours_per_house")
         _check_non_negative_number(reasons, f"{path}.total_house_hours", row_hours)
+        if _is_number(row_hours):
+            sum_okruh_hours += float(row_hours)
+        else:
+            all_okruh_hours_valid = False
         _check_max_hours(reasons, f"{path}.avg_hours_per_house", row_avg, max_hours)
         if (
             _is_int(row_affected)
@@ -453,6 +460,28 @@ def _validate_combined(
         reasons.append(
             f"combined.by_okruh: sum affected_houses {sum_affected} != {affected_field} {affected}"
         )
+    if by_okruh and all_okruh_hours_valid and _is_number(total_hours):
+        slack = 0.05 * len(by_okruh) + 0.1
+        if sum_okruh_hours > float(total_hours) + slack:
+            reasons.append(
+                f"combined.by_okruh: sum total_house_hours {sum_okruh_hours:.1f} > "
+                f"combined.total_house_hours {total_hours}"
+            )
+    if _is_int(affected) and affected > 0 and _is_number(avg):
+        if by_okruh and all_okruh_hours_valid:
+            _check_close(
+                reasons,
+                "combined.avg_hours_per_affected_house",
+                avg,
+                sum_okruh_hours / affected,
+            )
+        elif _is_number(total_hours):
+            _check_close(
+                reasons,
+                "combined.avg_hours_per_affected_house",
+                avg,
+                float(total_hours) / affected,
+            )
 
 
 def _validate_sections(

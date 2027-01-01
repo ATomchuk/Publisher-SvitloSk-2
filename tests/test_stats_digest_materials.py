@@ -1247,3 +1247,24 @@ def _shift_for_november(payload: dict[str, Any]) -> dict[str, Any]:
     shifted: dict[str, Any] = _shift(payload)
     shifted["iso_week"] = "2026-W47"
     return shifted
+
+
+def test_monthly_full_day_coverage_accepts_partial_week_fragments() -> None:
+    payload = _december_payload()
+    # All 31/31 calendar days are covered, even though some fragments carry
+    # coverage="partial" (e.g. a day lacked GPV or had telemetry notices).
+    payload["weeks"][1]["coverage"] = "partial"
+    payload["weeks"][3]["coverage"] = "partial"
+
+    data = extract_digest_data("monthly", DECEMBER, payload)
+    assert len(data.week_bars) == len(payload["weeks"])
+    texts = build_digest_texts("monthly", DECEMBER, payload)
+    assert texts.title == "Світло за грудень 2026"
+    assert texts.telegram_caption
+
+
+def test_monthly_missing_week_fragment_coverage_is_rejected() -> None:
+    payload = _december_payload()
+    payload["weeks"][1]["coverage"] = "missing"
+    with pytest.raises(ValueError, match="not publishable|not complete"):
+        build_digest_texts("monthly", DECEMBER, payload)
