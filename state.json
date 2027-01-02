@@ -34782,12 +34782,12 @@
   "day_log_started_at": "2026-12-16T10:48:31.782107+02:00",
   "last_rotation_date": "2027-01-02",
   "last_successful_runs": {
-    "source:emergency/today": "2027-01-02T07:05:34.463223+02:00",
-    "source:emergency/tomorrow": "2027-01-02T07:05:34.463223+02:00",
+    "source:emergency/today": "2027-01-02T08:05:40.955589+02:00",
+    "source:emergency/tomorrow": "2027-01-02T08:05:40.955589+02:00",
     "source:gpv/today": "2026-12-30T23:05:53.097158+02:00",
     "source:gpv/tomorrow": "2026-12-29T23:32:54.093863+02:00",
-    "source:planned/today": "2027-01-02T07:05:34.463223+02:00",
-    "source:planned/tomorrow": "2027-01-02T07:05:34.463223+02:00"
+    "source:planned/today": "2027-01-02T08:05:40.955589+02:00",
+    "source:planned/tomorrow": "2027-01-02T08:05:40.955589+02:00"
   },
   "materials": [
     {
