@@ -1,6 +1,6 @@
 # Памʼять станів і звіт запуску
 
-> **Статус:** `implemented` · **Реалізовано:** `state.json` і `run-report.json` за схемами, атомарний запис, валідація, retention 35 діб, `archived`, `journal/` і `reports/`, закриття порожнього дня — так; `abandoned` — лише для Facebook (див. §8); `digest-state.json` і `stats-digest-report.json` для статистичних дайджестів — 2026-12-22; write-ahead `in_flight` і нормалізація статусів тижневої Telegram-серії — 2026-12-25/26; `subqueue-changes-state.json` і `subqueue-changes-report.json` для автопостів про масові зміни підчерг — 2027-01-01 · **ADR:** ADR-0001, ADR-0003, ADR-0006 · **Оновлено:** 2027-01-01
+> **Статус:** `implemented` · **Реалізовано:** `state.json` і `run-report.json` за схемами, атомарний запис, валідація, retention 35 діб, `archived`, `journal/` і `reports/`, закриття порожнього дня — так; `abandoned` — лише для Facebook (див. §8); `digest-state.json` і `stats-digest-report.json` для статистичних дайджестів — 2026-12-22; write-ahead `in_flight` і нормалізація статусів 4-постової Telegram-серії (тижнева — 2026-12-25/26, місячна — 2027-01-02); `subqueue-changes-state.json` і `subqueue-changes-report.json` для автопостів про масові зміни підчерг — 2027-01-01 · **ADR:** ADR-0001, ADR-0003, ADR-0006 · **Оновлено:** 2027-01-02
 
 Памʼять станів — єдине місце, де записано, що паблішер **уже опублікував** і в
 якому стані це перебуває. За нею паблішер вирішує, що створити, що відредагувати
@@ -231,10 +231,11 @@
    використовується для рішень: публікації блокуються, причина — у звіті,
    адмін отримує алерт (як пошкоджена памʼять у §5).
 
-### Нормалізація тижневої Telegram-серії (з 2026-12-25)
+### Нормалізація 4-постової Telegram-серії (тижнева з 2026-12-25, місячна з 2027-01-02)
 
-- Єдине джерело істини для тижневої Telegram-серії — `telegram.posts` (слоти
-  `summary`, `gpv`, `outages`, `okrugs` та необовʼязковий `gpv_followup`).
+- Єдине джерело істини для 4-постової Telegram-серії (`weekly` і `monthly`) —
+  `telegram.posts` (слоти `summary`, `gpv`, `outages`, `okrugs` та необовʼязковий
+  `gpv_followup`).
   Збережені `telegram.status`, `telegram.remote_id`, `telegram.published_at`,
   `telegram.unknown_at` і `publications[].status` лишаються в схемі для
   сумісності, але **не є вхідними даними для рішень**.
@@ -258,8 +259,9 @@
   дублювати зміну в `telegram.status` чи `publications[].status` не потрібно.
   Слоти з `unknown_outcome` автоматично в `null` не скидаються: спершу оператор
   звіряє канал.
-- Старі одиночні записи W51 (`telegram: {remote_id, published_at}`, без
-  `posts`) не є серією й лишаються незмінними; нормалізація їх не переписує.
+- Старі одиночні записи (`2026-W51`, `2026-12`; `telegram: {remote_id,
+  published_at}`, без `posts`) не є серією й лишаються незмінними;
+  нормалізація їх не переписує.
 
 ### Write-ahead intent (`in_flight`, з 2026-12-26)
 
@@ -281,7 +283,8 @@ Facebook Graph не мають idempotency key для створення пос�
 
 - Поле необовʼязкове в `publications[]` (адитивне розширення `DIGEST_STATE_v1`;
   старі журнали й W51 без нього валідні). `slot` — `null` для одиночного
-  Telegram-поста або Facebook, для тижневої Telegram-серії — конкретний слот
+  Telegram-поста або Facebook, для 4-постової Telegram-серії (`weekly` і
+  `monthly`) — конкретний слот
   `summary`/`gpv`/`gpv_followup`/`outages`/`okrugs`. `revision`/`source_sha256`
   зберігаються для аудит-звірки, навіть якщо поточне джерело вже змінилося.
 - **Telegram:** intent пишеться безпосередньо перед `sendPhoto` кожного

@@ -137,13 +137,13 @@ requirements:
     notes: "monthly_completion_grace_days (типово 7) — конфіг парсера; Publisher отримує його як monthly_grace_days. Парсерна частина (draft-архів із recompute_frozen:false, showcase лише повний заморожений місяць, bootstrap-tail guard, захист сирих архівів до deadline, ручний backfill --month YYYY-MM) — у parser-stats-changes.md і тестах Parser-SvitloSk-2."
 
   - id: REQ-STATS-006
-    title: "Тексти й картка дайджесту будуються зі структурних полів через messages/uk.yml: українське форматування чисел, Telegram-підпис не довший за 1024 видимі символи, детермінована PNG-картка 1080×1350 (7 стовпчиків ГПВ для тижня, 4–6 фрагментів для місяця); частковий payload не рендериться"
+    title: "Тексти й картки дайджесту будуються зі структурних полів через messages/uk.yml: українське форматування чисел, 4-карткові серії Telegram (THEME_DARK_TG, підпис ≤ 1024 + gpv_followup) і 4-карткові каруселі Facebook 1440×1440 (THEME_LIGHT_FB) для тижня й місяця; частковий payload не рендериться"
     status: implemented
     coverage: full
     tests: [tests/test_stats_digest_materials.py, tests/test_stats_digest_graphics.py]
     invariants: [INV-STATS-003]
     spec: 02-spec/stats-digest-plan.md
-    notes: "summary_text парсера не використовується. Рендер — Pillow без Playwright; палітра, шрифти й QR беруться з design/design.json; ключі текстів — stats_digest.*."
+    notes: "summary_text парсера не використовується. Рендер — Pillow без Playwright; палітра, шрифти й QR беруться з design/design.json; ключі текстів — stats_digest.* (тижневі weekly_series/facebook_weekly й місячні monthly_series/facebook_monthly). Картка 2 (gpv): 12×7 днів для тижня, 12×4–6 тижневих фрагментів + колонка «Місяць» для місяця. Стара спільна картка 1080×1350 збережена для сумісності."
 
   # ---------------------------------------------------------------- Telegram
   - id: REQ-TEL-001

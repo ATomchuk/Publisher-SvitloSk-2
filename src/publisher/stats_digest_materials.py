@@ -647,13 +647,39 @@ def _monthly_gpv_days(gpv: Mapping[str, Any]) -> tuple[GpvDayDigestData, ...]:
         if value_raw is None or row.get("data_available") is not True:
             continue
         day = _iso_date(row.get("date"), f"gpv.days[{index}].date")
+        day_matrix = _extract_subqueue_hours(
+            row.get("hours_by_subqueue"),
+            f"gpv.days[{index}].hours_by_subqueue",
+        )
         days.append(
             GpvDayDigestData(
                 day=day,
                 avg_outage_hours=_number(value_raw, f"gpv.days[{index}].avg_outage_hours"),
+                hours_by_subqueue=day_matrix,
             )
         )
     return tuple(days)
+
+
+def monthly_gpv_week_matrix(data: DigestData) -> tuple[dict[str, float | None], ...]:
+    """Average daily GPV outage hours per subqueue across each month week fragment."""
+    matrix: list[dict[str, float | None]] = []
+    for week in data.week_bars:
+        matching = [
+            day_item
+            for day_item in data.gpv_days
+            if week.start <= day_item.day <= week.end and day_item.hours_by_subqueue is not None
+        ]
+        col: dict[str, float | None] = {}
+        for sq in SUBQUEUE_ORDER:
+            vals = [
+                day_item.hours_by_subqueue[sq]
+                for day_item in matching
+                if day_item.hours_by_subqueue is not None and sq in day_item.hours_by_subqueue
+            ]
+            col[sq] = round(sum(vals) / len(vals), 1) if vals else None
+        matrix.append(col)
+    return tuple(matrix)
 
 
 def _peak(
@@ -1061,9 +1087,14 @@ def _join_uk(items: list[str]) -> str:
     return ", ".join(items[:-1]) + f"{conj}{items[-1]}"
 
 
-def _weekly_series_summary_caption(data: DigestData, period: str) -> str:
-    base = "stats_digest.telegram.weekly_series.summary"
-    lines = [msg(f"{base}.headline", period=period), ""]
+def _series_namespace(kind: StatsKind) -> str:
+    return "weekly_series" if kind == "weekly" else "monthly_series"
+
+
+def _series_summary_caption(data: DigestData, period: str) -> str:
+    base = f"stats_digest.telegram.{_series_namespace(data.kind)}.summary"
+    headline_period = _headline_period(data) if data.kind == "monthly" else period
+    lines = [msg(f"{base}.headline", period=headline_period), ""]
     is_zero = (
         data.avg_hours_per_house == 0
         and data.emergency.events_count == 0
@@ -1071,18 +1102,33 @@ def _weekly_series_summary_caption(data: DigestData, period: str) -> str:
         and data.gpv_avg_daily_hours == 0
     )
     if is_zero:
-        lines.append(msg(f"{base}.lead_zero", period=period))
+        if data.kind == "monthly":
+            lines.append(
+                msg(f"{base}.lead_zero", period=period, days=plural_days(data.expected_days))
+            )
+        else:
+            lines.append(msg(f"{base}.lead_zero", period=period))
     else:
         off_pct = min(100, max(0, round(data.avg_daily_hours / 24.0 * 100.0)))
         light_pct = 100 - off_pct
-        lines.append(
-            msg(
-                f"{base}.lead",
-                avg_daily=format_duration_uk(data.avg_daily_hours),
-                avg_week=format_duration_uk(data.avg_hours_per_house),
-                light_pct=light_pct,
+        if data.kind == "monthly":
+            lines.append(
+                msg(
+                    f"{base}.lead",
+                    avg_daily=format_duration_uk(data.avg_daily_hours),
+                    avg_period=format_duration_uk(data.avg_hours_per_house),
+                    light_pct=light_pct,
+                )
             )
-        )
+        else:
+            lines.append(
+                msg(
+                    f"{base}.lead",
+                    avg_daily=format_duration_uk(data.avg_daily_hours),
+                    avg_week=format_duration_uk(data.avg_hours_per_house),
+                    light_pct=light_pct,
+                )
+            )
     lines.extend(
         [
             "",
@@ -1097,9 +1143,10 @@ def _weekly_series_summary_caption(data: DigestData, period: str) -> str:
     return "\n".join(lines)
 
 
-def _weekly_series_gpv_parts(data: DigestData, period: str) -> tuple[str, str | None]:
-    base = "stats_digest.telegram.weekly_series.gpv"
-    headline = msg(f"{base}.headline", period=period)
+def _series_gpv_parts(data: DigestData, period: str) -> tuple[str, str | None]:
+    base = f"stats_digest.telegram.{_series_namespace(data.kind)}.gpv"
+    headline_period = _headline_period(data) if data.kind == "monthly" else period
+    headline = msg(f"{base}.headline", period=headline_period)
     totals = data.gpv_total_hours_by_subqueue or {}
     is_zero = data.gpv_avg_daily_hours == 0 and all(value == 0 for value in totals.values())
     if is_zero:
@@ -1107,26 +1154,40 @@ def _weekly_series_gpv_parts(data: DigestData, period: str) -> tuple[str, str | 
         zero_quote = f"<blockquote>{msg(f'{base}.disclaimer')}</blockquote>"
         return "\n".join([headline, "", zero_lead, "", zero_quote]), None
 
-    lead = msg(f"{base}.lead")
+    lead = (
+        msg(f"{base}.lead", total_hours=data.expected_days * 24)
+        if data.kind == "monthly"
+        else msg(f"{base}.lead")
+    )
     detail_lines: list[str] = []
     gpv_houses = data.gpv_affected_houses
     total_houses = (
         gpv_houses if gpv_houses is not None and gpv_houses > 0 else data.total_registry_houses
     )
     if data.gpv_avg_hours_per_house is not None:
-        gpv_week_hours = data.gpv_avg_hours_per_house
-        gpv_daily_hours = gpv_week_hours / data.expected_days if data.expected_days else 0.0
+        gpv_period_hours = data.gpv_avg_hours_per_house
+        gpv_daily_hours = gpv_period_hours / data.expected_days if data.expected_days else 0.0
     else:
         gpv_daily_hours = data.gpv_avg_daily_hours
-        gpv_week_hours = gpv_daily_hours * data.expected_days
-    detail_lines.append(
-        msg(
-            f"{base}.addresses",
-            total_houses=plural_houses(total_houses),
-            gpv_daily=format_duration_uk(gpv_daily_hours),
-            gpv_week=format_duration_uk(gpv_week_hours),
+        gpv_period_hours = gpv_daily_hours * data.expected_days
+    if data.kind == "monthly":
+        detail_lines.append(
+            msg(
+                f"{base}.addresses",
+                total_houses=plural_houses(total_houses),
+                gpv_daily=format_duration_uk(gpv_daily_hours),
+                gpv_period=format_duration_uk(gpv_period_hours),
+            )
         )
-    )
+    else:
+        detail_lines.append(
+            msg(
+                f"{base}.addresses",
+                total_houses=plural_houses(total_houses),
+                gpv_daily=format_duration_uk(gpv_daily_hours),
+                gpv_week=format_duration_uk(gpv_period_hours),
+            )
+        )
 
     houses_by_sq = data.gpv_houses_by_subqueue
     sq_values = [(sq, totals[sq]) for sq in SUBQUEUE_ORDER if sq in totals]
@@ -1238,6 +1299,15 @@ def _weekly_series_gpv_parts(data: DigestData, period: str) -> tuple[str, str | 
                 )
             )
 
+    if data.kind == "monthly" and data.heaviest_week is not None:
+        detail_lines.append(
+            msg(
+                f"{base}.heaviest_week",
+                range=range_label(data.heaviest_week.start, data.heaviest_week.end),
+                avg=format_duration_uk(data.heaviest_week.avg_daily_hours),
+            )
+        )
+
     notes = [msg(f"{base}.disclaimer")]
     if (
         houses_by_sq is not None
@@ -1261,9 +1331,10 @@ def _weekly_series_gpv_parts(data: DigestData, period: str) -> tuple[str, str | 
     return short_caption, followup_text
 
 
-def _weekly_series_outages_caption(data: DigestData, period: str) -> str:
-    base = "stats_digest.telegram.weekly_series.outages"
-    lines = [msg(f"{base}.headline", period=period), ""]
+def _series_outages_caption(data: DigestData, period: str) -> str:
+    base = f"stats_digest.telegram.{_series_namespace(data.kind)}.outages"
+    headline_period = _headline_period(data) if data.kind == "monthly" else period
+    lines = [msg(f"{base}.headline", period=headline_period), ""]
     for section, top_key, zero_key in (
         (data.emergency, f"{base}.emergency_top", f"{base}.emergency_zero"),
         (data.planned, f"{base}.planned_top", f"{base}.planned_zero"),
@@ -1286,9 +1357,10 @@ def _weekly_series_outages_caption(data: DigestData, period: str) -> str:
     return "\n".join(lines)
 
 
-def _weekly_series_okrugs_caption(data: DigestData, period: str) -> str:
-    base = "stats_digest.telegram.weekly_series.okrugs"
-    lines = [msg(f"{base}.headline", period=period), ""]
+def _series_okrugs_caption(data: DigestData, period: str) -> str:
+    base = f"stats_digest.telegram.{_series_namespace(data.kind)}.okrugs"
+    headline_period = _headline_period(data) if data.kind == "monthly" else period
+    lines = [msg(f"{base}.headline", period=headline_period), ""]
     if not data.okrugs or all(item.avg_hours_per_house == 0 for item in data.okrugs):
         lines.append(msg(f"{base}.lead_zero", period=period))
         return "\n".join(lines)
@@ -1359,39 +1431,40 @@ def _weekly_series_okrugs_caption(data: DigestData, period: str) -> str:
     return "\n".join(lines)
 
 
-def _build_weekly_telegram_posts(data: DigestData) -> tuple[WeeklyTelegramPostText, ...]:
+def _build_series_telegram_posts(data: DigestData) -> tuple[WeeklyTelegramPostText, ...]:
     period = period_label(data.kind, data.period)
-    gpv_caption, gpv_followup = _weekly_series_gpv_parts(data, period)
+    gpv_caption, gpv_followup = _series_gpv_parts(data, period)
     raw: tuple[tuple[str, str, str | None], ...] = (
-        ("summary", _weekly_series_summary_caption(data, period), None),
+        ("summary", _series_summary_caption(data, period), None),
         ("gpv", gpv_caption, gpv_followup),
-        ("outages", _weekly_series_outages_caption(data, period), None),
-        ("okrugs", _weekly_series_okrugs_caption(data, period), None),
+        ("outages", _series_outages_caption(data, period), None),
+        ("okrugs", _series_okrugs_caption(data, period), None),
     )
     posts: list[WeeklyTelegramPostText] = []
     for slot, caption, followup in raw:
         length = visible_len(caption)
         if length > TELEGRAM_CAPTION_LIMIT:
             raise ValueError(
-                f"Telegram caption for weekly {data.period} slot {slot!r} is too long: "
+                f"Telegram caption for {data.kind} {data.period} slot {slot!r} is too long: "
                 f"{length} > {TELEGRAM_CAPTION_LIMIT} visible characters"
             )
         if followup is not None:
             followup_len = visible_len(followup)
             if followup_len > TELEGRAM_TEXT_LIMIT:
                 raise ValueError(
-                    f"Telegram follow-up for weekly {data.period} slot {slot!r} is too long: "
+                    f"Telegram follow-up for {data.kind} {data.period} slot {slot!r} is too long: "
                     f"{followup_len} > {TELEGRAM_TEXT_LIMIT} visible characters"
                 )
         posts.append(WeeklyTelegramPostText(slot=slot, caption=caption, followup_text=followup))
     return tuple(posts)
 
 
-def _facebook_weekly_text(data: DigestData) -> str:
-    """Build the unified plain-text Facebook post for the 4-square weekly carousel."""
+def _facebook_series_text(data: DigestData) -> str:
+    """Build the unified plain-text Facebook post for the 4-square carousel."""
     period = period_label(data.kind, data.period)
-    base = "stats_digest.facebook.weekly_series"
-    tg_gpv = "stats_digest.telegram.weekly_series.gpv"
+    ns = _series_namespace(data.kind)
+    base = f"stats_digest.facebook.{ns}"
+    tg_gpv = f"stats_digest.telegram.{ns}.gpv"
     lines = [
         msg(f"{base}.headline", period=period),
         msg(f"{base}.community"),
@@ -1405,18 +1478,33 @@ def _facebook_weekly_text(data: DigestData) -> str:
         and data.gpv_avg_daily_hours == 0
     )
     if is_zero_all:
-        lines.append(msg(f"{base}.lead_zero", period=period))
+        if data.kind == "monthly":
+            lines.append(
+                msg(f"{base}.lead_zero", period=period, days=plural_days(data.expected_days))
+            )
+        else:
+            lines.append(msg(f"{base}.lead_zero", period=period))
     else:
         off_pct = min(100, max(0, round(data.avg_daily_hours / 24.0 * 100.0)))
         light_pct = 100 - off_pct
-        lines.append(
-            msg(
-                f"{base}.lead",
-                avg_daily=format_duration_uk(data.avg_daily_hours),
-                avg_week=format_duration_uk(data.avg_hours_per_house),
-                light_pct=light_pct,
+        if data.kind == "monthly":
+            lines.append(
+                msg(
+                    f"{base}.lead",
+                    avg_daily=format_duration_uk(data.avg_daily_hours),
+                    avg_period=format_duration_uk(data.avg_hours_per_house),
+                    light_pct=light_pct,
+                )
             )
-        )
+        else:
+            lines.append(
+                msg(
+                    f"{base}.lead",
+                    avg_daily=format_duration_uk(data.avg_daily_hours),
+                    avg_week=format_duration_uk(data.avg_hours_per_house),
+                    light_pct=light_pct,
+                )
+            )
 
     # Slide 2: hourly outage schedule (written out in full, never abbreviated).
     lines.extend(["", msg(f"{base}.gpv_title")])
@@ -1430,19 +1518,29 @@ def _facebook_weekly_text(data: DigestData) -> str:
             gpv_houses if gpv_houses is not None and gpv_houses > 0 else data.total_registry_houses
         )
         if data.gpv_avg_hours_per_house is not None:
-            gpv_week_hours = data.gpv_avg_hours_per_house
-            gpv_daily_hours = gpv_week_hours / data.expected_days if data.expected_days else 0.0
+            gpv_period_hours = data.gpv_avg_hours_per_house
+            gpv_daily_hours = gpv_period_hours / data.expected_days if data.expected_days else 0.0
         else:
             gpv_daily_hours = data.gpv_avg_daily_hours
-            gpv_week_hours = gpv_daily_hours * data.expected_days
-        lines.append(
-            msg(
-                f"{base}.gpv_addresses",
-                total_houses=plural_houses(total_houses),
-                gpv_daily=format_duration_uk(gpv_daily_hours),
-                gpv_week=format_duration_uk(gpv_week_hours),
+            gpv_period_hours = gpv_daily_hours * data.expected_days
+        if data.kind == "monthly":
+            lines.append(
+                msg(
+                    f"{base}.gpv_addresses",
+                    total_houses=plural_houses(total_houses),
+                    gpv_daily=format_duration_uk(gpv_daily_hours),
+                    gpv_period=format_duration_uk(gpv_period_hours),
+                )
             )
-        )
+        else:
+            lines.append(
+                msg(
+                    f"{base}.gpv_addresses",
+                    total_houses=plural_houses(total_houses),
+                    gpv_daily=format_duration_uk(gpv_daily_hours),
+                    gpv_week=format_duration_uk(gpv_period_hours),
+                )
+            )
         sq_values = [(sq, totals[sq]) for sq in SUBQUEUE_ORDER if sq in totals]
         if sq_values:
             min_hours = min(val for _, val in sq_values)
@@ -1549,6 +1647,15 @@ def _facebook_weekly_text(data: DigestData) -> str:
                         avg=format_duration_uk(data.gpv_peak_hours),
                     )
                 )
+
+        if data.kind == "monthly" and data.heaviest_week is not None:
+            lines.append(
+                msg(
+                    f"{base}.gpv_heaviest_week",
+                    range=range_label(data.heaviest_week.start, data.heaviest_week.end),
+                    avg=format_duration_uk(data.heaviest_week.avg_daily_hours),
+                )
+            )
 
     # Slide 3: emergency & planned outages.
     lines.extend(["", msg(f"{base}.outages_title")])
@@ -1678,7 +1785,13 @@ def _facebook_weekly_text(data: DigestData) -> str:
 def build_facebook_weekly_text(period: str, payload: Mapping[str, Any]) -> str:
     """Build the unified plain-text Facebook post for the 4-square weekly carousel."""
     data = extract_digest_data("weekly", period, payload)
-    return _facebook_weekly_text(data)
+    return _facebook_series_text(data)
+
+
+def build_facebook_monthly_text(period: str, payload: Mapping[str, Any]) -> str:
+    """Build the unified plain-text Facebook post for the 4-square monthly carousel."""
+    data = extract_digest_data("monthly", period, payload)
+    return _facebook_series_text(data)
 
 
 def build_digest_title(kind: StatsKind, period: str) -> str:
@@ -1694,7 +1807,15 @@ def build_weekly_telegram_posts(
 ) -> tuple[WeeklyTelegramPostText, ...]:
     """Build the 4 Telegram HTML captions for the weekly series (Variant C2)."""
     data = extract_digest_data("weekly", period, payload)
-    return _build_weekly_telegram_posts(data)
+    return _build_series_telegram_posts(data)
+
+
+def build_monthly_telegram_posts(
+    period: str, payload: Mapping[str, Any]
+) -> tuple[WeeklyTelegramPostText, ...]:
+    """Build the 4 Telegram HTML captions for the monthly series."""
+    data = extract_digest_data("monthly", period, payload)
+    return _build_series_telegram_posts(data)
 
 
 def build_digest_texts(kind: StatsKind, period: str, payload: Mapping[str, Any]) -> DigestTexts:

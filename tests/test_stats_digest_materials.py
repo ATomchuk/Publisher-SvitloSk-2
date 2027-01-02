@@ -29,6 +29,8 @@ from publisher.stats_digest_materials import (
     TELEGRAM_CAPTION_LIMIT,
     DigestTexts,
     build_digest_texts,
+    build_facebook_monthly_text,
+    build_monthly_telegram_posts,
     extract_digest_data,
     format_decimal,
     format_int,
@@ -1268,3 +1270,77 @@ def test_monthly_missing_week_fragment_coverage_is_rejected() -> None:
     payload["weeks"][1]["coverage"] = "missing"
     with pytest.raises(ValueError, match="not publishable|not complete"):
         build_digest_texts("monthly", DECEMBER, payload)
+
+
+def test_monthly_series_telegram_and_facebook_texts() -> None:
+    payload = _december_payload()
+    keys = [f"{i}.{j}" for i in range(1, 7) for j in range(1, 3)]
+    payload["gpv"]["total_hours_by_subqueue"] = {
+        sq: round(170.0 + idx * 2.5, 1) for idx, sq in enumerate(keys)
+    }
+    payload["gpv"]["houses_by_subqueue"] = {sq: 1300 + idx * 17 for idx, sq in enumerate(keys)}
+    posts = build_monthly_telegram_posts(DECEMBER, payload)
+    assert [p.slot for p in posts] == ["summary", "gpv", "outages", "okrugs"]
+    for post in posts:
+        assert visible_len(post.caption) <= TELEGRAM_CAPTION_LIMIT
+        assert "гпв" not in post.caption.lower()
+        if post.followup_text is not None:
+            assert "гпв" not in post.followup_text.lower()
+    assert "Грудень 2026" in posts[0].caption
+    assert "за місяць" in posts[0].caption
+    gpv_combined = posts[1].caption + "\n" + (posts[1].followup_text or "")
+    assert "Найважчий тиждень:" in gpv_combined
+    assert "сума по 12 підчергах" in gpv_combined
+
+    fb_text = build_facebook_monthly_text(DECEMBER, payload)
+    assert "Статистика електропостачання за місяць · грудень 2026" in fb_text
+    assert "Найважчий тиждень:" in fb_text
+    assert "гпв" not in fb_text.lower()
+    assert "слайд 2" in fb_text and "слайд 3" in fb_text and "слайд 4" in fb_text
+
+
+def test_monthly_series_zero_outages_month() -> None:
+    payload = _december_payload()
+    for sec in ("emergency", "planned"):
+        payload[sec].update(
+            events_count=0,
+            canceled_count=0,
+            affected_settlements=0,
+            unique_houses_month=0,
+            house_outage_occurrences=0,
+            total_house_hours=0.0,
+            avg_hours_per_affected_house=0.0,
+            affected_addresses_pct=0.0,
+            peak_day=None,
+            top_settlements=[],
+        )
+    payload["gpv"].update(
+        avg_daily_outage_hours=0.0,
+        total_hours_by_subqueue={f"{i}.{j}": 0.0 for i in range(1, 7) for j in range(1, 3)},
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+        affected_houses_month=0,
+    )
+    payload["gpv"]["days"] = []
+    payload["combined"].update(
+        affected_houses_month=0,
+        affected_addresses_pct=0.0,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+        avg_daily_hours_per_affected_house=0.0,
+        overlap_house_hours=0.0,
+    )
+    for row in payload["combined"]["by_okruh"]:
+        row.update(
+            affected_houses=0,
+            affected_addresses_pct=0.0,
+            total_house_hours=0.0,
+            avg_hours_per_house=0.0,
+        )
+    posts = build_monthly_telegram_posts(DECEMBER, payload)
+    assert "не зафіксовано" in posts[0].caption
+    assert "не застосовувався" in posts[1].caption
+    assert "за місяць не зафіксовано" in posts[2].caption
+    assert "не зафіксовано" in posts[3].caption
+    fb_text = build_facebook_monthly_text(DECEMBER, payload)
+    assert "не зафіксовано" in fb_text and "не застосовувався" in fb_text

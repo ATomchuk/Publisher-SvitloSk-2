@@ -46,6 +46,7 @@ from publisher.stats_digest_materials import (
     format_duration_uk,
     format_int,
     format_pct,
+    monthly_gpv_week_matrix,
     period_label,
     plural_days,
     plural_events,
@@ -1434,11 +1435,22 @@ def _render_weekly_summary(
     left = WEEKLY_MARGIN_X
     right = spec.width - WEEKLY_MARGIN_X
     base = "stats_digest.card.weekly_series"
+    is_monthly = data.kind == "monthly"
+    eyebrow_text = (
+        msg("stats_digest.card.monthly_series.summary_eyebrow")
+        if is_monthly
+        else msg(f"{base}.summary_eyebrow")
+    )
+    period_text = (
+        _capitalized(period_label("monthly", data.period))
+        if is_monthly
+        else period_label("weekly", data.period)
+    )
 
     # Full cover header.
     p.text(
         (left, 82),
-        msg(f"{base}.summary_eyebrow"),
+        eyebrow_text,
         font=spec.fonts.sans_bold,
         size=28,
         fill=theme.brand_orange,
@@ -1449,7 +1461,7 @@ def _render_weekly_summary(
     _draw_brand_lockup(p, right_x=right, center_y=72, theme=theme, font_size=38, bulb_height=42)
     p.text(
         (left, 162),
-        period_label("weekly", data.period),
+        period_text,
         font=spec.fonts.bold,
         size=60,
         fill=theme.text_primary,
@@ -1497,8 +1509,11 @@ def _render_weekly_summary(
     pair_unit_size = 34
     div_gap = 44
     daily_label = msg(f"{base}.per_day")
-    weekly_label = msg(f"{base}.per_week")
-    while pair_num_size > 52:
+    weekly_label = (
+        msg("stats_digest.card.monthly_series.per_month") if is_monthly else msg(f"{base}.per_week")
+    )
+    min_pair_num_size = 44 if is_monthly else 52
+    while pair_num_size > min_pair_num_size:
         left_w = max(
             _measure_duration_run(
                 p, hours=data.avg_daily_hours, num_size=pair_num_size, unit_size=pair_unit_size
@@ -1631,21 +1646,37 @@ def _render_weekly_gpv(
     left = WEEKLY_MARGIN_X
     right = spec.width - WEEKLY_MARGIN_X
     base = "stats_digest.card.weekly_series"
+    is_monthly = data.kind == "monthly"
+    period_text = (
+        _capitalized(period_label("monthly", data.period))
+        if is_monthly
+        else period_label("weekly", data.period)
+    )
+    total_scale_hours = float(data.expected_days * 24) if is_monthly else 168.0
 
     header_bottom = _draw_compact_header(
         p,
         eyebrow=msg(f"{base}.gpv_eyebrow"),
-        period_text=period_label("weekly", data.period),
+        period_text=period_text,
         theme=theme,
     )
 
     # Column geometry within 984 px:
-    # subqueue (112) + gap (8) + 7 days (7*84 + 6*6 = 624) + gap (16) + week (224) = 984
+    # subqueue (112) + gap (8) + matrix (624) + gap (16) + summary (224) = 984
     sq_w = 112
-    day_w = 84
-    day_gap = 6
+    matrix_w = 624
     days_x0 = left + sq_w + 8
-    week_x0 = days_x0 + 7 * day_w + 6 * day_gap + 16
+    week_x0 = days_x0 + matrix_w + 16
+    if is_monthly:
+        num_cols = len(data.week_bars)
+        col_gap = 8
+        col_w = (matrix_w - (num_cols - 1) * col_gap) // num_cols
+        month_matrix = monthly_gpv_week_matrix(data)
+    else:
+        num_cols = 7
+        col_w = 84
+        col_gap = 6
+        month_matrix = ()
 
     hdr_y = header_bottom + 42
     p.text(
@@ -1657,29 +1688,57 @@ def _render_weekly_gpv(
         slot="gpv_hdr_sq",
         anchor="ms",
     )
-    for col_idx, day_item in enumerate(data.gpv_days[:7]):
-        cx = days_x0 + col_idx * (day_w + day_gap) + day_w // 2
-        p.text(
-            (cx, hdr_y - 4),
-            weekday_label(day_item.day),
-            font=spec.fonts.bold,
-            size=24,
-            fill=theme.text_primary,
-            slot=f"gpv_wd_{col_idx}",
-            anchor="ms",
-        )
-        p.text(
-            (cx, hdr_y + 24),
-            day_item.day.strftime("%d.%m"),
-            font=spec.fonts.regular,
-            size=22,
-            fill=theme.text_muted,
-            slot=f"gpv_dt_{col_idx}",
-            anchor="ms",
-        )
+    if is_monthly:
+        for col_idx, week_item in enumerate(data.week_bars):
+            cx = days_x0 + col_idx * (col_w + col_gap) + col_w // 2
+            p.text(
+                (cx, hdr_y - 4),
+                range_label(week_item.start, week_item.end, include_month=False),
+                font=spec.fonts.bold,
+                size=22,
+                fill=theme.text_primary,
+                slot=f"gpv_wk_{col_idx}",
+                anchor="ms",
+                max_width=col_w,
+                min_size=18,
+            )
+            p.text(
+                (cx, hdr_y + 24),
+                plural_days(week_item.days),
+                font=spec.fonts.regular,
+                size=20,
+                fill=theme.text_muted,
+                slot=f"gpv_wkd_{col_idx}",
+                anchor="ms",
+                max_width=col_w,
+                min_size=16,
+            )
+    else:
+        for col_idx, day_item in enumerate(data.gpv_days[:7]):
+            cx = days_x0 + col_idx * (col_w + col_gap) + col_w // 2
+            p.text(
+                (cx, hdr_y - 4),
+                weekday_label(day_item.day),
+                font=spec.fonts.bold,
+                size=24,
+                fill=theme.text_primary,
+                slot=f"gpv_wd_{col_idx}",
+                anchor="ms",
+            )
+            p.text(
+                (cx, hdr_y + 24),
+                day_item.day.strftime("%d.%m"),
+                font=spec.fonts.regular,
+                size=22,
+                fill=theme.text_muted,
+                slot=f"gpv_dt_{col_idx}",
+                anchor="ms",
+            )
     p.text(
         (week_x0, hdr_y),
-        msg(f"{base}.gpv_col_week"),
+        msg("stats_digest.card.monthly_series.gpv_col_month")
+        if is_monthly
+        else msg(f"{base}.gpv_col_week"),
         font=spec.fonts.semibold,
         size=24,
         fill=theme.text_muted,
@@ -1705,12 +1764,16 @@ def _render_weekly_gpv(
             slot=f"gpv_sq_{sq}",
             anchor="ms",
         )
-        for col_idx, day_item in enumerate(data.gpv_days[:7]):
-            cx0 = days_x0 + col_idx * (day_w + day_gap)
-            cx1 = cx0 + day_w
+        for col_idx in range(num_cols):
+            cx0 = days_x0 + col_idx * (col_w + col_gap)
+            cx1 = cx0 + col_w
             val: float | None = None
-            if day_item.hours_by_subqueue is not None and sq in day_item.hours_by_subqueue:
-                val = day_item.hours_by_subqueue[sq]
+            if is_monthly:
+                val = month_matrix[col_idx].get(sq)
+            else:
+                day_item = data.gpv_days[col_idx]
+                if day_item.hours_by_subqueue is not None and sq in day_item.hours_by_subqueue:
+                    val = day_item.hours_by_subqueue[sq]
             cell = _hm_tier(val, theme)
             p.draw.rounded_rectangle(
                 (cx0, y0, cx1, y1),
@@ -1728,6 +1791,8 @@ def _render_weekly_gpv(
                 fill=cell.text,
                 slot=f"gpv_cell_{sq}_{col_idx}",
                 anchor="ms",
+                max_width=col_w - 8,
+                min_size=18,
             )
         week_val = totals.get(sq)
         if week_val is None:
@@ -1751,7 +1816,7 @@ def _render_weekly_gpv(
         else:
             is_peak_sq = max_total > 0.0 and week_val == max_total
             week_label = msg(f"{base}.gpv_week_hours", hours=format_compact_hours(week_val))
-            week_frac = min(1.0, max(0.0, week_val / 168.0))
+            week_frac = min(1.0, max(0.0, week_val / total_scale_hours))
             p.text(
                 (week_x0, y0 + 25),
                 week_label,
@@ -1803,15 +1868,23 @@ def _render_weekly_gpv(
         )
         cursor += 28
 
+    legend_bar_text = (
+        msg(
+            "stats_digest.card.monthly_series.gpv_legend_bar",
+            total_hours=data.expected_days * 24,
+        )
+        if is_monthly
+        else msg(f"{base}.gpv_legend_bar")
+    )
     p.text(
         (left, swatch_y + 56),
-        msg(f"{base}.gpv_legend_bar"),
+        legend_bar_text,
         font=spec.fonts.regular,
         size=24,
         fill=theme.text_muted,
         slot="gpv_leg_bar",
         max_width=WEEKLY_CONTENT_WIDTH,
-        min_size=22,
+        min_size=20,
     )
 
     _draw_weekly_footer(p, y=1080, index=2, total=4, theme=theme)
@@ -1870,6 +1943,7 @@ def _draw_outage_band(
     section: SectionDigestData,
     theme: WeeklyCardTheme,
     slot_prefix: str,
+    avg_caption: str | None = None,
 ) -> None:
     left = WEEKLY_MARGIN_X
     right = p.spec.width - WEEKLY_MARGIN_X
@@ -1943,6 +2017,7 @@ def _draw_outage_band(
         word_size=26,
         theme=theme,
         slot_prefix=f"{slot_prefix}_houses",
+        max_width=max(180, right - right_col_x - 180),
     )
     p.text(
         (houses_end + 8, y0 + 96),
@@ -1967,7 +2042,7 @@ def _draw_outage_band(
     )
     p.text(
         (right_col_x, y0 + 210),
-        msg(f"{base}.avg_per_house_week"),
+        avg_caption or msg(f"{base}.avg_per_house_week"),
         font=p.spec.fonts.regular,
         size=24,
         fill=theme.text_muted,
@@ -1986,11 +2061,22 @@ def _render_weekly_outages(
     left = WEEKLY_MARGIN_X
     right = spec.width - WEEKLY_MARGIN_X
     base = "stats_digest.card.weekly_series"
+    is_monthly = data.kind == "monthly"
+    period_text = (
+        _capitalized(period_label("monthly", data.period))
+        if is_monthly
+        else period_label("weekly", data.period)
+    )
+    avg_cap = (
+        msg("stats_digest.card.monthly_series.avg_per_house_month")
+        if is_monthly
+        else msg(f"{base}.avg_per_house_week")
+    )
 
     header_bottom = _draw_compact_header(
         p,
         eyebrow=msg(f"{base}.outages_eyebrow"),
-        period_text=period_label("weekly", data.period),
+        period_text=period_text,
         theme=theme,
     )
 
@@ -2002,6 +2088,7 @@ def _render_weekly_outages(
         section=data.emergency,
         theme=theme,
         slot_prefix="em",
+        avg_caption=avg_cap,
     )
     mid_div = header_bottom + 292
     p.draw.line((left, mid_div, right, mid_div), fill=theme.divider, width=2)
@@ -2013,6 +2100,7 @@ def _render_weekly_outages(
         section=data.planned,
         theme=theme,
         slot_prefix="pl",
+        avg_caption=avg_cap,
     )
 
     _draw_weekly_footer(p, y=716, index=3, total=4, theme=theme)
@@ -2027,6 +2115,7 @@ def _draw_okrug_row(
     theme: WeeklyCardTheme,
     slot_prefix: str,
     tag_text: str | None = None,
+    scale_hours: float = 168.0,
 ) -> None:
     left = WEEKLY_MARGIN_X
     right = p.spec.width - WEEKLY_MARGIN_X
@@ -2061,9 +2150,9 @@ def _draw_okrug_row(
         slot=f"{slot_prefix}_name",
         anchor="rs",
         max_width=max_name_w,
-        min_size=24,
+        min_size=20,
     )
-    frac = min(1.0, max(0.0, okrug.avg_hours_per_house / 168.0))
+    frac = min(1.0, max(0.0, okrug.avg_hours_per_house / scale_hours))
     _draw_two_color_bar(
         p,
         x0=left,
@@ -2081,6 +2170,13 @@ def _render_weekly_okrugs(
     data: DigestData, theme: WeeklyCardTheme, spec: StatsDigestCardSpec
 ) -> tuple[Image.Image, tuple[DigestTextBox, ...]]:
     base = "stats_digest.card.weekly_series"
+    is_monthly = data.kind == "monthly"
+    period_text = (
+        _capitalized(period_label("monthly", data.period))
+        if is_monthly
+        else period_label("weekly", data.period)
+    )
+    scale_hours = float(data.expected_days * 24) if is_monthly else 168.0
     city = next((item for item in data.okrugs if item.okrug_id == "city_center"), None)
     starostyn = [item for item in data.okrugs if item.okrug_id != "city_center"]
     top_starostyn = starostyn[:3]
@@ -2148,13 +2244,15 @@ def _render_weekly_okrugs(
     header_bottom = _draw_compact_header(
         p,
         eyebrow=msg(f"{base}.okrugs_eyebrow"),
-        period_text=period_label("weekly", data.period),
+        period_text=period_text,
         theme=theme,
     )
 
     p.text(
         (left, header_bottom + 46),
-        msg(f"{base}.avg_per_house_week"),
+        msg("stats_digest.card.monthly_series.avg_per_house_month")
+        if is_monthly
+        else msg(f"{base}.avg_per_house_week"),
         font=spec.fonts.regular,
         size=28,
         fill=theme.text_secondary,
@@ -2164,7 +2262,9 @@ def _render_weekly_okrugs(
     )
     p.text(
         (right, header_bottom + 46),
-        msg(f"{base}.okrugs_scale"),
+        msg("stats_digest.card.monthly_series.okrugs_scale", total_hours=data.expected_days * 24)
+        if is_monthly
+        else msg(f"{base}.okrugs_scale"),
         font=spec.fonts.regular,
         size=24,
         fill=theme.text_muted,
@@ -2181,6 +2281,7 @@ def _render_weekly_okrugs(
             theme=theme,
             slot_prefix="okrug_city",
             tag_text=lightest_tag if city_is_lightest else None,
+            scale_hours=scale_hours,
         )
 
     if top_starostyn and top_y0 is not None:
@@ -2206,6 +2307,7 @@ def _render_weekly_okrugs(
                 okrug=okrug,
                 theme=theme,
                 slot_prefix=f"okrug_{idx}",
+                scale_hours=scale_hours,
             )
 
     if show_lightest and lightest_starostyn is not None and comp_div_y is not None:
@@ -2226,6 +2328,7 @@ def _render_weekly_okrugs(
             okrug=lightest_starostyn,
             theme=theme,
             slot_prefix="okrug_lightest",
+            scale_hours=scale_hours,
         )
 
     # Legend below rows.
@@ -2331,6 +2434,72 @@ def render_weekly_series_pngs(
 ) -> tuple[tuple[str, bytes], ...]:
     """Render all 4 weekly series cards in canonical order as ``(slot, png)`` pairs."""
     data = extract_digest_data("weekly", period, payload)
+    resolved_spec = spec or StatsDigestCardSpec.from_design()
+    result: list[tuple[str, bytes]] = []
+    for slot in WEEKLY_TELEGRAM_SLOTS:
+        image, _boxes = _render_weekly_card_data(slot, data, theme, resolved_spec)
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG", optimize=False)
+        result.append((slot, buffer.getvalue()))
+    return tuple(result)
+
+
+def render_monthly_card(
+    slot: str,
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_DARK_TG,
+    spec: StatsDigestCardSpec | None = None,
+) -> Image.Image:
+    """Render one borderless monthly card (``summary``/``gpv``/``outages``/``okrugs``)."""
+    data = extract_digest_data("monthly", period, payload)
+    image, _boxes = _render_weekly_card_data(
+        slot, data, theme, spec or StatsDigestCardSpec.from_design()
+    )
+    return image
+
+
+def layout_monthly_card(
+    slot: str,
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_DARK_TG,
+    spec: StatsDigestCardSpec | None = None,
+) -> tuple[DigestTextBox, ...]:
+    """Return drawn text bounds for one borderless monthly card (for layout tests)."""
+    data = extract_digest_data("monthly", period, payload)
+    _image, boxes = _render_weekly_card_data(
+        slot, data, theme, spec or StatsDigestCardSpec.from_design()
+    )
+    return boxes
+
+
+def render_monthly_card_png(
+    slot: str,
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_DARK_TG,
+    spec: StatsDigestCardSpec | None = None,
+) -> bytes:
+    """Render one borderless monthly card as deterministic RGB PNG bytes."""
+    image = render_monthly_card(slot, period, payload, theme=theme, spec=spec)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", optimize=False)
+    return buffer.getvalue()
+
+
+def render_monthly_series_pngs(
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_DARK_TG,
+    spec: StatsDigestCardSpec | None = None,
+) -> tuple[tuple[str, bytes], ...]:
+    """Render all 4 monthly series cards in canonical order as ``(slot, png)`` pairs."""
+    data = extract_digest_data("monthly", period, payload)
     resolved_spec = spec or StatsDigestCardSpec.from_design()
     result: list[tuple[str, bytes]] = []
     for slot in WEEKLY_TELEGRAM_SLOTS:

@@ -1,6 +1,6 @@
 # Журнал робіт
 
-> **Статус:** `implemented` · **Оновлено:** 2027-01-01
+> **Статус:** `implemented` · **Оновлено:** 2027-01-02
 
 Хронологія виконаних кроків. Дописується **зверху вниз** (нові записи — у
 кінці таблиці) після кожного завершеного кроку або ухваленого рішення.
@@ -154,17 +154,20 @@
 | 2026-12-31 08:15 | 4 | **Варіант A для каналу дисплея: `partial` і `total_houses` у `streets[]`.** Додано `subqueue-tree.schema.json` у `VENDORED`/лок (8 схем, `a8a2774a917e`); опційне читання `subqueues/tree` із перевіркою SHA/схеми/статусу та мʼякою деградацією (`SourceClient.load_subqueue_tree()`, `parse_subqueue_tree()`); адитивні поля `partial` і `total_houses` у `DISPLAY_OUTAGES_v1.schema.json` та `display_feed.py` (`runner.py` передає `subqueue_tree`). Оновлено `display-channel`, `source-contract`, `requirements.yml` (`REQ-FEED-009`), `changelog`, тести `test_display_feed.py` і `test_source.py`. | `sync_parser_contract --local-only`, `doc_contract`, `check_docs`, `term_lint`, `term_render`, `ruff`, `ruff format`, `mypy`, `pytest` |
 | 2027-01-01 12:35 | 4 | **Автопости про масові зміни підчерг (`subqueue-changes`).** Додано `subqueue-changes.schema.json` у `VENDORED`/лок (9 схем, `9dc8e5dd707d`); створено `subqueue_changes_source.py`, `SUBQUEUE_CHANGES_STATE_v1.schema.json`, `subqueue_changes_state.py`, `subqueue_changes_materials.py`, `subqueue_changes_apply.py`, `subqueue_changes_runner.py`, шаблони `messages/uk.yml`, CLI `subqueue-changes` і воркфлоу `.github/workflows/subqueue-changes.yml` (текст у Telegram/Facebook, вулиці для часткових змін, дедуплікація за ключем групи, bootstrap cutoff `2027-01-01`, write-ahead `in_flight`, state-only коміт). Документація: `subqueue-changes.md`, `REQ-SRC-009`, `REQ-OPS-011`, `README`, `channels`, `source-contract`, `modes-and-flags`, `runbook`, `changelog`; тести `test_subqueue_changes.py`, `test_workflows.py`. | коміт `a63abf1`; `sync_parser_contract --local-only/--check` (9 схем, 0 drift), `doc_contract`, `check_docs`, `term_lint`, `term_render`, `ruff`, `mypy` (56 файлів), `pytest` (60 + 11 після правок), живий `subqueue-changes --dry-run` (exit 0); Parser `224a9501` додав dispatch у `subqueues-sync.yml` |
 | 2027-01-01 12:58 | 4 | **Вирівнювання документації після `display` 1.0 і `subqueue-changes`.** Оновлено `schemas/parser/{CONTRACT,README}.md` (9 схем, `data_contract 1.5`), `docs/04-reference/{cli,configuration,messages}.md`, `docs/02-spec/{state,verification,subqueue-changes}.md`, `docs/03-operations/{monitoring,recovery,runbook}.md`, `docs/01-product/vision.md`, `README.md`, `docs/00-roadmap.md`. | `doc_contract --write/--check`, `check_docs`, `term_lint`, `term_render --check`, `sync_parser_contract --local-only` |
+| 2027-01-02 17:55 | 4 | **Місячний дайджест у форматі 4-карткової серії та каруселі.** Зафіксовано живі випуски `2026-W52` (28.12, 4-карткова серія/карусель) і `2026-12` (01.01, однопостовий після `3fa5153`). Переведено `monthly` на 4 темні картки Telegram (`THEME_DARK_TG`, `gpv_followup`) і 4 квадратні картки Facebook 1440×1440 (`THEME_LIGHT_FB`): додано `monthly_series`/`facebook_monthly` у `messages/uk.yml`, `monthly_gpv_week_matrix()` і `build_monthly_*` у `stats_digest_materials.py`, `render_monthly_*` і `render_facebook_monthly_*` (картка 2 — `12 підчерг × 4–6 тижнів` у `год/добу` + «Місяць»), підключено в `stats_digest_runner.py`, додано тести (`test_stats_digest_{runner,materials,graphics}.py`). Візуально перевірено 8 прев'ю на реальному `2026-12.json` (**0 накладань**). Оновлено `stats-digest-plan`, `state`, `runbook`, `requirements.yml` (`REQ-STATS-006`), `README`, `roadmap`, `changelog`. | `ruff`, `ruff format`, `mypy`, `check_docs`, `doc_contract`, `term_lint`, `term_render`, `pytest` (`stats_digest*`, `stats_source` — 204 passed) |
 
 ## Поточний стан
 
 Актуальні відкриті пункти й наступний крок — у [roadmap §0 і §11](../00-roadmap.md).
-На 2027-01-01 реалізовано й перевірено: канали 1–4 (включно з каналом дисплея
+На 2027-01-02 реалізовано й перевірено: канали 1–4 (включно з каналом дисплея
 `display` 1.0 та `partial`/`total_houses` із `subqueues/tree`), модуль
-статистичних дайджестів `stats_digest`, модуль автопостів про масові зміни
-підчерг `subqueue_changes` (`a63abf1`) і dispatch із `Parser-SvitloSk-2`
-(`224a9501`, `d5730582`; `CONTRACT.lock.yml` — 9 схем, 0 drift). Попереду —
-**A10** (постачання), перший живий запуск `subqueue-changes.yml` і місячний
-дайджест `2026-12`. Журнал фіксує лише виконані кроки.
+статистичних дайджестів `stats_digest` (живі випуски `2026-W51`, `2026-W52`,
+`2026-12`; 4-карткова серія/карусель для `weekly` і `monthly`, із `2027-01`),
+модуль автопостів про масові зміни підчерг `subqueue_changes` (`a63abf1`) і
+dispatch із `Parser-SvitloSk-2` (`224a9501`, `d5730582`; `CONTRACT.lock.yml` —
+9 схем, 0 drift). Попереду — **A10** (постачання), перший живий запуск
+`subqueue-changes.yml` і місячний `2027-01` (01.02.2027). Журнал фіксує лише
+виконані кроки.
 
 ## Правила ведення
 

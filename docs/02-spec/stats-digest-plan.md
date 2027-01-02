@@ -1,6 +1,6 @@
 # Статистичні дайджести (`stats_digest`)
 
-> **Статус:** `implemented` · **Рішення:** ухвалено власником 2026-12-21 · **Оновлено:** 2026-12-26 · **Стан:** реалізовано 2026-12-22/23 + тижнева серія Telegram із 4 безрамкових темних постів (Варіант С2, `THEME_DARK_TG`, `data_contract 1.3`) реалізовано 2026-12-24 + тижнева карусель Facebook із 4 квадратних карток 1440×1440 (`THEME_LIGHT_FB`, «Швейцарська типографіка») і крос-канальні правки текстів реалізовано 2026-12-25 + нормалізація статусів серії, класифікація Facebook `create_post` і write-ahead `in_flight` реалізовано 2026-12-25/26
+> **Статус:** `implemented` · **Рішення:** ухвалено власником 2026-12-21 · **Оновлено:** 2027-01-02 · **Стан:** реалізовано 2026-12-22/23 + тижнева серія Telegram із 4 безрамкових темних постів (Варіант С2, `THEME_DARK_TG`, `data_contract 1.3`) реалізовано 2026-12-24 + тижнева карусель Facebook із 4 квадратних карток 1440×1440 (`THEME_LIGHT_FB`, «Швейцарська типографіка») і крос-канальні правки текстів реалізовано 2026-12-25 + нормалізація статусів серії, класифікація Facebook `create_post` і write-ahead `in_flight` реалізовано 2026-12-25/26 + **місячна 4-карткова серія Telegram (`THEME_DARK_TG`) і 4-карткова карусель Facebook 1440×1440 (`THEME_LIGHT_FB`) реалізовано 2027-01-02** (вмикається з `2027-01`)
 
 Це нормативна специфікація **модуля статистичних дайджестів** у
 `Publisher-SvitloSk-2`: тижневий і місячний випуски в наявних каналах Telegram і
@@ -30,10 +30,10 @@ Facebook. Історія рішень і етапів — у розділі [13]
 
 - щотижневий дайджест за завершений ISO-тиждень (Пн–Нд);
 - щомісячний дайджест за завершений календарний місяць;
-- тижневий дайджест: 4 окремі безрамкові картки `THEME_DARK_TG` у Telegram
-  (Варіант С2) і 4 квадратні картки 1440×1440 `THEME_LIGHT_FB` у єдиній
-  каруселі Facebook; місячний дайджест лишається на одній спільній картці
-  1080×1350;
+- тижневий і місячний дайджести: 4 окремі безрамкові картки `THEME_DARK_TG` у
+  Telegram і 4 квадратні картки 1440×1440 `THEME_LIGHT_FB` у єдиній каруселі
+  Facebook (стара спільна картка 1080×1350 лишається в коді для сумісності;
+  уже опублікований однопостовий `2026-12` не переписується);
 - різні підписи: короткий для Telegram, розширений для Facebook;
 - суворий гейт якості, ідемпотентність і журнал публікацій;
 - окремий workflow `stats-digest.yml` із ручним запуском і зовнішнім тригером
@@ -128,7 +128,8 @@ Publisher-SvitloSk-2
   stats_source -> validation -> quality gate -> period/window
        -> digest_state (ідемпотентність, post-publish)
        -> stats_digest_materials (текст із messages/uk.yml)
-       -> graphics/stats_digest (Pillow, 1080×1350 PNG)
+       -> graphics/stats_digest (4 картки THEME_DARK_TG для Telegram)
+       -> graphics/stats_digest_facebook (4 картки 1440×1440 THEME_LIGHT_FB)
        -> stats_digest_apply -> Telegram / Facebook
        -> digest-state.json + stats-digest-report.json (гілка state)
 ```
@@ -141,8 +142,8 @@ Publisher-SvitloSk-2
 | `src/publisher/stats_digest_runner.py` | оркестрація: період, вікно/доганяння, гейт, тексти, картка, виклик apply, звіт, коди виходу | ✅ |
 | `src/publisher/stats_digest_apply.py` | публікація в наявні клієнти, часткова публікація по каналах, `unknown_outcome`, `post_publish_changes`, `--replace` | ✅ |
 | `src/publisher/stats_digest_materials.py` | підписи Telegram і Facebook із `messages/uk.yml`, українські числа | ✅ |
-| [`src/publisher/graphics/stats_digest.py`](../../src/publisher/graphics/stats_digest.py) | детермінована картка 1080×1350 (місячний) і 4 безрамкові картки `THEME_DARK_TG` (тижневий Telegram), Pillow | ✅ |
-| [`src/publisher/graphics/stats_digest_facebook.py`](../../src/publisher/graphics/stats_digest_facebook.py) | 4 квадратні картки 1440×1440 `THEME_LIGHT_FB` («Швейцарська типографіка») для тижневої каруселі Facebook, Pillow | ✅ |
+| [`src/publisher/graphics/stats_digest.py`](../../src/publisher/graphics/stats_digest.py) | 4 безрамкові картки `THEME_DARK_TG` для тижневої й місячної серії Telegram (плюс стара картка 1080×1350 для сумісності), Pillow | ✅ |
+| [`src/publisher/graphics/stats_digest_facebook.py`](../../src/publisher/graphics/stats_digest_facebook.py) | 4 квадратні картки 1440×1440 `THEME_LIGHT_FB` («Швейцарська типографіка») для тижневої й місячної каруселей Facebook, Pillow | ✅ |
 | [`src/publisher/cli.py`](../../src/publisher/cli.py) | підкоманда `stats-digest` | ✅ |
 | `schemas/DIGEST_STATE_v1.schema.json` | схема журналу публікацій дайджестів | ✅ |
 | `.github/workflows/stats-digest.yml` | ручний запуск + резервний розклад; коміт лише гілки `state` | ✅ |
@@ -274,20 +275,20 @@ Publisher-SvitloSk-2
   PR. До нього at-most-once не є абсолютним.
 - `last_weekly` / `last_monthly` — останній повністю підтверджений випуск;
   ніколи не рухається назад.
-- **Тижнева Telegram-серія (з 2026-12-25):** єдине джерело істини —
-  `telegram.posts`. На початку `apply_digest()` після `find_publication()`
-  `reconcile_publication_state()` виводить із активних слотів `status`,
-  `remote_id` (перший підтверджений id у канонічному порядку), `published_at`
-  (з підтверджених слотів, якщо поле порожнє; для неповної серії — `null`) і
-  `unknown_at`, перераховує `publications[].status` через `_record_status` і
-  просуває `last_*`, коли запис став `published`. Збережені summary-поля
-  лишаються в схемі для сумісності, але не впливають на рішення. Live-запуск
-  зберігає виправлення один раз; `--dry-run` показує виведений стан у звіті,
-  нічого не записуючи. Оператору достатньо виправити слот: внести
+- **4-постова Telegram-серія (`weekly` і `monthly`, з 2026-12-25 / 2027-01-02):**
+  єдине джерело істини — `telegram.posts`. На початку `apply_digest()` після
+  `find_publication()` `reconcile_publication_state()` виводить із активних
+  слотів `status`, `remote_id` (перший підтверджений id у канонічному порядку),
+  `published_at` (з підтверджених слотів, якщо поле порожнє; для неповної серії
+  — `null`) і `unknown_at`, перераховує `publications[].status` через
+  `_record_status` і просуває `last_*`, коли запис став `published`. Збережені
+  summary-поля лишаються в схемі для сумісності, але не впливають на рішення.
+  Live-запуск зберігає виправлення один раз; `--dry-run` показує виведений стан
+  у звіті, нічого не записуючи. Оператору достатньо виправити слот: внести
   `remote_id`/`published_at` або скинути слот у `null`; оновлювати
   `telegram.status`/`publications[].status` вручну не треба. Слоти з
-  `unknown_outcome` автоматично не скидаються. Старі одиночні записи W51 без
-  `posts` не нормалізуються й не змінюються.
+  `unknown_outcome` автоматично не скидаються. Старі одиночні записи (`2026-W51`,
+  `2026-12`) без `posts` не нормалізуються й лишаються `already_published`.
 
 ### 6.2. Повторний запуск і часткова публікація
 
@@ -298,12 +299,13 @@ Publisher-SvitloSk-2
   неї. Для Telegram-серії маркується лише слот із intent; попередні
   підтверджені слоти зберігаються. Ручна звірка й виправлення слота — як у
   [runbook §10](../03-operations/runbook.md#10-статистичні-дайджести).
-- Для тижневої Telegram-серії підтверджені слоти не повторюються, а визначена
-  відмова доганяється з першого непідтвердженого слота; `unknown_outcome` у
-  будь-якому слоті (зокрема `gpv_followup`) блокує автопродовження серії до
-  ручного розбору. Скидання оператором лише `posts.gpv` у `null` робить канал
-  `partial`, і наступний запуск доганяє лише цей слот (і його follow-up, якщо
-  він потрібен), не повторюючи підтверджені пости.
+- Для 4-постової Telegram-серії (`weekly` і `monthly`) підтверджені слоти не
+  повторюються, а визначена відмова доганяється з першого непідтвердженого слота;
+  `unknown_outcome` у будь-якому слоті (зокрема `gpv_followup`) блокує
+  автопродовження серії до ручного розбору. Скидання оператором лише
+  `posts.gpv` у `null` робить канал `partial`, і наступний запуск доганяє лише
+  цей слот (і його follow-up, якщо він потрібен), не повторюючи підтверджені
+  пости.
 - Якщо підтверджено лише один канал, журнал зберігає його `remote_id`
   (`status: partial`); наступний запуск доганяє лише відсутній канал, для
   тієї самої ревізії.
@@ -378,29 +380,42 @@ Publisher-SvitloSk-2
   bootstrap-tail guard, захист сирих даних, `--month`) — §2.3 і
   [parser-stats-changes](parser-stats-changes.md).
 
-## 8. Тексти й картка
+## 8. Тексти й картки
 
 - **Тексти** живуть у `messages/uk.yml` (простір `stats_digest.*`), а не в коді;
   числа форматуються українською (пробіл як роздільник тисяч, кома в десяткових,
   правильні відмінки). `summary_text` парсера не використовується.
-- **Telegram:** перший рядок — період і головний висновок; далі короткі буліти,
-  посилання; підпис ≤ **1024 видимих символів** (жорсткий ліміт фото-підпису).
-- **Facebook:** та сама картинка + розширений текст із методикою («накладення
-  аварій на ГПВ виключено, щоб не рахувати двічі») і ширшим списком населених
-  пунктів.
+- **Telegram (`weekly` і `monthly`):** 4 окремі фото-пости у порядку
+  `summary → gpv → outages → okrugs` (пости 2–4 тихі, `disable_notification=true`),
+  підпис кожного фото ≤ **1024 видимих символів**; якщо деталізація картки 2
+  (`gpv`) не вміщується, вона йде окремим тихим текстовим постом-продовженням
+  (`gpv_followup`, ліміт `4096`). У нових текстах серії не використовується гола
+  абревіатура «ГПВ» — повна форма «графік погодинних відключень».
+- **Facebook (`weekly` і `monthly`):** 4 квадратні картки **1440×1440**
+  (`THEME_LIGHT_FB`) в одній каруселі + єдиний plain-text пост (без HTML, без
+  голої абревіатури «ГПВ») із підсумками всіх слайдів, методикою й посиланням
+  на застосунок.
 - **Надійність створення у Facebook (з 2026-12-25):** та сама класифікація
-  помилок діє для одиночного поста й тижневої каруселі: неоднозначний
+  помилок діє для одиночного поста й 4-карткової каруселі: неоднозначний
   `create_post` → `unknown_outcome` (алерт `unknown_outcome`, без автоповтору);
   визначена відмова → `failed`; помилка `upload_unpublished_photo` завжди
   retryable `failed`. У звіті `alerts[].category` для неоднозначного створення —
   `unknown_outcome`, а не `channel_failed`.
-- **Картка:** одна на випуск, **1080×1350**, детермінований PNG (Pillow; палітра,
-  шрифти й QR — з `design/design.json`). Тижневий — 7 стовпчиків
-  `gpv.days[].avg_outage_hours`; місячний — 4–6 стовпчиків `weeks[]`. Той самий
-  вхід дає ті самі байти PNG.
+- **Картки (Pillow, детерміновані RGB PNG; палітра, шрифти й QR — із `design/design.json`):**
+  - Тижневий (`weekly`): картка 2 (`gpv`) — теплова карта **12 підчерг × 7 днів**
+    + колонка «Тиждень» (шкала `168 год`).
+  - Місячний (`monthly`, з 2027-01-02): картка 2 (`gpv`) — теплова карта
+    **12 підчерг × 4–6 тижневих фрагментів** (середньодобові `год/добу`) +
+    колонка «Місяць» (шкала `expected_days × 24 год`, напр. `744 год` для грудня).
+  - Картки 1 (`summary`), 3 (`outages`) і 4 (`okrugs`) мають спільний layout для
+    тижня й місяця з відповідними підписами періоду й масштабом годин.
+  - Стара спільна картка `1080×1350` (`render_stats_digest*`) збережена в коді
+    для зворотної сумісності.
+  - Той самий вхід дає ті самі байти PNG.
 - **Частковий або невалідний payload** (`status != ok`, неповне покриття,
-  пошкоджена структура) не рендериться: `build_digest_texts` і
-  `render_stats_digest*` кидають `ValueError` (`INV-STATS-003`).
+  пошкоджена структура) не рендериться: `build_digest_texts`,
+  `build_{weekly,monthly}_telegram_posts`, `build_facebook_{weekly,monthly}_text`
+  і `render_*` кидають `ValueError` (`INV-STATS-003`).
 
 ## 9. CLI, звіт і коди виходу
 
@@ -423,7 +438,7 @@ uv run python -m publisher.cli stats-digest --kind auto --dry-run \
 | `--state-dir` | `state-data` | каталог зі `digest-state.json` (робоча копія гілки `state`) |
 | `--fixtures` | — | каталог фікстур (`manifest.json` + `archive-stats-<kind>-<period>.json`) замість мережі |
 | `--report-out` | — | шлях звіту; у живому запуску типово `<state-dir>/stats-digest-report.json`, у `dry-run` — лише якщо задано |
-| `--image-out` | — | `.png` — один файл (для кількох елементів — із суфіксом `-<kind>-<period>`); інше — каталог із `<kind>-<period>.png`; працює і в `dry-run` |
+| `--image-out` | — | `.png` — базове імʼя (для 4-карткових серій `weekly` і `monthly` записує 4 файли `*-1-summary.png`…`*-4-okrugs.png` у `image_outs`); інше — каталог із `<kind>-<period>-<index>-<slot>.png`; працює і в `dry-run` |
 | `--monthly-start-period` | `2026-12` | bootstrap-поріг для `auto`: очікувані місяці до нього пропускаються як `skipped_before_bootstrap`; порожнє значення вимикає фільтр | явний `--period`/`--kind monthly` не фільтрується; поріг не впливає на weekly |
 
 Звіт (`stats-digest-report.json`) містить `schema_version`, `command`
@@ -531,7 +546,7 @@ Facebook-клієнта) дає елемент `failed` з `error: "no_channels"
 | `REQ-STATS-003` | один pipeline/CLI: вікна, доганяння, прапорці, звіт, коди виходу, workflow | `tests/test_stats_digest_runner.py`, `tests/test_stats_digest_cli.py`, `tests/test_stats_digest_apply.py`, `tests/test_workflows.py` |
 | `REQ-STATS-004` | `digest-state.json`, ідемпотентність, часткова публікація, `post_publish_changes`, `--replace` | `tests/test_digest_state.py`, `tests/test_stats_digest_apply.py`, `tests/test_stats_digest_runner.py`, `tests/test_workflows.py` |
 | `REQ-STATS-005` | місячний lifecycle: `waiting_for_complete_month`, deadline-алерт, showcase лише повний | `tests/test_stats_digest_runner.py`, `tests/test_stats_digest_apply.py`, `tests/test_stats_digest_cli.py` |
-| `REQ-STATS-006` | тексти з `messages/uk.yml`, детермінована картка 1080×1350, підпис ≤ 1024, частковий не рендериться | `tests/test_stats_digest_materials.py`, `tests/test_stats_digest_graphics.py` |
+| `REQ-STATS-006` | тексти з `messages/uk.yml`, 4-карткові серії Telegram (`THEME_DARK_TG`) і каруселі Facebook 1440×1440 (`THEME_LIGHT_FB`) для тижня й місяця (стара картка 1080×1350 збережена для сумісності), підпис ≤ 1024 (+ `gpv_followup`), частковий не рендериться | `tests/test_stats_digest_materials.py`, `tests/test_stats_digest_graphics.py` |
 | `INV-STATS-001` | невалідний/частковий stats не проходить гейт | `tests/test_stats_source.py`, `tests/test_stats_digest.py` |
 | `INV-STATS-002` | опублікований дайджест не редагується; повтор без дубля; `--replace` зберігає старі id | `tests/test_digest_state.py`, `tests/test_stats_digest_apply.py`, `tests/test_stats_digest_runner.py` |
 | `INV-STATS-003` | неповний період не публікується/не рендериться; `--force`/`--dry-run` не обходять гейт; deadline-алерти | `tests/test_stats_digest.py`, `tests/test_stats_digest_runner.py`, `tests/test_stats_digest_apply.py`, `tests/test_stats_digest_graphics.py` |
@@ -628,6 +643,25 @@ Facebook-клієнта) дає елемент `failed` з `error: "no_channels"
     [recovery §7](../03-operations/recovery.md#7-дайджести) і
     [monitoring §10](../03-operations/monitoring.md#10-алерти-статистичних-дайджестів).
 
+  - **Живі офіційні випуски й місячна карусель (2026-12-28 – 2027-01-02):**
+    - `2026-W52` (офіційний тижневий) опубліковано `2026-12-28 08:31`: Telegram —
+      4-постова серія (`2280–2283`), Facebook — 4-карткова карусель
+      (`1358327224024741_122136878799479201`).
+    - `2026-12` (перший місячний) після вирівнювання гейту й `weeks[].coverage`
+      (`3fa5153`) опубліковано `2027-01-01 15:52`: Telegram — одиночний пост
+      (`2478`), Facebook — одиночний пост (`1358327224024741_122137898229479201`).
+      Подальші запуски бачать обидва випуски як `already_published`.
+    - **2027-01-02 — місячний дайджест у форматі 4-карткової серії/каруселі:**
+      додано `monthly_series` / `facebook_monthly` у `messages/uk.yml`,
+      `monthly_gpv_week_matrix()` і узагальнені білдери в
+      `stats_digest_materials.py`, узагальнені рендерери `render_monthly_*` та
+      `render_facebook_monthly_*` (картка 2 — `12 підчерг × 4–6 тижневих
+      фрагментів` у `год/добу` + колонка «Місяць» зі шкалою `expected_days × 24`),
+      підключено в `stats_digest_runner.py`. Усі 8 карток візуально перевірено
+      на реальному `2026-12.json` (**0 накладань тексту**); вже опублікований
+      `2026-12` у каналах не змінюється — новий формат увімкнеться з **`2027-01`**
+      (`2027-02-01 09:30`).
+
 **Що ще не зроблено (не вважати виконаним):**
 
 **Повний zero-gap write-ahead не закритий:** `stats-digest.yml` комітить стан
@@ -636,22 +670,20 @@ Facebook-клієнта) дає елемент `failed` з `error: "no_channels"
 зовнішній durable store — окреме архітектурне рішення, не змішувати з цим PR.
 До нього at-most-once не є абсолютним; це свідомий залишковий ризик.
 
-1. **Офіційні випуски попереду:** тестовий W51 опубліковано 23.12; перший
-   офіційний тижневий (W52) — 28.12.2026 о 08:30, перший місячний (2026-12) —
-   після 1.01.2027 і deadline (08.01.2027). Їх ще потрібно спостерігати наживо.
-2. **Зовнішній cron-job.org:** дві щоденні задачі (08:30 і 09:30 Europe/Kyiv)
-   налаштовані власником 23.12; після виправлення workflow перевірено прямим
-   `workflow_dispatch` (той самий API-виклик, що робить cron-job.org). Перше
-   планове спрацювання після fix (24.12 08:30/09:30) ще потрібно підтвердити
-   за журналом Actions; GitHub `schedule` лишається резервом.
-3. **Візуальне схвалення картки отримано 2026-12-23:** власник прийняв
-   `stats-monthly-2026-12.png` (синтетичний повний грудень 2026). Рендер
-   детермінований і покритий тестами, але golden-еталонів у `design/golden/`
-   і окремого блоку в `design.json` ще немає.
-4. **Push і CI:** Publisher `main` і Parser `main` надіслано в GitHub
-   (2026-12-23); CI обох репозиторіїв зелений. Парсерні зміни — `cdf6ce9` +
-   `45fd8ee` (виправлення посилань CHANGELOG), Publisher — `3f5295f` (fix
-   workflow), `d57cb14` (bootstrap-поріг) і наступні docs-коміти.
+1. **Наступний живий місячний випуск у новому форматі:** `2026-W52` (`28.12`) і
+   `2026-12` (`01.01`, старий однопостовий формат) уже опубліковані наживо;
+   перший місячний випуск у форматі 4-карткової серії Telegram + каруселі
+   Facebook — **`2027-01`** (`2027-02-01 09:30`). Перед ним варто виконати
+   ручний `workflow_dispatch` (`dry_run: true`, `kind: monthly`,
+   `period: 2026-12`).
+2. **Зовнішній cron-job.org:** планове спрацювання підтверджене живими
+   публікаціями `2026-W52` (28.12 о 08:31) і щоденними перевірками. GitHub
+   `schedule` лишається резервом.
+3. **Golden-еталони карток:** рендер тижневої й місячної серій детермінований
+   і покритий overlap-тестами; окремих golden-еталонів у `design/golden/` і
+   блоку в `design.json` для `stats_digest` ще немає.
+4. **Push і CI:** попередні зміни опубліковано в GitHub; після перевірки прев'ю
+   місячної каруселі (`2027-01-02`) — коміт і push `main`.
 
 Історія: рішення власника 2026-12-21 → [план 0–6]; парсер `4c84f41`/`6d59bbe`
 (місячна аналітика, архіви, SHA) → Publisher `stats_source`/гейт; аудит 22–23.12

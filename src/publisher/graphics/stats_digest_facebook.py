@@ -27,6 +27,7 @@ from publisher.graphics.stats_digest import (
     DigestTextBox,
     StatsDigestCardSpec,
     WeeklyCardTheme,
+    _capitalized,
     _draw_brand_lockup,
     _draw_duration_run,
     _draw_outage_metric_line,
@@ -48,9 +49,12 @@ from publisher.stats_digest_materials import (
     format_duration_uk,
     format_int,
     format_pct,
+    monthly_gpv_week_matrix,
     period_label,
+    plural_days,
     plural_events,
     plural_word,
+    range_label,
     weekday_label,
 )
 
@@ -146,11 +150,22 @@ def _render_fb_summary(
     right = FB_CARD_SIZE - FB_MARGIN_X
     base = "stats_digest.card.weekly_series"
     fb_base = "stats_digest.card.facebook_weekly"
+    is_monthly = data.kind == "monthly"
+    eyebrow_text = (
+        msg("stats_digest.card.monthly_series.summary_eyebrow")
+        if is_monthly
+        else msg(f"{base}.summary_eyebrow")
+    )
+    period_text = (
+        _capitalized(period_label("monthly", data.period))
+        if is_monthly
+        else period_label("weekly", data.period)
+    )
 
     # Full cover header.
     p.text(
         (left, 118),
-        msg(f"{base}.summary_eyebrow"),
+        eyebrow_text,
         font=spec.fonts.sans_bold,
         size=34,
         fill=theme.brand_orange,
@@ -161,7 +176,7 @@ def _render_fb_summary(
     _draw_brand_lockup(p, right_x=right, center_y=106, theme=theme, font_size=48, bulb_height=54)
     p.text(
         (left, 252),
-        period_label("weekly", data.period),
+        period_text,
         font=spec.fonts.black,
         size=90,
         fill=theme.text_primary,
@@ -205,9 +220,12 @@ def _render_fb_summary(
 
     # Variant 1A scaled to 1440: equal font sizes across a dynamic divider.
     daily_label = msg(f"{base}.per_day")
-    weekly_label = msg(f"{base}.per_week")
+    weekly_label = (
+        msg("stats_digest.card.monthly_series.per_month") if is_monthly else msg(f"{base}.per_week")
+    )
     num_size, unit_size, gap = 104, 46, 56
-    while num_size > 68:
+    min_num_size = 56 if is_monthly else 68
+    while num_size > min_num_size:
         left_w = max(
             _measure_duration_run(
                 p, hours=data.avg_daily_hours, num_size=num_size, unit_size=unit_size
@@ -401,20 +419,36 @@ def _render_fb_gpv(
     right = FB_CARD_SIZE - FB_MARGIN_X
     base = "stats_digest.card.weekly_series"
     fb_base = "stats_digest.card.facebook_weekly"
+    is_monthly = data.kind == "monthly"
+    period_text = (
+        _capitalized(period_label("monthly", data.period))
+        if is_monthly
+        else period_label("weekly", data.period)
+    )
+    total_scale_hours = float(data.expected_days * 24) if is_monthly else 168.0
 
     header_bottom = _draw_fb_compact_header(
         p,
         eyebrow=msg(f"{base}.gpv_eyebrow"),
-        period_text=period_label("weekly", data.period),
+        period_text=period_text,
         theme=theme,
     )
 
-    # 136 + 12 + (7*108 + 6*8 = 804) + 24 + 320 = 1296
+    # 136 + 12 + 804 + 24 + 320 = 1296
     sq_w = 136
-    day_w = 108
-    day_gap = 8
+    matrix_w = 804
     days_x0 = left + sq_w + 12
-    week_x0 = days_x0 + 7 * day_w + 6 * day_gap + 24
+    week_x0 = days_x0 + matrix_w + 24
+    if is_monthly:
+        num_cols = len(data.week_bars)
+        col_gap = 10
+        col_w = (matrix_w - (num_cols - 1) * col_gap) // num_cols
+        month_matrix = monthly_gpv_week_matrix(data)
+    else:
+        num_cols = 7
+        col_w = 108
+        col_gap = 8
+        month_matrix = ()
 
     hdr_y = header_bottom + 54
     p.text(
@@ -426,29 +460,57 @@ def _render_fb_gpv(
         slot="gpv_hdr_sq",
         anchor="ms",
     )
-    for col_idx, day_item in enumerate(data.gpv_days[:7]):
-        cx = days_x0 + col_idx * (day_w + day_gap) + day_w // 2
-        p.text(
-            (cx, hdr_y - 4),
-            weekday_label(day_item.day),
-            font=spec.fonts.bold,
-            size=28,
-            fill=theme.text_primary,
-            slot=f"gpv_wd_{col_idx}",
-            anchor="ms",
-        )
-        p.text(
-            (cx, hdr_y + 26),
-            day_item.day.strftime("%d.%m"),
-            font=spec.fonts.regular,
-            size=24,
-            fill=theme.text_muted,
-            slot=f"gpv_dt_{col_idx}",
-            anchor="ms",
-        )
+    if is_monthly:
+        for col_idx, week_item in enumerate(data.week_bars):
+            cx = days_x0 + col_idx * (col_w + col_gap) + col_w // 2
+            p.text(
+                (cx, hdr_y - 4),
+                range_label(week_item.start, week_item.end, include_month=False),
+                font=spec.fonts.bold,
+                size=26,
+                fill=theme.text_primary,
+                slot=f"gpv_wk_{col_idx}",
+                anchor="ms",
+                max_width=col_w,
+                min_size=20,
+            )
+            p.text(
+                (cx, hdr_y + 26),
+                plural_days(week_item.days),
+                font=spec.fonts.regular,
+                size=22,
+                fill=theme.text_muted,
+                slot=f"gpv_wkd_{col_idx}",
+                anchor="ms",
+                max_width=col_w,
+                min_size=18,
+            )
+    else:
+        for col_idx, day_item in enumerate(data.gpv_days[:7]):
+            cx = days_x0 + col_idx * (col_w + col_gap) + col_w // 2
+            p.text(
+                (cx, hdr_y - 4),
+                weekday_label(day_item.day),
+                font=spec.fonts.bold,
+                size=28,
+                fill=theme.text_primary,
+                slot=f"gpv_wd_{col_idx}",
+                anchor="ms",
+            )
+            p.text(
+                (cx, hdr_y + 26),
+                day_item.day.strftime("%d.%m"),
+                font=spec.fonts.regular,
+                size=24,
+                fill=theme.text_muted,
+                slot=f"gpv_dt_{col_idx}",
+                anchor="ms",
+            )
     p.text(
         (week_x0, hdr_y),
-        msg(f"{base}.gpv_col_week"),
+        msg("stats_digest.card.monthly_series.gpv_col_month")
+        if is_monthly
+        else msg(f"{base}.gpv_col_week"),
         font=spec.fonts.semibold,
         size=26,
         fill=theme.text_muted,
@@ -475,12 +537,16 @@ def _render_fb_gpv(
             slot=f"gpv_sq_{sq}",
             anchor="ms",
         )
-        for col_idx, day_item in enumerate(data.gpv_days[:7]):
-            cx0 = days_x0 + col_idx * (day_w + day_gap)
-            cx1 = cx0 + day_w
+        for col_idx in range(num_cols):
+            cx0 = days_x0 + col_idx * (col_w + col_gap)
+            cx1 = cx0 + col_w
             val: float | None = None
-            if day_item.hours_by_subqueue is not None and sq in day_item.hours_by_subqueue:
-                val = day_item.hours_by_subqueue[sq]
+            if is_monthly:
+                val = month_matrix[col_idx].get(sq)
+            else:
+                day_item = data.gpv_days[col_idx]
+                if day_item.hours_by_subqueue is not None and sq in day_item.hours_by_subqueue:
+                    val = day_item.hours_by_subqueue[sq]
             cell = _hm_tier(val, theme)
             p.draw.rounded_rectangle(
                 (cx0, y0, cx1, y1),
@@ -498,6 +564,8 @@ def _render_fb_gpv(
                 fill=cell.text,
                 slot=f"gpv_cell_{sq}_{col_idx}",
                 anchor="ms",
+                max_width=col_w - 10,
+                min_size=22,
             )
         week_val = totals.get(sq)
         if week_val is None:
@@ -534,7 +602,7 @@ def _render_fb_gpv(
                 y0=y0 + 40,
                 x1=right,
                 y1=y0 + 58,
-                off_fraction=min(1.0, max(0.0, week_val / 168.0)),
+                off_fraction=min(1.0, max(0.0, week_val / total_scale_hours)),
                 radius=9,
                 theme=theme,
                 outline_width=1,
@@ -571,7 +639,12 @@ def _render_fb_gpv(
 
     p.text(
         (right, swatch_y + 23),
-        msg(f"{fb_base}.gpv_legend_bar_short"),
+        msg(
+            "stats_digest.card.facebook_monthly.gpv_legend_bar_short",
+            total_hours=data.expected_days * 24,
+        )
+        if is_monthly
+        else msg(f"{fb_base}.gpv_legend_bar_short"),
         font=spec.fonts.regular,
         size=24,
         fill=theme.text_muted,
@@ -580,7 +653,9 @@ def _render_fb_gpv(
     )
     p.text(
         (left, 1304),
-        msg(f"{fb_base}.gpv_note"),
+        msg("stats_digest.card.facebook_monthly.gpv_note")
+        if is_monthly
+        else msg(f"{fb_base}.gpv_note"),
         font=spec.fonts.regular,
         size=25,
         fill=theme.text_muted,
@@ -602,6 +677,8 @@ def _draw_fb_outage_band(
     section: SectionDigestData,
     theme: WeeklyCardTheme,
     prefix: str,
+    avg_caption: str | None = None,
+    none_text: str | None = None,
 ) -> None:
     left = FB_MARGIN_X
     right = FB_CARD_SIZE - FB_MARGIN_X
@@ -702,7 +779,7 @@ def _draw_fb_outage_band(
     )
     p.text(
         (rcx, y0 + 270),
-        msg(f"{base}.avg_per_house_week"),
+        avg_caption or msg(f"{base}.avg_per_house_week"),
         font=p.spec.fonts.regular,
         size=28,
         fill=theme.text_muted,
@@ -724,7 +801,7 @@ def _draw_fb_outage_band(
     if section.events_count == 0 or not section.top_settlements:
         p.text(
             (ix, y0 + 402),
-            msg(f"{fb_base}.outages_none"),
+            none_text or msg(f"{fb_base}.outages_none"),
             font=p.spec.fonts.regular,
             size=30,
             fill=theme.text_secondary,
@@ -772,11 +849,27 @@ def _render_fb_outages(
     right = FB_CARD_SIZE - FB_MARGIN_X
     base = "stats_digest.card.weekly_series"
     fb_base = "stats_digest.card.facebook_weekly"
+    is_monthly = data.kind == "monthly"
+    period_text = (
+        _capitalized(period_label("monthly", data.period))
+        if is_monthly
+        else period_label("weekly", data.period)
+    )
+    avg_cap = (
+        msg("stats_digest.card.monthly_series.avg_per_house_month")
+        if is_monthly
+        else msg(f"{base}.avg_per_house_week")
+    )
+    none_text = (
+        msg("stats_digest.card.facebook_monthly.outages_none")
+        if is_monthly
+        else msg(f"{fb_base}.outages_none")
+    )
 
     header_bottom = _draw_fb_compact_header(
         p,
         eyebrow=msg(f"{base}.outages_eyebrow"),
-        period_text=period_label("weekly", data.period),
+        period_text=period_text,
         theme=theme,
     )
 
@@ -788,6 +881,8 @@ def _render_fb_outages(
         section=data.emergency,
         theme=theme,
         prefix="em",
+        avg_caption=avg_cap,
+        none_text=none_text,
     )
     mid = header_bottom + 556
     p.draw.line((left, mid, right, mid), fill=theme.divider, width=3)
@@ -799,6 +894,8 @@ def _render_fb_outages(
         section=data.planned,
         theme=theme,
         prefix="pl",
+        avg_caption=avg_cap,
+        none_text=none_text,
     )
     p.text(
         (left, 1304),
@@ -823,6 +920,7 @@ def _draw_fb_okrug_row(
     theme: WeeklyCardTheme,
     slot_prefix: str,
     meta_text: str | None = None,
+    scale_hours: float = 168.0,
 ) -> None:
     left = FB_MARGIN_X
     right = FB_CARD_SIZE - FB_MARGIN_X
@@ -856,7 +954,7 @@ def _draw_fb_okrug_row(
         slot=f"{slot_prefix}_name",
         anchor="rs",
         max_width=max(240, right - (lend + 28)),
-        min_size=26,
+        min_size=22,
     )
     _draw_two_color_bar(
         p,
@@ -864,7 +962,7 @@ def _draw_fb_okrug_row(
         y0=y + 56,
         x1=right,
         y1=y + 94,
-        off_fraction=min(1.0, max(0.0, okrug.avg_hours_per_house / 168.0)),
+        off_fraction=min(1.0, max(0.0, okrug.avg_hours_per_house / scale_hours)),
         radius=19,
         theme=theme,
         outline_width=2,
@@ -880,17 +978,26 @@ def _render_fb_okrugs(
     right = FB_CARD_SIZE - FB_MARGIN_X
     base = "stats_digest.card.weekly_series"
     fb_base = "stats_digest.card.facebook_weekly"
+    is_monthly = data.kind == "monthly"
+    period_text = (
+        _capitalized(period_label("monthly", data.period))
+        if is_monthly
+        else period_label("weekly", data.period)
+    )
+    scale_hours = float(data.expected_days * 24) if is_monthly else 168.0
 
     hb = _draw_fb_compact_header(
         p,
         eyebrow=msg(f"{base}.okrugs_eyebrow"),
-        period_text=period_label("weekly", data.period),
+        period_text=period_text,
         theme=theme,
     )
 
     p.text(
         (left, hb + 58),
-        msg(f"{base}.avg_per_house_week"),
+        msg("stats_digest.card.monthly_series.avg_per_house_month")
+        if is_monthly
+        else msg(f"{base}.avg_per_house_week"),
         font=spec.fonts.regular,
         size=34,
         fill=theme.text_secondary,
@@ -900,7 +1007,9 @@ def _render_fb_okrugs(
     )
     p.text(
         (right, hb + 58),
-        msg(f"{base}.okrugs_scale"),
+        msg("stats_digest.card.monthly_series.okrugs_scale", total_hours=data.expected_days * 24)
+        if is_monthly
+        else msg(f"{base}.okrugs_scale"),
         font=spec.fonts.regular,
         size=28,
         fill=theme.text_muted,
@@ -945,6 +1054,7 @@ def _render_fb_okrugs(
             theme=theme,
             slot_prefix="okrug_city",
             meta_text=meta,
+            scale_hours=scale_hours,
         )
         cursor_y += 162
 
@@ -967,6 +1077,7 @@ def _render_fb_okrugs(
                 okrug=okrug,
                 theme=theme,
                 slot_prefix=f"okrug_{idx}",
+                scale_hours=scale_hours,
             )
         cursor_y += len(top_starostyn) * 144 + 14
 
@@ -986,12 +1097,15 @@ def _render_fb_okrugs(
             okrug=lightest_starostyn,
             theme=theme,
             slot_prefix="okrug_lightest",
+            scale_hours=scale_hours,
         )
 
     if city is None and not top_starostyn:
         p.text(
             (left, hb + 150),
-            msg(f"{fb_base}.okrugs_empty"),
+            msg("stats_digest.card.facebook_monthly.okrugs_empty")
+            if is_monthly
+            else msg(f"{fb_base}.okrugs_empty"),
             font=spec.fonts.regular,
             size=34,
             fill=theme.text_secondary,
@@ -1126,6 +1240,72 @@ def render_facebook_weekly_carousel_pngs(
 ) -> tuple[tuple[str, bytes], ...]:
     """Render all 4 Facebook weekly slides in canonical order as ``(slot, png)`` pairs."""
     data = extract_digest_data("weekly", period, payload)
+    resolved_spec = spec or StatsDigestCardSpec.from_design()
+    rendered: list[tuple[str, bytes]] = []
+    for slot in FB_WEEKLY_SLOTS:
+        image, _boxes = _render_fb_card_data(slot, data, theme, resolved_spec)
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG", optimize=False)
+        rendered.append((slot, buffer.getvalue()))
+    return tuple(rendered)
+
+
+def render_facebook_monthly_card(
+    slot: str,
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_LIGHT_FB,
+    spec: StatsDigestCardSpec | None = None,
+) -> Image.Image:
+    """Render one 1440x1440 Facebook monthly carousel slide."""
+    data = extract_digest_data("monthly", period, payload)
+    image, _boxes = _render_fb_card_data(
+        slot, data, theme, spec or StatsDigestCardSpec.from_design()
+    )
+    return image
+
+
+def layout_facebook_monthly_card(
+    slot: str,
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_LIGHT_FB,
+    spec: StatsDigestCardSpec | None = None,
+) -> tuple[DigestTextBox, ...]:
+    """Return drawn text bounds for one 1440x1440 Facebook monthly carousel slide."""
+    data = extract_digest_data("monthly", period, payload)
+    _image, boxes = _render_fb_card_data(
+        slot, data, theme, spec or StatsDigestCardSpec.from_design()
+    )
+    return boxes
+
+
+def render_facebook_monthly_card_png(
+    slot: str,
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_LIGHT_FB,
+    spec: StatsDigestCardSpec | None = None,
+) -> bytes:
+    """Render one 1440x1440 Facebook monthly carousel slide as deterministic RGB PNG bytes."""
+    image = render_facebook_monthly_card(slot, period, payload, theme=theme, spec=spec)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", optimize=False)
+    return buffer.getvalue()
+
+
+def render_facebook_monthly_carousel_pngs(
+    period: str,
+    payload: Mapping[str, Any],
+    *,
+    theme: WeeklyCardTheme = THEME_LIGHT_FB,
+    spec: StatsDigestCardSpec | None = None,
+) -> tuple[tuple[str, bytes], ...]:
+    """Render all 4 Facebook monthly slides in canonical order as ``(slot, png)`` pairs."""
+    data = extract_digest_data("monthly", period, payload)
     resolved_spec = spec or StatsDigestCardSpec.from_design()
     rendered: list[tuple[str, bytes]] = []
     for slot in FB_WEEKLY_SLOTS:

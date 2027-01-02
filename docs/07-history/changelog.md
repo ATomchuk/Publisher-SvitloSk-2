@@ -1,12 +1,46 @@
 # Історія змін
 
-> **Статус:** `implemented` · **Оновлено:** 2027-01-01
+> **Статус:** `implemented` · **Оновлено:** 2027-01-02
 > **Не є нормативним.** Актуальні вимоги — [реєстр вимог](../_data/requirements.yml),
 > [специфікації](../02-spec/) і [рішення](../05-decisions/README.md).
 
 Історія змін документації, дизайну й коду паблішера. Записи новіші — зверху.
 Цей файл замінює кореневий `CHANGELOG.md`: блок «стан готовності пакета» не
 перенесено, бо він суперечив коду на момент перенесення.
+
+---
+
+## 2027-01-02 — місячний дайджест у форматі 4-карткової серії та каруселі
+
+- **Публікація `2026-12` (2027-01-01):** після вирівнювання перевірки
+  `combined.avg_hours_per_affected_house` (відносно `sum(by_okruh)`) і дозволу
+  `weeks[].coverage == "partial"` за повного покриття діб (`3fa5153`) перший
+  місячний дайджест `2026-12` успішно опубліковано в старому однопостовому
+  форматі (Telegram `2478`, Facebook `1358327224024741_122137898229479201`).
+- **4-картковий формат (2027-01-02):** місячний дайджест переведено на єдиний із
+  тижневим формат — 4 темні безрамкові картки `THEME_DARK_TG` у Telegram (з
+  автоматичним `gpv_followup` при переповненні 1024 символів) і 4 квадратні
+  світлі картки 1440×1440 `THEME_LIGHT_FB` в одній каруселі Facebook.
+  - **Тексти:** додано `stats_digest.{telegram,facebook,card}.monthly_series` і
+    `stats_digest.card.facebook_monthly` у `messages/uk.yml` (без голої
+    абревіатури «ГПВ»).
+  - **Матеріали й графіка:** `monthly_gpv_week_matrix()` у
+    `stats_digest_materials.py`, `build_monthly_telegram_posts()`,
+    `build_facebook_monthly_text()`, узагальнені рендерери `render_monthly_*`
+    (`stats_digest.py`) і `render_facebook_monthly_*`
+    (`stats_digest_facebook.py`). Картка 2 (`gpv`) — теплова карта **12 підчерг ×
+    4–6 тижневих фрагментів** (`год/добу`) + колонка «Місяць» зі шкалою
+    `expected_days × 24 год`.
+  - **Раннер і сумісність:** `_build_materials()` у `stats_digest_runner.py`
+    формує серію/карусель для `weekly` і `monthly`; вже опублікований
+    однопостовий `2026-12` лишається `already_published`. Новий формат
+    увімкнеться з `2027-01` (`2027-02-01 09:30`).
+- **Перевірки й документи:** прев'ю всіх 8 карток перевірено на реальному
+  `2026-12.json` (**0 накладань тексту**); оновлено
+  [stats-digest-plan](../02-spec/stats-digest-plan.md),
+  [state](../02-spec/state.md), [runbook](../03-operations/runbook.md),
+  [requirements.yml](../_data/requirements.yml) (`REQ-STATS-006`),
+  [roadmap](../00-roadmap.md), [README](../README.md).
 
 ---
 

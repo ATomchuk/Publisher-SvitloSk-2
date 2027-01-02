@@ -948,3 +948,90 @@ def test_facebook_weekly_carousel_edge_cases() -> None:
     no_city_boxes = fb_gfx.layout_facebook_weekly_card("okrugs", WEEKLY_PERIOD, no_city)
     _assert_fb_no_overlaps(no_city_boxes)
     assert not any(b.slot == "okrug_city_name" for b in no_city_boxes)
+
+
+@pytest.mark.parametrize("period", ["2027-02", "2026-12", "2027-08"])
+def test_monthly_series_dark_and_facebook_light_render_without_overlaps(period: str) -> None:
+    payload = _month_payload(period)
+    keys = [f"{i}.{j}" for i in range(1, 7) for j in range(1, 3)]
+    payload["gpv"]["total_hours_by_subqueue"] = {
+        sq: round(160.0 + idx * 3.0, 1) for idx, sq in enumerate(keys)
+    }
+    dark_pngs = gfx.render_monthly_series_pngs(period, payload, theme=gfx.THEME_DARK_TG)
+    assert [slot for slot, _png in dark_pngs] == ["summary", "gpv", "outages", "okrugs"]
+    assert dark_pngs == gfx.render_monthly_series_pngs(period, payload, theme=gfx.THEME_DARK_TG)
+    for slot, png in dark_pngs:
+        assert png
+        boxes = gfx.layout_monthly_card(slot, period, payload, theme=gfx.THEME_DARK_TG)
+        _assert_no_overlaps(boxes)
+
+    fb_pngs = fb_gfx.render_facebook_monthly_carousel_pngs(period, payload)
+    assert [slot for slot, _png in fb_pngs] == ["summary", "gpv", "outages", "okrugs"]
+    assert fb_pngs == fb_gfx.render_facebook_monthly_carousel_pngs(period, payload)
+    for slot, png in fb_pngs:
+        img = Image.open(io.BytesIO(png))
+        assert img.size == (fb_gfx.FB_CARD_SIZE, fb_gfx.FB_CARD_SIZE)
+        assert img.mode == "RGB"
+        boxes = fb_gfx.layout_facebook_monthly_card(slot, period, payload)
+        _assert_fb_no_overlaps(boxes)
+
+
+def test_monthly_series_zero_and_extreme_hours_no_overlap() -> None:
+    zero = _december_payload()
+    for sec in ("emergency", "planned"):
+        zero[sec].update(
+            events_count=0,
+            canceled_count=0,
+            affected_settlements=0,
+            unique_houses_month=0,
+            house_outage_occurrences=0,
+            total_house_hours=0.0,
+            avg_hours_per_affected_house=0.0,
+            affected_addresses_pct=0.0,
+            peak_day=None,
+            top_settlements=[],
+        )
+    zero["gpv"].update(
+        avg_daily_outage_hours=0.0,
+        total_hours_by_subqueue={f"{i}.{j}": 0.0 for i in range(1, 7) for j in range(1, 3)},
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+        affected_houses_month=0,
+    )
+    zero["gpv"]["days"] = []
+    zero["combined"].update(
+        affected_houses_month=0,
+        affected_addresses_pct=0.0,
+        total_house_hours=0.0,
+        avg_hours_per_affected_house=0.0,
+        avg_daily_hours_per_affected_house=0.0,
+        overlap_house_hours=0.0,
+    )
+    for row in zero["combined"]["by_okruh"]:
+        row.update(
+            affected_houses=0,
+            affected_addresses_pct=0.0,
+            total_house_hours=0.0,
+            avg_hours_per_house=0.0,
+        )
+    for slot in ("summary", "gpv", "outages", "okrugs"):
+        _assert_no_overlaps(gfx.layout_monthly_card(slot, DECEMBER, zero))
+        _assert_fb_no_overlaps(fb_gfx.layout_facebook_monthly_card(slot, DECEMBER, zero))
+    zero_fb_out = fb_gfx.layout_facebook_monthly_card("outages", DECEMBER, zero)
+    assert any(b.text == "За місяць не зафіксовано" for b in zero_fb_out)
+
+    extreme = _december_payload()
+    for row in extreme["combined"]["by_okruh"]:
+        if row["affected_houses"] > 0:
+            row["total_house_hours"] = round(row["affected_houses"] * 245.5, 1)
+            row["avg_hours_per_house"] = 245.5
+    extreme["combined"]["total_house_hours"] = round(
+        sum(row["total_house_hours"] for row in extreme["combined"]["by_okruh"]), 1
+    )
+    extreme["combined"]["avg_hours_per_affected_house"] = 245.5
+    extreme["combined"]["avg_daily_hours_per_affected_house"] = round(245.5 / 31.0, 1)
+    extreme["emergency"]["events_count"] = 1234
+    extreme["emergency"]["affected_settlements"] = 105
+    for slot in ("summary", "outages", "okrugs"):
+        _assert_no_overlaps(gfx.layout_monthly_card(slot, DECEMBER, extreme))
+        _assert_fb_no_overlaps(fb_gfx.layout_facebook_monthly_card(slot, DECEMBER, extreme))

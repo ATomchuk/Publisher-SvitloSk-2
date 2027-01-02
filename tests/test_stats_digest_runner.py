@@ -1146,7 +1146,7 @@ def test_monthly_complete_full_month_publishes_and_reruns_idempotently(
     state_dir = tmp_path / "state"
     payload = monthly_payload(complete=True)
     source = make_source({("monthly", MONTHLY_NOV): payload})
-    tg = FakeTelegram(photo_ids=["tg-m"])
+    tg = FakeTelegram(photo_ids=["tg-m1", "tg-m2", "tg-m3", "tg-m4"])
     fb = FakeFacebook(post_ids=["fb-m"])
     alert = FakeTelegram()
 
@@ -1171,7 +1171,10 @@ def test_monthly_complete_full_month_publishes_and_reruns_idempotently(
     assert item["gate"]["passed"] is True
     assert item["source_sha256"] == sha256_of_dataset(payload)
     assert item["revision"] == 1
-    assert len(tg.photos) == 1 and len(fb.posts) == 1 and alert.messages == []
+    assert len(tg.photos) == 4 and len(fb.posts) == 1 and alert.messages == []
+    assert tg.photo_silent == [False, True, True, True]
+    assert fb.posts[0][1] == ["photo-1", "photo-2", "photo-3", "photo-4"]
+    assert "гпв" not in fb.posts[0][0].lower()
     state = load_digest_state(state_dir / "digest-state.json")
     assert state["last_monthly"] == MONTHLY_NOV
     assert len(state["publications"]) == 1
@@ -1180,7 +1183,8 @@ def test_monthly_complete_full_month_publishes_and_reruns_idempotently(
     assert record["period"] == MONTHLY_NOV
     assert record["revision"] == 1
     assert record["status"] == "published"
-    assert record["telegram"]["remote_id"] == "tg-m"
+    assert record["telegram"]["remote_id"] == "tg-m1"
+    assert set(record["telegram"]["posts"]) == {"summary", "gpv", "outages", "okrugs"}
     assert record["facebook"]["remote_id"] == "fb-m"
 
     # Same day, later: no duplicate posts, no state rewrite.
@@ -1253,6 +1257,77 @@ def test_monthly_deadline_and_window_helpers() -> None:
     assert iso(wend) == "2026-12-23T08:30:00+02:00"
 
 
+def test_monthly_legacy_single_post_record_stays_already_published(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state"
+    state_dir.mkdir(parents=True)
+    payload = monthly_payload(complete=True)
+    sha = sha256_of_dataset(payload)
+    state_file = state_dir / "digest-state.json"
+    legacy_state = {
+        "schema_version": 1,
+        "last_weekly": None,
+        "last_monthly": MONTHLY_NOV,
+        "alerts_sent": [],
+        "publications": [
+            {
+                "kind": "monthly",
+                "period": MONTHLY_NOV,
+                "revision": 1,
+                "source_sha256": sha,
+                "status": "published",
+                "first_published_at": "2026-12-01T10:00:00+02:00",
+                "telegram": {"remote_id": "2478", "published_at": "2026-12-01T10:00:00+02:00"},
+                "facebook": {"remote_id": "fb-legacy", "published_at": "2026-12-01T10:00:00+02:00"},
+                "previous_remote_ids": [],
+                "post_publish_changes": [],
+            }
+        ],
+    }
+    state_file.write_text(json.dumps(legacy_state, ensure_ascii=False, indent=2), encoding="utf-8")
+    before = state_file.read_text(encoding="utf-8")
+
+    tg = FakeTelegram()
+    fb = FakeFacebook()
+    alert = FakeTelegram()
+    result = _run(
+        now=kyiv_dt(2026, 12, 2, 10, 0),
+        kind="monthly",
+        state_dir=state_dir,
+        source=make_source({("monthly", MONTHLY_NOV): payload}),
+        tg=tg,
+        fb=fb,
+        alert=alert,
+    )
+    assert result.exit_code == 0
+    assert _item(result)["state"] == "already_published"
+    assert tg.photos == [] and fb.posts == [] and alert.messages == []
+    assert state_file.read_text(encoding="utf-8") == before
+
+
+def test_monthly_dry_run_writes_four_series_images(tmp_path: Path) -> None:
+    state_dir = tmp_path / "state"
+    image_dir = tmp_path / "out"
+    payload = monthly_payload(complete=True)
+    result = _run(
+        now=kyiv_dt(2026, 12, 1, 10, 0),
+        kind="monthly",
+        dry_run=True,
+        image_out=image_dir,
+        state_dir=state_dir,
+        source=make_source({("monthly", MONTHLY_NOV): payload}),
+        tg=FakeTelegram(),
+        fb=FakeFacebook(),
+        alert=FakeTelegram(),
+    )
+    assert result.exit_code == 0
+    expected = [
+        image_dir / f"monthly-{MONTHLY_NOV}-{idx}-{slot}.png"
+        for idx, slot in enumerate(("summary", "gpv", "outages", "okrugs"), start=1)
+    ]
+    assert _item(result)["image_outs"] == [str(path) for path in expected]
+    assert all(path.is_file() and path.stat().st_size > 0 for path in expected)
+
+
 # --------------------------------------------------------------------------- #
 # Auto selection
 # --------------------------------------------------------------------------- #
@@ -1261,7 +1336,9 @@ def test_auto_publishes_weekly_and_monthly_when_both_are_ready(tmp_path: Path) -
     weekly = weekly_payload(WEEKLY_W48)
     monthly = monthly_payload(complete=True)
     source = make_source({("weekly", WEEKLY_W48): weekly, ("monthly", MONTHLY_NOV): monthly})
-    tg = FakeTelegram(photo_ids=["tg-w1", "tg-w2", "tg-w3", "tg-w4", "tg-m"])
+    tg = FakeTelegram(
+        photo_ids=["tg-w1", "tg-w2", "tg-w3", "tg-w4", "tg-m1", "tg-m2", "tg-m3", "tg-m4"]
+    )
     fb = FakeFacebook(post_ids=["fb-w", "fb-m"])
     alert = FakeTelegram()
 
@@ -1287,10 +1364,11 @@ def test_auto_publishes_weekly_and_monthly_when_both_are_ready(tmp_path: Path) -
     assert [item["state"] for item in items] == ["published", "published"]
     assert all(item["gate"]["passed"] for item in items)
     assert all(item["window"]["open"] for item in items)
-    assert len(tg.photos) == 5 and len(fb.posts) == 2
-    assert tg.photo_silent == [False, True, True, True, False]
+    assert len(tg.photos) == 8 and len(fb.posts) == 2
+    assert tg.photo_silent == [False, True, True, True, False, True, True, True]
     assert tg.photos[0][1] != tg.photos[4][1]
     assert fb.posts[0][0] != fb.posts[1][0]
+    assert len(fb.posts[0][1]) == 4 and len(fb.posts[1][1]) == 4
     assert alert.messages == []
 
     state = load_digest_state(state_dir / "digest-state.json")
