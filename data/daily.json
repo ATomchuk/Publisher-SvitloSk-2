@@ -14,12 +14,12 @@
       "date": "2027-01-03",
       "label": "tomorrow",
       "localities": [],
-      "status": "waiting"
+      "status": "ready"
     }
   ],
   "kind": "svitlosk.daily",
   "schema_version": 1,
   "status": "ok",
   "timezone": "Europe/Kyiv",
-  "updated_at": "2027-01-02T00:03:49.630635+02:00"
+  "updated_at": "2027-01-02T12:05:40.459945+02:00"
 }
